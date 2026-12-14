@@ -655,6 +655,20 @@
   "needs_transcription": false
  },
  {
+  "id": "rmo-2026-12-02-1",
+  "body": "rmo",
+  "year": 2026,
+  "url": "https://pardubice.eu/data/files/0c/165/d6925bf1a42bb4e6b8b8376c3e2b177c254/usneseni-z-1-mimoradneho-jednani-rmo-pardubice-v-ze-dne-2-12-2026.pdf",
+  "title": "Usnesení z 1. mimořádného jednání RMO Pardubice V ze dne 2.12.2026",
+  "number": 1,
+  "kind": "mimoradne",
+  "date": "2026-12-02",
+  "is_attachment": false,
+  "sha256": "75a9322996fcfa0ebe54af94f42f4ce39d9a7778db3dcdfc671475800d975ae7",
+  "fetched_at": "2026-12-11T05:15:09+00:00",
+  "needs_transcription": false
+ },
+ {
   "id": "rmo-2026-11-11-67",
   "body": "rmo",
   "year": 2026,

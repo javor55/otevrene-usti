@@ -1,0 +1,144 @@
+{
+ "version": "enrich-v1",
+ "text_sha256": "fabb28558bff412a96c2541d9c57ff1a1203a63719e31647d1995151d8342465",
+ "via": "api",
+ "result": {
+  "resolutions": [
+   {
+    "number": "1/2026 R",
+    "title": "Zřízení komise pro školství a komise pro strategii, rozvoj, životní prostředí a dopravu",
+    "summary": "Rada zřizuje ke dni 3. 12. 2026 Komisi pro školství, kulturu, sport a mládež a Komisi pro strategii a rozvoj obvodu, životní prostředí a dopravu. Zároveň jmenuje jejich předsedy a členy.",
+    "keywords": [
+     "zřízení komisí",
+     "komise rady",
+     "komise pro školství, kulturu, sport a mládež",
+     "komise pro strategii a rozvoj obvodu",
+     "životní prostředí",
+     "doprava",
+     "jmenování členů komise"
+    ],
+    "topics": [
+     "komise-vybory"
+    ],
+    "kind": "organizacni",
+    "places": [],
+    "parcels": [],
+    "organizations": [
+     "Rada městského obvodu Pardubice V"
+    ],
+    "amounts": []
+   },
+   {
+    "number": "2/2026 R",
+    "title": "Počet zaměstnanců úřadu od 1. 1. 2027 a zřízení místa knihovnice",
+    "summary": "Rada ke dni 1. 1. 2027 zřizuje na dobu neurčitou místo knihovnice sekretariátu starosty. Celkový počet zaměstnanců úřadu stanovuje na 24 (19 úředníků, 1 stálý pracovník skupiny drobné údržby a 4 pracovníci drobné údržby na smlouvu s ÚP Pardubice), bez zaměstnanců na mateřské a rodičovské dovolené a pracovníků na dohody.",
+    "keywords": [
+     "počet zaměstnanců",
+     "úřad městského obvodu",
+     "knihovnice",
+     "knihovna",
+     "sekretariát starosty",
+     "drobná údržba",
+     "Úřad práce"
+    ],
+    "topics": [
+     "organizace"
+    ],
+    "kind": "organizacni",
+    "places": [],
+    "parcels": [],
+    "organizations": [
+     "ÚMO Pardubice V",
+     "ÚP Pardubice"
+    ],
+    "amounts": []
+   },
+   {
+    "number": "3/2026 R",
+    "title": "Souhlas s předzahrádkou kavárny Slunečnice v Jilemnického ulici",
+    "summary": "Rada souhlasí se zvláštním užíváním místní komunikace – umístěním předzahrádky kavárny Slunečnice v Jilemnického ulici 2226 v obdobích 1. 5.–31. 10. 2027 a 1. 5.–31. 10. 2028. Žadatelem jsou Sociální služby města Pardubic.",
+    "keywords": [
+     "předzahrádka",
+     "kavárna Slunečnice",
+     "zvláštní užívání komunikace",
+     "zábor chodníku",
+     "Jilemnického",
+     "venkovní posezení"
+    ],
+    "topics": [
+     "doprava",
+     "majetek-pozemky"
+    ],
+    "kind": "stanovisko",
+    "places": [
+     "Jilemnického 2226, Pardubice",
+     "kavárna Slunečnice"
+    ],
+    "parcels": [],
+    "organizations": [
+     "Sociální služby města Pardubic"
+    ],
+    "amounts": []
+   },
+   {
+    "number": "4/2026 R",
+    "title": "Doporučení přípravy a realizace protihlukové gabionové stěny u domů Teplého 2060–2061",
+    "summary": "Rada projednala podnět a doporučuje zastupitelstvu obvodu schválit zahájení přípravy a realizace protihlukové gabionové stěny u domů Teplého 2060–2061 v Pardubicích.",
+    "keywords": [
+     "protihluková stěna",
+     "gabionová stěna",
+     "hluk",
+     "Teplého",
+     "doporučení zastupitelstvu",
+     "stavba"
+    ],
+    "topics": [
+     "investice",
+     "zelen"
+    ],
+    "kind": "stanovisko",
+    "places": [
+     "Teplého 2060–2061, Pardubice"
+    ],
+    "parcels": [],
+    "organizations": [
+     "Zastupitelstvo městského obvodu Pardubice V"
+    ],
+    "amounts": []
+   },
+   {
+    "number": "5/2026 R",
+    "title": "Dodatek č. 1 ke smlouvě o dílo na křižovatku Devotyho – Železničního pluku",
+    "summary": "Rada souhlasí s uzavřením Dodatku č. 1 ke smlouvě o dílo ze dne 9. 6. 2026 na akci „Křižovatka ul. Devotyho – Železničního pluku“ se zhotovitelem ROCKY STAVBY COMPANY CZ s.r.o. Po započtení víceprací činí cena 2.363.708,65 Kč vč. DPH, původní schválená cena byla 2.286.204,59 Kč.",
+    "keywords": [
+     "dodatek ke smlouvě o dílo",
+     "vícepráce",
+     "křižovatka",
+     "Devotyho",
+     "Železničního pluku",
+     "rekonstrukce křižovatky"
+    ],
+    "topics": [
+     "zakazky",
+     "doprava",
+     "investice"
+    ],
+    "kind": "zakazka",
+    "places": [
+     "křižovatka ul. Devotyho – Železničního pluku",
+     "Devotyho",
+     "Železničního pluku"
+    ],
+    "parcels": [],
+    "organizations": [
+     "ROCKY STAVBY COMPANY CZ s.r.o."
+    ],
+    "amounts": [
+     "2.363.708,65 Kč vč. DPH",
+     "2.286.204,59 Kč"
+    ]
+   }
+  ],
+  "agenda": []
+ }
+}
