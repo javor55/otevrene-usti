@@ -24,5 +24,5 @@
   </ol>
 </section>
 {% endfor %}
-{% call source(usn_updated()) %}Usnesení a hlasování přebíráme ze zápisů z jednání rady a zastupitelstva na <a href="https://pardubice.eu/zapisy-z-jednani-zmo5">pardubice.eu</a>. Všechna usnesení si stáhnete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
+{% call source(usn_updated()) %}Usnesení a hlasování přebíráme ze zápisů z jednání rady a zastupitelstva na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Všechna usnesení si stáhnete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
 {% endblock %}

@@ -72,10 +72,19 @@ def _bootstrap() -> None:
     jobs.bootstrap()
 
 
+def _zapisy() -> list[tuple[str, str]]:
+    """Where the minutes are (`sekce.usneseni.zapisy` in the configuration, see web/render.py)."""
+    from .. import config
+    z = getattr(config.get().sekce.get("usneseni"), "zapisy", None) or {}
+    if not z:
+        return [("Zápisy z jednání ZMO a RMO na pardubice.eu", "https://pardubice.eu/zapisy-z-jednani-zmo5")]
+    return [(z.get("nazev") or f"Zápisy a usnesení na {z.get('web') or z['url']}", z["url"])]
+
+
 SECTION = Section(
     "usneseni", "Usnesení", "Usnesení a hlasování",
     "Co se rozhodlo a kdo jak hlasoval?", "live",
-    sources=[("Zápisy z jednání ZMO a RMO na pardubice.eu", "https://pardubice.eu/zapisy-z-jednani-zmo5")],
+    sources=_zapisy(),
     routers=_routers, mcp=_mcp, commands=_commands, template=_template, sitemap=_sitemap,
     home=_home, catalog=_catalog, bootstrap=_bootstrap,
 )

@@ -63,6 +63,36 @@ tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        SECTIONS=SECTIONS, SECTION=ALL_BY_SLUG, SECTION_ON=enabled, SITE_NAME=SITE_NAME,
                        obvod=obvody.DEFAULT)
 tpl.env.globals.update(nav.TEMPLATE_GLOBALS)
+
+
+def _icon(path: str, inv: bool) -> str:
+    """The logo (`inv`: for the coloured header) or the icon (on white): a file in static/, or
+    the generated monogram (/znacka.svg) for `auto` (docs/ZLEPSENI.md, 4)."""
+    if path != "auto":
+        return asset(path)
+    v = hashlib.sha1(f"{CFG.portal.zkratka}{CFG.portal.znacka.barva}".encode()).hexdigest()[:8]
+    return f"/znacka.svg?{'inv=1&' if inv else ''}v={v}"
+
+
+def _ink(hex_color: str) -> str:
+    """The brand colour darkened to 78 % for text on white (links), as --red-ink is to --red."""
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    return "#{:02x}{:02x}{:02x}".format(*(round(c * 0.78) for c in (r, g, b)))
+
+
+def _usn_zdroj() -> dict:
+    """Where the minutes come from, for the „Odkud to víme“ lines: `sekce.usneseni.zapisy`
+    ({url, web}) in the configuration, the original portal's page by default."""
+    z = getattr(CFG.sekce.get("usneseni"), "zapisy", None) or {}
+    url = z.get("url", "https://pardubice.eu/zapisy-z-jednani-zmo5")
+    from urllib.parse import urlsplit
+    return {"url": url, "web": z.get("web") or urlsplit(url).hostname.removeprefix("www.")}
+
+
+tpl.env.globals.update(USN_ZDROJ=_usn_zdroj())
+tpl.env.globals.update(LOGO=_icon(CFG.portal.znacka.logo, True), FAVICON=_icon(CFG.portal.znacka.favicon, False),
+                       BRAND_COLOR=CFG.portal.znacka.barva, BRAND_INK=_ink(CFG.portal.znacka.barva),
+                       BRAND_DEFAULT=CFG.portal.znacka.barva.lower() == "#de091c")
 tpl.env.filters["d"] = _date
 
 

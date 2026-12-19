@@ -26,6 +26,6 @@
 
 <h2>Nejčastější ulice</h2>
 <ul class="street-index">{% for s in index %}<li><a href="/radnice/usneseni?q={{ s.name|urlencode }}">{{ s.name }}</a> <span class="muted">{{ s.n }}</span></li>{% endfor %}</ul>
-{% call source(usn_updated()) %}Místa čteme ze zápisů z jednání na <a href="https://pardubice.eu/zapisy-z-jednani-zmo5">pardubice.eu</a> a polohu k nim hledáme v RÚIAN (ČÚZK), podklad mapy © přispěvatelé OpenStreetMap. Místa jako data: <a href="/radnice/usneseni/data/places.geojson">GeoJSON</a> a <a href="/api/v1/usneseni/places.geojson">API</a>.{% endcall %}
+{% call source(usn_updated()) %}Místa čteme ze zápisů z jednání na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a> a polohu k nim hledáme v RÚIAN (ČÚZK), podklad mapy © přispěvatelé OpenStreetMap. Místa jako data: <a href="/radnice/usneseni/data/places.geojson">GeoJSON</a> a <a href="/api/v1/usneseni/places.geojson">API</a>.{% endcall %}
 {% endblock %}
 {% block scripts %}<script src="{{ asset('map/maplibre-gl.js') }}" defer></script><script src="{{ asset('map/pmtiles.js') }}" defer></script><script src="{{ asset('map/map.js') }}" defer></script>{% endblock %}

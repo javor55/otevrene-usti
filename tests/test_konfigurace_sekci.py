@@ -71,3 +71,43 @@ def test_usti_pages_render_for_the_whole_town():
         pytest.skip("no local database")
     assert {p: s for p, s in status.items() if s >= 500} == {}
     assert status["/"] == 200 and status["/data"] == 200
+
+
+BRAND = """
+import json
+from fastapi.testclient import TestClient
+from petka.web.app import app
+t = TestClient(app, raise_server_exceptions=False)
+page = t.get("/soukromi").text
+print(json.dumps({"logo": t.get("/znacka.svg?inv=1").text, "page": page,
+                  "usn": t.get("/radnice/usneseni").text}))
+"""
+
+
+def _brand(config_text: str | None, tmp_path) -> dict:
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    if config_text:
+        p = tmp_path / "portal.yaml"
+        p.write_text(config_text, encoding="utf-8")
+        env["PETKA_CONFIG"] = str(p)
+    out = subprocess.run([sys.executable, "-c", BRAND], env=env, capture_output=True, text=True, check=True,
+                         cwd=ROOT, timeout=120)
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def test_brand_of_a_new_town_is_its_own(tmp_path):
+    """A new town gets the monogram of its short name and its own colour, not the original
+    portal's „5“; the source of the minutes is the configured one (docs/ZLEPSENI.md, 4)."""
+    usti = (ROOT / "config" / "priklady" / "usti.yaml").read_text(encoding="utf-8")
+    r = _brand(usti.replace("portal:\n", 'portal:\n  znacka: {barva: "#1d4f91"}\n', 1), tmp_path)
+    assert ">Ú</text>" in r["logo"] and 'fill="#1d4f91"' in r["logo"]
+    assert "/znacka.svg?inv=1" in r["page"] and "brand-inv.svg" not in r["page"]
+    assert "--red: #1d4f91; --red-ink: #173e71;" in r["page"]
+    assert "usti.cz</a>" in r["usn"] and "pardubice.eu/zapisy" not in r["usn"]
+    assert r["page"].count("Nejde o oficiální web města") == 1
+
+
+def test_original_portal_keeps_its_brand(tmp_path):
+    r = _brand((ROOT / "config" / "priklady" / "pardubice-mo5.yaml").read_text(encoding="utf-8"), tmp_path)
+    assert "brand-inv.svg" in r["page"] and "--red:" not in r["page"]
+    assert "pardubice.eu</a>" in r["usn"]

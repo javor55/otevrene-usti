@@ -19,5 +19,5 @@
   {% endfor %}
 </section>
 {% endfor %}
-{% call source(usn_updated()) %}Kandidátky a výsledky voleb jsou z <a href="https://www.volby.cz">volby.cz</a>, členství v radě, nástupy náhradníků a prezence ze zápisů z jednání na <a href="https://pardubice.eu/zapisy-z-jednani-zmo5">pardubice.eu</a>. Seznam zastupitelů je v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
+{% call source(usn_updated()) %}Kandidátky a výsledky voleb jsou z <a href="https://www.volby.cz">volby.cz</a>, členství v radě, nástupy náhradníků a prezence ze zápisů z jednání na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Seznam zastupitelů je v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
 {% endblock %}

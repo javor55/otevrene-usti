@@ -2,6 +2,7 @@
 # Slouží jako regresní test: s ní se portál chová stejně jako upstream.
 # Popis polí: `petka config schema`, plán: docs/PLAN-UNIVERZALNI.md
 portal:
+  znacka: {logo: icons/brand-inv.svg, favicon: icons/favicon.svg}   # pětka Otevřené Pětky
   nazev: Otevřená Pětka
   zkratka: Pětka
   url: https://otevrenapetka.cz

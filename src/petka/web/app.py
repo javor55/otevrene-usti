@@ -206,6 +206,21 @@ def dataset_usneseni_moved():
 ICONS = HERE / "static" / "icons"
 
 
+@app.get("/znacka.svg", include_in_schema=False)
+def znacka(inv: bool = False):
+    """The generated logo for `znacka.logo: auto` (docs/ZLEPSENI.md, 4): the portal's shield with
+    the first letter of its short name; `inv` white on the coloured header, else coloured."""
+    from xml.sax.saxutils import escape
+    cfg = config.get().portal
+    letter = escape((cfg.zkratka.strip() or cfg.nazev.strip() or "?")[0].upper())
+    shield, ink = ("#fff", cfg.znacka.barva) if inv else (cfg.znacka.barva, "#fff")
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+           f'<path d="M6 5 Q32 2 58 5 L58 31 C58 46 47 55 32 61 C17 55 6 46 6 31 Z" fill="{shield}"/>'
+           f'<text x="32" y="43" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" '
+           f'font-size="34" fill="{ink}">{letter}</text></svg>')
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=604800"})
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     return FileResponse(ICONS / "favicon.ico", headers={"Cache-Control": "public, max-age=604800"})

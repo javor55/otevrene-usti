@@ -36,9 +36,11 @@ class _Model(BaseModel):
 
 
 class Znacka(_Model):
-    logo: str = Field("icons/brand-inv.svg", description="Logo v hlavičce, cesta ve static/.")
-    favicon: str = Field("icons/favicon.svg", description="Ikona webu, cesta ve static/.")
-    barva: str = Field("#0b5cad", pattern=r"^#[0-9a-fA-F]{6}$", description="Hlavní barva (hex).")
+    logo: str = Field("auto", description="Logo v hlavičce (na barevném pozadí), cesta ve static/; "
+                                          "`auto` = štít s prvním písmenem zkratky portálu.")
+    favicon: str = Field("auto", description="Ikona webu a patičky (na bílém), cesta ve static/; `auto` jako u loga.")
+    barva: str = Field("#de091c", pattern=r"^#[0-9a-fA-F]{6}$",
+                       description="Hlavní barva webu (hlavička, pásy). Odkazy dostanou její tmavší odstín.")
 
 
 class Portal(_Model):

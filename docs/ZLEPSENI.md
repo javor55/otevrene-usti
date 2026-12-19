@@ -37,3 +37,22 @@ sekcí se tak nemusí psát dvakrát.
 
 **Zatím ne:** popisy pardubických datových sad na `/data` (blokové čištění, Dej Tip, knihovna)
 zůstávají; odejdou s pardubickým pluginem (F5).
+
+## 4. Vlastní značka nového města (19. 12. 2026)
+
+**Co:**
+- `portal.znacka.logo` a `favicon` mají výchozí hodnotu `auto`: štít s prvním písmenem zkratky
+  portálu (`/znacka.svg`), takže nové město nemá v hlavičce pardubickou „5“. Vlastní soubor jde
+  nastavit jako dřív; Pardubice ho mají ve své konfiguraci.
+- `portal.znacka.barva` opravdu mění barvu webu (hlavička, pásy, odkazy v tmavším odstínu 78 %).
+  Dřív v konfiguraci byla, ale nic nedělala.
+- Odkud jsou zápisy a usnesení („Odkud to víme“, zdroje sekce) říká `sekce.usneseni.zapisy:
+  {url, web}`, dřív pevně pardubice.eu. Nápověda hledání v usneseních už nejmenuje pardubické
+  Jesničánky. Patička Ústí neopakuje větu „nejde o oficiální web“ dvakrát.
+
+**Proč:** první dojem. Web s cizím logem a odkazy na jiné město působí nedůvěryhodně, a to i
+kdyby data byla správná.
+
+**Zatím ne:** ikony PNG (favicon.ico, ikona na plochu telefonu) jsou pořád pětka; vygenerovat je
+z konfigurace je další krok. Barva se nekontroluje na kontrast; tmavší odstín odkazů je výpočet,
+ne záruka (barvu volte tmavou, kontrast proti bílé aspoň 4,5 : 1).
