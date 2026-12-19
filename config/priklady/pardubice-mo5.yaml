@@ -47,3 +47,14 @@ uzemi:
 organy:
   - {id: zmo, nazev: Zastupitelstvo městského obvodu Pardubice V, jednotka: mo5, mandatu: 15}
   - {id: rmo, nazev: Rada městského obvodu Pardubice V,           jednotka: mo5, mandatu: 5}
+
+# Příklad konektoru bez kódu (ADR 0004): deska magistrátu ve formátu OFN jako záznamy.
+zdroje:
+  - id: deska-magistrat
+    nazev: Úřední deska Magistrátu města Pardubic
+    druh: oznameni
+    rozvrh: "17 * * * *"
+    stahovani: {url: "https://pardubice.eu/export/official-board-json", format: ofn-uredni-deska}
+    stranka: https://pardubice.eu/uredni-deska
+    licence: CC BY 4.0
+    citace: Statutární město Pardubice

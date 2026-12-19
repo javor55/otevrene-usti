@@ -1,0 +1,75 @@
+# Jak přidat zdroj dat (bez programování)
+
+Zdroj se přidá do konfigurace (`zdroje:`), vyzkouší a pak stahuje podle rozvrhu. Jeho záznamy
+jsou hned v API (`/api/v1/zaznamy`, `/api/v1/zaznamy.geojson`), v MCP (`zaznamy_hledej`)
+a v přehledu zdrojů (`/api/v1/zdroje`). Rozhodnutí: [ADR 0004](adr/0004-univerzalni-zdroje-a-zaznamy.md).
+
+## 1. Popsat zdroj
+
+```yaml
+zdroje:
+  - id: akce-mesta                 # krátké id: v API ?zdroj=akce-mesta
+    nazev: Kalendář akcí města
+    druh: akce                     # oznameni, smlouva, akce, uzavirka… (libovolné slovo)
+    rozvrh: "30 5 * * *"           # kdy stahovat (cron)
+    jednotky: [strekov]            # obvody, kterých se týká; vynechat = celé město
+    stranka: https://example.org/akce
+    licence: CC BY 4.0             # bez licence se záznamy nebudou exportovat jako otevřená data
+    citace: Statutární město Ústí nad Labem
+    stahovani:
+      url: https://example.org/api/akce?limit=500
+      format: json                 # json | geojson | csv | xml | rss | ofn-uredni-deska
+      hlavicky: {Authorization: "Bearer ${AKCE_TOKEN}"}   # tajné hodnoty jen z prostředí
+    mapovani:
+      polozky: data.items[*]       # kde jsou položky v dokumentu
+      klic: id                     # id položky ve zdroji (bez něj se spočítá z obsahu)
+      titulek: name.cs
+      text: description
+      url: detail_url
+      od: start
+      do: end
+      lat: location.lat
+      lon: location.lon
+      adresa: location.address
+      atributy: {porada: organizer.name, cena: price}
+    neukladat: [kontakt_osoba]     # atributy, které se nikdy neuloží (osobní údaje)
+```
+
+## 2. Cesty v mapování podle formátu
+
+| Formát | `polozky` (výchozí) | Cesta k poli |
+|---|---|---|
+| `json` | `a.b[*]` (celý dokument / seznam) | tečky a indexy: `nazev.cs`, `prilohy[0].url` |
+| `geojson` | `features[*]` | `properties.nazev`; poloha bodu se vezme sama z `geometry` |
+| `csv` | každý řádek | název sloupce v hlavičce; `stahovani.oddelovac`, `kodovani` (např. `;`, `cp1250`) |
+| `xml` | `./*` | ElementTree cesta: `nazev`, `a/b`, `@atribut`, `odkaz/@href` |
+| `rss` | `.//item` nebo `.//entry` (Atom) | `title`, `link`, `pubDate`, `guid`; u Atomu `link/@href`, `updated`, `id` |
+| `ofn-uredni-deska` | `informace[*]` | **nic není potřeba**: profil zná OFN Úřední deska |
+
+Text v OFN tvaru `{"cs": "…"}` se čte sám. Data se čtou z ISO 8601, RSS (RFC 822)
+i českého zápisu `1. 2. 2026 10:00`.
+
+## 3. Vyzkoušet a stáhnout
+
+```bash
+petka config validate config/portal.yaml   # je konfigurace v pořádku?
+petka zdroj seznam                         # nastavené zdroje
+petka zdroj vyzkouset akce-mesta           # stáhne a ukáže prvních 5 záznamů, nic neuloží
+petka zdroj stahnout akce-mesta            # stáhne a uloží (bez id: všechny zapnuté)
+```
+
+## 4. Co se děje při stahování
+
+- Záznam se pozná podle `klic`; změna se uloží, nic se neduplikuje.
+- Záznam, který ze zdroje zmizel, se označí jako sejmutý (`po_zmizeni: ponechat` ho nechá).
+- Když zdroj vrátí méně než `min_podil` (výchozí 70 %) záznamů než minule, nic se neuloží
+  a běh skončí chybou: zdroj nejspíš vrátil jen část. Po skutečném úbytku `--force`.
+- Ptá se jen na změnu (`ETag`, `Last-Modified`), pokud to zdroj umí.
+- Úřední deska (profil OFN): oznámení o doručení písemnosti po sejmutí ztratí jméno adresáta,
+  přílohy i čísla spisu; pole `popis` se nečte vůbec.
+
+## 5. Co tu (zatím) nejde
+
+- HTML stránky bez strukturovaných dat (CSS selektory) a PDF: přijde **AI extrakce** (plán, F6).
+- Nedokumentovaná API se zvláštní logikou: **plugin v Pythonu** (plán, F5).
+- Stránky nad záznamy (seznam, mapa, kalendář): obecné sekce (plán, kap. 3.3).

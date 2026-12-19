@@ -1,0 +1,169 @@
+"""Configured sources (ADR 0004): every format reads its items, the mapping makes records, a
+try runs without a database, and a download stores, updates and takes down records."""
+
+import datetime as dt
+import json
+
+import httpx
+import psycopg
+import pytest
+
+from petka import config, db
+from petka.zdroje import formaty, jobs
+from petka.zdroje.model import Zdroj
+
+
+def zdroj(fmt: str, **kw) -> Zdroj:
+    mapovani = kw.pop("mapovani", {"titulek": "title"})
+    return Zdroj.model_validate({"id": "test", "nazev": "Test", "druh": "akce",
+                                 "stahovani": {"url": "https://example.org/data", "format": fmt, **kw.pop("stahovani", {})},
+                                 "mapovani": mapovani, **kw})
+
+
+OFN = {"@context": "https://ofn.gov.cz/úřední-desky/2021-07-20/kontexty/úřední-deska.jsonld", "typ": "Úřední deska",
+       "informace": [
+           {"typ": "Digitální objekt", "iri": "https://ex.org/deska/1", "url": "https://ex.org/deska/1",
+            "název": {"cs": "Oznámení o uzavírce"}, "vyvěšení": {"datum": "2026-12-01"},
+            "relevantní_do": {"datum": "2026-12-31"}, "číslo_jednací": "MMUL/1/2026",
+            "dokument": [{"název": {"cs": "Příloha"}, "url": "https://ex.org/p.pdf"}]},
+           {"typ": "Digitální objekt", "url": "https://ex.org/deska/2"},           # no title: skipped
+       ]}
+
+
+def test_ofn_board_needs_no_mapping():
+    recs = formaty.records(json.dumps(OFN).encode(), zdroj("ofn-uredni-deska", mapovani={}))
+    assert len(recs) == 1
+    r = recs[0]
+    assert (r.klic, r.titulek, r.druh) == ("https://ex.org/deska/1", "Oznámení o uzavírce", "akce")
+    assert r.plati_od == dt.datetime(2026, 12, 1) and r.plati_do == dt.datetime(2026, 12, 31)
+    assert r.atributy["cislo_jednaci"] == "MMUL/1/2026" and r.atributy["typ"] != "doruceni"
+    assert r.atributy["dokumenty"] == [{"nazev": "Příloha", "url": "https://ex.org/p.pdf"}]
+
+
+def test_json_paths_and_attributes():
+    doc = {"data": {"items": [{"id": 7, "name": {"cs": "Koncert"}, "place": {"gps": [50.66, 14.03]},
+                               "price": 100, "secret": "x"}]}}
+    z = zdroj("json", mapovani={"polozky": "data.items[*]", "klic": "id", "titulek": "name",
+                                "lat": "place.gps[0]", "lon": "place.gps[1]",
+                                "atributy": {"cena": "price", "tajne": "secret"}}, neukladat=["tajne"])
+    [r] = formaty.records(json.dumps(doc).encode(), z)
+    assert (r.klic, r.titulek, r.lat, r.lon) == ("7", "Koncert", 50.66, 14.03)
+    assert r.atributy == {"cena": 100}                      # `neukladat` never stored
+
+
+def test_csv_with_czech_dates_and_semicolons():
+    body = "Název;Datum;Místo\nTrhy;1. 3. 2026 9:30;Mírové náměstí\n;2. 3. 2026;\n".encode("cp1250")
+    z = zdroj("csv", stahovani={"kodovani": "cp1250", "oddelovac": ";"},
+              mapovani={"titulek": "Název", "od": "Datum", "adresa": "Místo"})
+    [r] = formaty.records(body, z)                           # the row without a name is skipped
+    assert (r.titulek, r.plati_od, r.adresa) == ("Trhy", dt.datetime(2026, 3, 1, 9, 30), "Mírové náměstí")
+    assert len(r.klic) == 20                                 # no key in the source: from the content
+
+
+def test_rss_and_atom():
+    rss = b"""<rss version="2.0"><channel><item><title>Novinka</title><link>https://ex.org/a</link>
+              <guid>a1</guid><pubDate>Tue, 01 Dec 2026 10:00:00 +0100</pubDate></item></channel></rss>"""
+    z = zdroj("rss", mapovani={"klic": "guid", "titulek": "title", "url": "link", "zverejneno": "pubDate"})
+    [r] = formaty.records(rss, z)
+    assert (r.klic, r.url, r.zverejneno.isoformat()) == ("a1", "https://ex.org/a", "2026-12-01T10:00:00+01:00")
+    atom = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>e1</id><title>Zpr\xc3\xa1va</title>
+               <link href="https://ex.org/e"/><updated>2026-12-02T08:00:00Z</updated></entry></feed>"""
+    z = zdroj("rss", mapovani={"klic": "id", "titulek": "title", "url": "link/@href", "zverejneno": "updated"})
+    [r] = formaty.records(atom, z)
+    assert (r.klic, r.titulek, r.url) == ("e1", "Zpráva", "https://ex.org/e")
+
+
+def test_geojson_points_and_shapes():
+    doc = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [14.03, 50.66]}, "properties": {"n": "Bod"}},
+        {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[14, 50], [14.1, 50.1]]},
+         "properties": {"n": "Úsek"}}]}
+    a, b = formaty.records(json.dumps(doc).encode(), zdroj("geojson", mapovani={"titulek": "properties.n"}))
+    assert (a.lat, a.lon) == (50.66, 14.03)
+    assert b.lat is None and b.atributy["geometrie"]["type"] == "LineString"
+
+
+def test_bad_documents_say_so():
+    with pytest.raises(formaty.FormatError, match="není platný json"):
+        formaty.records(b"<html>", zdroj("json"))
+
+
+def test_a_source_needs_a_title_or_text():
+    with pytest.raises(ValueError, match="aspoň titulek nebo text"):
+        zdroj("json", mapovani={"url": "u"})
+
+
+def test_config_checks_sources():
+    base = ("portal: {nazev: X, zkratka: X, url: https://x}\nuzemi:\n  obec: {id: x, nazev: X, ruian: 1}\n"
+            "  mapa: {pmtiles: m, obec: [1, 1, 2, 2], uvod: [1, 1, 2, 2], max: [0, 0, 3, 3]}\n")
+    src = "  - {id: a, nazev: A, druh: akce, jednotky: [%s], stahovani: {url: 'https://e', format: rss}, mapovani: {titulek: title}}\n"
+    assert config.parse(base + "zdroje:\n" + src % "x").zdroje[0].id == "a"
+    with pytest.raises(config.ConfigError, match="neznámá jednotka y"):
+        config.parse(base + "zdroje:\n" + src % "y")
+    with pytest.raises(config.ConfigError, match="opakují"):
+        config.parse(base + "zdroje:\n" + src % "x" + src % "x")
+
+
+def fake(body: bytes, status: int = 200, headers: dict | None = None, seen: list | None = None) -> httpx.Client:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if seen is not None:
+            seen.append(request)
+        return httpx.Response(status, content=body, headers=headers or {})
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_try_runs_without_a_database():
+    out = jobs.zkusit(zdroj("ofn-uredni-deska", mapovani={}), client=fake(json.dumps(OFN).encode()))
+    assert out["chyba"] is None and out["pocet"] == 1 and out["zaznamy"][0]["titulek"] == "Oznámení o uzavírce"
+    out = jobs.zkusit(zdroj("json"), client=fake(b"", status=500))
+    assert out["pocet"] == 0 and "500" in out["chyba"]
+
+
+def _db():
+    try:
+        psycopg.connect(db.URL, connect_timeout=2).close()
+    except psycopg.OperationalError:
+        pytest.skip("no local database")
+    return db.connect()
+
+
+def test_download_stores_updates_and_takes_down():
+    with _db() as conn:
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.execute("DELETE FROM zdroje_behy WHERE zdroj = 'test'")
+        conn.commit()
+        z = zdroj("json", mapovani={"klic": "id", "titulek": "t"})
+        t0 = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
+        doc = [{"id": i, "t": f"Akce {i}"} for i in range(12)]
+        r = jobs.stahnout(z, conn, client=fake(json.dumps(doc).encode(), headers={"etag": '"v1"'}), now=t0)
+        assert (r.pocet, r.nove, r.zmenene, r.sejmute) == (12, 12, 0, 0)
+
+        doc[0]["t"] = "Akce 0 – změna"
+        seen = []
+        r = jobs.stahnout(z, conn, client=fake(json.dumps(doc[:11]).encode(), seen=seen), now=t0 + dt.timedelta(hours=1))
+        assert (r.nove, r.zmenene, r.sejmute) == (0, 1, 1)
+        assert seen[0].headers["if-none-match"] == '"v1"'          # asks only for a change
+        stav = {x["klic"]: x["stav"] for x in conn.execute("SELECT klic, stav FROM zaznamy WHERE zdroj = 'test'")}
+        assert stav["11"] == "sejmuto" and stav["0"] == "aktivni"
+
+        with pytest.raises(jobs.Vypadek):                            # 2 of 11: an outage, nothing stored
+            jobs.stahnout(z, conn, client=fake(json.dumps(doc[:2]).encode()), now=t0 + dt.timedelta(hours=2))
+        assert conn.execute("SELECT count(*) AS n FROM zaznamy WHERE zdroj = 'test' AND stav = 'aktivni'").fetchone()["n"] == 11
+
+
+def test_a_delivery_taken_down_loses_its_addressee():
+    with _db() as conn:
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.execute("DELETE FROM zdroje_behy WHERE zdroj = 'test'")
+        conn.commit()
+        z = zdroj("ofn-uredni-deska", mapovani={})
+        doc = {"informace": [{"iri": "https://ex.org/d/1", "url": "https://ex.org/d/1",
+                              "název": {"cs": "Oznámení o možnosti převzetí písemnosti - Jan Novák"},
+                              "vyvěšení": {"datum": "2026-12-01"}, "číslo_jednací": "X/1",
+                              "dokument": [{"url": "https://ex.org/d.pdf"}]}]}
+        t0 = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
+        jobs.stahnout(z, conn, client=fake(json.dumps(doc).encode()), now=t0)
+        row = conn.execute("SELECT titulek, atributy FROM zaznamy WHERE zdroj = 'test'").fetchone()
+        assert "Novák" in row["titulek"] and row["atributy"]["typ"] == "doruceni"     # while it is posted
+        jobs.stahnout(z, conn, client=fake(b'{"informace": []}'), now=t0 + dt.timedelta(days=1), force=True)
+        row = conn.execute("SELECT titulek, url, stav, atributy FROM zaznamy WHERE zdroj = 'test'").fetchone()
+        assert row["titulek"] == jobs.REDACTED_TITLE and row["url"] is None and row["stav"] == "sejmuto"
+        assert "dokumenty" not in row["atributy"] and "cislo_jednaci" not in row["atributy"]

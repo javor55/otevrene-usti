@@ -17,6 +17,7 @@ from .uredni_deska.section import SECTION as UREDNI_DESKA
 from .uzavirky.section import SECTION as UZAVIRKY
 from .odpady.section import SECTION as ODPADY
 from .usneseni.section import SECTION as USNESENI
+from .zdroje.section import SECTION as ZDROJE
 
 SMLOUVY = Section(
     "smlouvy", "Smlouvy", "Smlouvy a zakázky",
@@ -31,7 +32,7 @@ SMLOUVY = Section(
 )
 
 # Every section the code has; which of them run is the configuration's `sekce` (ADR 0003).
-ALL: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, PODNETY, CISTENI, ULICE, MISTA, ODPADY, PARKOVANI, KNIHOVNA]
+ALL: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, PODNETY, CISTENI, ULICE, MISTA, ODPADY, PARKOVANI, KNIHOVNA, ZDROJE]
 ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 _cfg = config.get()

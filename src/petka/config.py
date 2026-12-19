@@ -23,6 +23,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from .zdroje.model import Zdroj
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PATHS = (ROOT / "config" / "portal.yaml", ROOT / "config" / "priklady" / "pardubice-mo5.yaml")
 
@@ -153,6 +155,8 @@ class Config(_Model):
     organy: list[Organ] = Field(default_factory=list)
     sekce: dict[str, Sekce] = Field(default_factory=dict,
                                     description="Sekce podle slugu; chybějící sekce je zapnutá s výchozím nastavením.")
+    zdroje: list[Zdroj] = Field(default_factory=list,
+                                description="Zdroje dat bez programování: odkud, v jakém formátu, jak na záznamy (ADR 0004).")
 
     @field_validator("sekce", mode="before")
     @classmethod
@@ -165,6 +169,13 @@ class Config(_Model):
         for o in self.organy:
             if o.jednotka not in known:
                 raise ValueError(f"orgán {o.id}: neznámá jednotka {o.jednotka!r}")
+        ids = [z.id for z in self.zdroje]
+        if len(set(ids)) != len(ids):
+            raise ValueError("id zdrojů se opakují")
+        for z in self.zdroje:
+            bad = sorted(set(z.jednotky) - known)
+            if bad:
+                raise ValueError(f"zdroj {z.id}: neznámá jednotka {', '.join(bad)}")
         return self
 
     def sekce_zapnuta(self, slug: str) -> bool:

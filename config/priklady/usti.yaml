@@ -45,3 +45,13 @@ sekce:
   odpady: {zapnuto: false}
   podnety: {zapnuto: false}
   knihovna: {zapnuto: false}
+
+# Zdroje dat bez programování (docs/ZDROJE.md). Ústí zatím nemá ověřený strojově čitelný
+# zdroj (docs/ZDROJE-USTI.md); vzor, až se adresa najde:
+zdroje: []
+#  - id: deska-strekov
+#    nazev: Úřední deska ÚMO Střekov
+#    druh: oznameni
+#    rozvrh: "17 * * * *"
+#    jednotky: [strekov]
+#    stahovani: {url: "https://…/uredni-deska.json", format: ofn-uredni-deska}

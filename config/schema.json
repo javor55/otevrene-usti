@@ -111,6 +111,162 @@
       "title": "Mapa",
       "type": "object"
     },
+    "Mapovani": {
+      "additionalProperties": false,
+      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`. `polozky` finds the\nitems in the whole document (JSON: `data.items[*]`, XML: an ElementTree path `.//item`).",
+      "properties": {
+        "polozky": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kde jsou položky v dokumentu; výchozí podle formátu.",
+          "title": "Polozky"
+        },
+        "klic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Id položky ve zdroji; bez něj se id počítá z obsahu.",
+          "title": "Klic"
+        },
+        "titulek": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Titulek"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "zverejneno": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kdy se položka objevila.",
+          "title": "Zverejneno"
+        },
+        "od": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Platnost nebo termín od.",
+          "title": "Od"
+        },
+        "do": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Platnost nebo termín do.",
+          "title": "Do"
+        },
+        "lat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Zeměpisná šířka (WGS84).",
+          "title": "Lat"
+        },
+        "lon": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Zeměpisná délka (WGS84).",
+          "title": "Lon"
+        },
+        "adresa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Adresa nebo místo slovy (pro geokódování).",
+          "title": "Adresa"
+        },
+        "atributy": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Další pole záznamu: název → cesta (částka, dodavatel…).",
+          "title": "Atributy",
+          "type": "object"
+        }
+      },
+      "title": "Mapovani",
+      "type": "object"
+    },
     "Obec": {
       "additionalProperties": false,
       "properties": {
@@ -434,6 +590,80 @@
       "title": "Sekce",
       "type": "object"
     },
+    "Stahovani": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "description": "Adresa zdroje (http/https). Tajné části jako ${PROMENNA}.",
+          "title": "Url",
+          "type": "string"
+        },
+        "format": {
+          "description": "Formát odpovědi. ofn-* jsou hotové profily otevřených formálních norem.",
+          "enum": [
+            "json",
+            "geojson",
+            "csv",
+            "xml",
+            "rss",
+            "ofn-uredni-deska"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "hlavicky": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "HTTP hlavičky, např. Authorization.",
+          "title": "Hlavicky",
+          "type": "object"
+        },
+        "parametry": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Parametry dotazu (?klic=hodnota).",
+          "title": "Parametry",
+          "type": "object"
+        },
+        "kodovani": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kódování textu (CSV), výchozí podle odpovědi / utf-8.",
+          "title": "Kodovani"
+        },
+        "oddelovac": {
+          "default": ",",
+          "description": "Oddělovač sloupců CSV.",
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Oddelovac",
+          "type": "string"
+        },
+        "timeout": {
+          "default": 60,
+          "description": "Kolik sekund čekat na odpověď.",
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout",
+          "type": "number"
+        }
+      },
+      "required": [
+        "url",
+        "format"
+      ],
+      "title": "Stahovani",
+      "type": "object"
+    },
     "Uzemi": {
       "additionalProperties": false,
       "properties": {
@@ -509,6 +739,147 @@
       "title": "Web",
       "type": "object"
     },
+    "Zdroj": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Krátké id zdroje: v API (`?zdroj=`) a datech.",
+          "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "nazev": {
+          "description": "Název pro lidi, např. „Úřední deska ÚMO Střekov“.",
+          "title": "Nazev",
+          "type": "string"
+        },
+        "druh": {
+          "description": "Druh záznamů: oznameni, smlouva, akce, uzavirka…",
+          "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+          "title": "Druh",
+          "type": "string"
+        },
+        "zapnuto": {
+          "default": true,
+          "title": "Zapnuto",
+          "type": "boolean"
+        },
+        "rozvrh": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cron rozvrh stahování, např. „17 * * * *“.",
+          "title": "Rozvrh"
+        },
+        "stahovani": {
+          "$ref": "#/$defs/Stahovani"
+        },
+        "mapovani": {
+          "$ref": "#/$defs/Mapovani",
+          "default": {
+            "polozky": null,
+            "klic": null,
+            "titulek": null,
+            "text": null,
+            "url": null,
+            "zverejneno": null,
+            "od": null,
+            "do": null,
+            "lat": null,
+            "lon": null,
+            "adresa": null,
+            "atributy": {}
+          }
+        },
+        "jednotky": {
+          "description": "Obvody (nebo obec), kterých se záznamy týkají; prázdné = celé město.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Jednotky",
+          "type": "array"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Licence dat; bez ní se záznamy neexportují jako otevřená data.",
+          "title": "Licence"
+        },
+        "citace": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Jak zdroj citovat.",
+          "title": "Citace"
+        },
+        "stranka": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stránka zdroje pro lidi.",
+          "title": "Stranka"
+        },
+        "neukladat": {
+          "description": "Atributy, které se nikdy neuloží (osobní údaje).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Neukladat",
+          "type": "array"
+        },
+        "min_podil": {
+          "default": 0.7,
+          "description": "Když zdroj vrátí méně než tento podíl minulého počtu, neuloží se (výpadek).",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Podil",
+          "type": "number"
+        },
+        "po_zmizeni": {
+          "default": "sejmout",
+          "description": "Co se záznamem, který ze zdroje zmizel: označit jako sejmutý, nebo nechat.",
+          "enum": [
+            "sejmout",
+            "ponechat"
+          ],
+          "title": "Po Zmizeni",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "nazev",
+        "druh",
+        "stahovani"
+      ],
+      "title": "Zdroj",
+      "type": "object"
+    },
     "Znacka": {
       "additionalProperties": false,
       "properties": {
@@ -558,6 +929,14 @@
       "description": "Sekce podle slugu; chybějící sekce je zapnutá s výchozím nastavením.",
       "title": "Sekce",
       "type": "object"
+    },
+    "zdroje": {
+      "description": "Zdroje dat bez programování: odkud, v jakém formátu, jak na záznamy (ADR 0004).",
+      "items": {
+        "$ref": "#/$defs/Zdroj"
+      },
+      "title": "Zdroje",
+      "type": "array"
     }
   },
   "required": [
