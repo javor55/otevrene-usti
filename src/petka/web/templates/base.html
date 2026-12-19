@@ -59,11 +59,11 @@
     <a class="mb mb-x" href="#" role="button" data-menu-close>Zavřít<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg></a>
   </div>
   <nav class="mm-list" aria-label="Sekce portálu">
-    {% if NAV_NEWS %}<a class="mm-mine" href="{{ NAV_NEWS.href }}"{% if p.startswith(NAV_NEWS.href) %} aria-current="page"{% endif %}><b>{{ NAV_NEWS.label }}</b><span>{{ NAV_NEWS.hint }}</span></a>{% endif %}
-    <a class="mm-mine" href="{{ NAV_MINE.href }}"{% if p.startswith(NAV_MINE.href) %} aria-current="page"{% endif %}><b>{{ NAV_MINE.label }}</b><span>{{ NAV_MINE.hint }}</span></a>
+    {% if NAV_NEWS %}<a class="mm-mine" href="{{ NAV_NEWS.href }}"{% if p.startswith(NAV_NEWS.href) %} aria-current="page"{% endif %}><b>{{ NAV_NEWS.label }}</b><span>{{ NAV_NEWS.hint|jednotka }}</span></a>{% endif %}
+    <a class="mm-mine" href="{{ NAV_MINE.href }}"{% if p.startswith(NAV_MINE.href) %} aria-current="page"{% endif %}><b>{{ NAV_MINE.label }}</b><span>{{ NAV_MINE.hint|jednotka }}</span></a>
     {% for g in NAV %}
     <h2>{{ g.label }}</h2>
-    {% for i in g.items %}<a href="{{ i.href }}"{% if i is sameas cur_i %} aria-current="page"{% endif %}><b>{{ i.label }}{% if i.soon %}<small>připravujeme</small>{% endif %}</b><span>{{ i.hint }}</span></a>{% endfor %}
+    {% for i in g.items %}<a href="{{ i.href }}"{% if i is sameas cur_i %} aria-current="page"{% endif %}><b>{{ i.label }}{% if i.soon %}<small>připravujeme</small>{% endif %}</b><span>{{ i.hint|jednotka }}</span></a>{% endfor %}
     {% endfor %}
     <div class="mm-f"><a href="{{ NAV_UTIL.href }}"{% if p == NAV_UTIL.href %} aria-current="page"{% endif %}><b>{{ NAV_UTIL.label }}</b><span>{{ NAV_UTIL.hint }}</span></a></div>
   </nav>

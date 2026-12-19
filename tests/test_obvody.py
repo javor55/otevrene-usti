@@ -93,3 +93,15 @@ def test_dependency():
     p = c.get("/openapi.json").json()["paths"]["/x"]["get"]["parameters"][0]
     assert p["name"] == "obvod" and p["in"] == "query" and not p.get("required")
     assert p["description"] == obvody.OBVOD_DOC
+
+
+def test_texts_for_an_obvod_on_a_web_for_the_whole_town():
+    """Questions and hints written for an obvod say „město“ on a web for the whole town, and stay
+    as they are on an obvod's web (docs/ZLEPSENI.md, 3)."""
+    from petka import obvody
+    town = obvody.TOWN_UNIT
+    assert obvody.pro_jednotku("Kolik obvod utrácí a za co?", town) == "Kolik město utrácí a za co?"
+    assert obvody.pro_jednotku("Kdo pro obvod pracuje? Smlouvy obvodu a s obvodem", town) == \
+        "Kdo pro město pracuje? Smlouvy města a s městem"
+    assert obvody.pro_jednotku("Městské obvody a obvodní úřad", town) == "Městské obvody a obvodní úřad"
+    assert obvody.pro_jednotku("Kolik obvod utrácí?", obvody.DEFAULT) == "Kolik obvod utrácí?"

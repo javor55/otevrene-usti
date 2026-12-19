@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
+from jinja2 import pass_context
 from markupsafe import Markup
 
 from .. import config, nav, obvody
@@ -63,6 +64,15 @@ tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        obvod=obvody.DEFAULT)
 tpl.env.globals.update(nav.TEMPLATE_GLOBALS)
 tpl.env.filters["d"] = _date
+
+
+@pass_context
+def _jednotka(ctx, text: str) -> str:
+    """`{{ hint|jednotka }}`: „obvod“ → „město“ on a web for the whole town (petka.obvody)."""
+    return obvody.pro_jednotku(text, ctx.get("obvod"))
+
+
+tpl.env.filters["jednotka"] = _jednotka
 
 for _s in ALL:                  # a switched-off section's macros and filters may still be named
     if _s.template:

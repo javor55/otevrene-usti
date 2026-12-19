@@ -25,3 +25,15 @@ i ty, které přibudou jen konfigurací. Je to první část F8 (hledání a nov
 
 **Zatím ne:** záznamy specializovaných sekcí (usnesení, úřední deska s kartami) mají vlastní
 tabulky; do Novinek přibudou, až budou zapisovat i obecné záznamy (F5).
+
+## 3. Texty sekcí podle toho, komu web patří (19. 12. 2026)
+
+**Co:** otázky a nápovědy sekcí v menu, na úvodní stránce a u připravovaných sekcí („Kolik obvod
+utrácí a za co?“) říkají na webu celého města „město“ místo „obvod“ (filtr šablon `|jednotka`,
+`petka.obvody.pro_jednotku`). Na webu obvodu zůstávají beze změny.
+
+**Proč:** na webu Ústí působilo „Kdo obvod vede“ jako chyba a mátlo, o čem stránka je. Texty
+sekcí se tak nemusí psát dvakrát.
+
+**Zatím ne:** popisy pardubických datových sad na `/data` (blokové čištění, Dej Tip, knihovna)
+zůstávají; odejdou s pardubickým pluginem (F5).

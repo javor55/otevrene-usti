@@ -6,7 +6,7 @@
 {% block head %}<link rel="alternate" type="application/rss+xml" title="Úřední deska pro lidi – {{ obvod.abbr }}" href="/radnice/uredni-deska/rss.xml">{% endblock %}
 {% block description %}Co právě visí na úřední desce – {{ obvod.label }} a magistrát: vyhledávání, archiv sejmutých oznámení, otevřená data a API. Stahováno z oficiálních dat města.{% endblock %}
 {% block hero %}
-{% call band(S.question, 'Co úřad vyvěsil a týká se obvodu, srozumitelně a s odkazem na úřední znění, které je vždy závazné.') %}
+{% call band(S.question|jednotka, 'Co úřad vyvěsil a týká se ' ~ ('obvodu' if obvod.momc else 'města') ~ ', srozumitelně a s odkazem na úřední znění, které je vždy závazné.') %}
 {% call search_box("q", "/radnice/uredni-deska", "Hledat na úřední desce", "Hledat v oznámeních", q) %}
   {% if kde %}<input type="hidden" name="kde" value="{{ kde }}">{% endif %}
   {% if sejmute %}<input type="hidden" name="sejmute" value="1">{% endif %}

@@ -10,6 +10,7 @@ Pages show the host's unit. Data sources (API, exports) cover the whole town by 
 take `?obvod=a,b` (`ObvodParam`); every record they give carries its `obvody`.
 """
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Annotated, Any
@@ -176,3 +177,17 @@ def obvod_filter(obvod: str | None = Query(None, description=OBVOD_DOC, examples
 
 # A data source's endpoint declares the filter with `obvod: ObvodParam`.
 ObvodParam = Annotated[ObvodFilter, Depends(obvod_filter)]
+
+
+# --- texts written for an obvod, on a web for the whole town (docs/ZLEPSENI.md, 3) ----------
+
+_OBVOD_WORDS = {"obvod": "město", "obvodu": "města", "obvodem": "městem", "Obvod": "Město", "Obvodu": "Města"}
+_OBVOD_RE = re.compile(r"\b(" + "|".join(_OBVOD_WORDS) + r")\b")
+
+
+def pro_jednotku(text: str, unit: "Obvod | None") -> str:
+    """A section's question or hint („Kolik obvod utrácí?“) as the web's unit says it: on a web
+    for the whole town „obvod“ becomes „město“ (obvodu → města, obvodem → městem)."""
+    if not text or unit is None or unit.momc is not None:
+        return text
+    return _OBVOD_RE.sub(lambda m: _OBVOD_WORDS[m.group(1)], text)

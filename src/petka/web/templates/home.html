@@ -19,7 +19,7 @@
 
 <section class="index" aria-label="Co tu najdete">
   <article class="index-row live">
-    <h2><a href="/radnice/usneseni">{{ U.question }}</a></h2>
+    <h2><a href="/radnice/usneseni">{{ U.question|jednotka }}</a></h2>
     <div class="index-meta">
       <p class="index-name">{{ U.title }}</p>
       <p><a href="/radnice/usneseni">{{ stats.resolutions }} usnesení</a> a <a href="/radnice/usneseni?stav=neprijato">{{ stats.rejected }} nepřijatých návrhů</a> z <a href="/radnice/usneseni/jednani">{{ stats.meetings }} jednání</a> od roku {{ stats.first_date.year }}.</p>
@@ -31,7 +31,7 @@
     </div>
   </article>
   <article class="index-row live">
-    <h2><a href="/radnice/uredni-deska">{{ D.question }}</a></h2>
+    <h2><a href="/radnice/uredni-deska">{{ D.question|jednotka }}</a></h2>
     <div class="index-meta">
       <p class="index-name">{{ D.title }}</p>
       <p>Teď visí <a href="/radnice/uredni-deska">{{ deska.posted_mo5 }} oznámení</a>, která se týkají obvodu{% if deska.posted > deska.posted_mo5 %}, a dalších <a href="/radnice/uredni-deska?kde=mesto">{{ deska.posted - deska.posted_mo5 }}</a> na desce magistrátu{% endif %}. Sejmutá zůstávají v archivu.</p>
@@ -46,7 +46,7 @@
   </article>
   {% for s in SECTIONS if s.status == 'planned' %}
   <article class="index-row planned">
-    <h2><a class="soon" href="{{ s.path }}">{{ s.question }}</a></h2>
+    <h2><a class="soon" href="{{ s.path }}">{{ s.question|jednotka }}</a></h2>
     <div class="index-meta">
       <p class="index-name">{{ s.title }} <span class="tape-label">ve výstavbě</span></p>
       {% if s.bridges %}<p>Už teď najdete v usneseních {% for label, url in s.bridges %}<a href="{{ url }}">{{ label }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
