@@ -1,0 +1,19 @@
+.adm { margin: 2rem 0 4rem; }
+.adm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.adm-note { color: #555; max-width: 70ch; }
+.adm-err { color: #b00020; }
+.adm-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); gap: 1.5rem; margin-top: 1rem; }
+@media (max-width: 900px) { .adm-grid { grid-template-columns: 1fr; } }
+.adm textarea { width: 100%; min-height: 70vh; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  padding: .75rem; border: 1px solid #c8ccd0; border-radius: 6px; tab-size: 2; white-space: pre; }
+.adm textarea.invalid { border-color: #b00020; outline-color: #b00020; }
+.adm-bar { display: flex; gap: .75rem; align-items: center; margin: .5rem 0; flex-wrap: wrap; }
+.adm button { cursor: pointer; padding: .45rem .9rem; border-radius: 6px; border: 1px solid #191c1f; background: #191c1f; color: #fff; }
+.adm button.adm-link { background: none; color: inherit; border: none; padding: 0; text-decoration: underline; }
+.adm button:disabled { opacity: .5; cursor: default; }
+.adm-errors { color: #b00020; padding-left: 1.2rem; }
+.adm-sources, .adm-versions { list-style: none; padding: 0; }
+.adm-sources li { margin-bottom: .9rem; }
+.adm-preview pre { max-height: 60vh; overflow: auto; background: #f5f6f7; padding: 1rem; border-radius: 6px; font-size: 12px; }
+.adm-login form { display: grid; gap: .5rem; max-width: 22rem; }
+.adm-login input { padding: .5rem; }

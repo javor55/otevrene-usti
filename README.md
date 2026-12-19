@@ -26,6 +26,10 @@ Portál se nastavuje jedním souborem YAML ([ADR 0003](docs/adr/0003-konfigurace
 Vzory v [config/priklady/](config/priklady/): Ústí (město s obvody), město bez obvodů a původní
 Pardubice V. Popis všech polí je v [config/schema.json](config/schema.json) (`petka config schema`).
 
+**Administrace:** s proměnnou `ADMIN_TOKEN` (dlouhý náhodný řetězec) je na `/admin` webový editor
+konfigurace: kontrola při psaní, uložení s historií verzí, „Vyzkoušet zdroj“. Bez ní je vypnutá.
+Zdroje dat bez programování: [docs/ZDROJE.md](docs/ZDROJE.md).
+
 Na Windows: `PYTHONUTF8=1` a virtuální prostředí na krátké cestě (`UV_PROJECT_ENVIRONMENT`),
 jinak se nenačte knihovna Postgresu.
 

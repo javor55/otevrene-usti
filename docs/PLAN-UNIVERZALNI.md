@@ -239,7 +239,7 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 | F6 | **AI vrstva (B)** | konfigurace `ai` (profily, strop, vypnutí), AI extrakce se schématem z konfigurace, semafor obecně, prompty jako šablony s názvem portálu a území | 1–2 týdny | |
 | F7 | Usnesení univerzálně | jednotka u jednání, orgány z konfigurace, scraper odkazů podle vzoru, ladění parsování pro Ústí | 1 týden | |
 | F8 | **Hledání a novinky** | jednotný index a hledání, Co je nového, Můj přehled pro obvody/druhy, e-mailový souhrn, týdenní shrnutí od AI | 2 týdny | |
-| F9 | Administrace | editor, schéma, historie, Vyzkoušet zdroj, přehled úloh, fronta ke schválení, přihlášení | 1,5–2 týdny | |
+| F9 | Administrace | editor, schéma, historie, Vyzkoušet zdroj, přehled úloh, fronta ke schválení, přihlášení | 1,5–2 týdny | **základ hotový**: `/admin` (token), editor s kontrolou při psaní, uložení s historií, Vyzkoušet zdroj, stav zdrojů. Zbývá: editor s napovídáním (CodeMirror + schéma), restart z adminu, fronta ke schválení, spuštění úlohy |
 | F10 | Provoz | `petka scheduler`, docker-compose, generování k8s, výřez mapy | 3–4 dny | |
 | F11 | Spuštění Ústí | `config/usti.yaml`, zdroje podle F0, data, nasazení | 1–2 týdny | |
 | F12 | Dokumentace | „Jak spustit portál pro další město“, katalog formátů a pluginů, popis konfigurace ze schématu | 2 dny | |

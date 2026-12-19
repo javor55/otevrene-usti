@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Konfigurace – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block main %}
+<section class="adm">
+  <div class="adm-top">
+    <h1>Konfigurace portálu</h1>
+    <form method="post" action="/admin/odhlaseni"><button type="submit" class="adm-link">Odhlásit</button></form>
+  </div>
+  <p class="adm-note">Soubor <code>{{ path }}</code>. Kontroluje se při psaní podle stejného schématu jako
+    <code>petka config validate</code>; neplatný soubor se neuloží. Změna se projeví po restartu webu a úloh.
+    Popis polí: <a href="/admin/api/schema">schéma</a>, návod ke zdrojům: <a href="{{ PORTAL.repozitar }}/blob/main/docs/ZDROJE.md">ZDROJE.md</a>.</p>
+  {% if not writable %}<p class="adm-err" role="alert">Do složky s konfigurací nejde zapisovat: uložení selže. Připojte ji jako zapisovatelný svazek.</p>{% endif %}
+
+  <div class="adm-grid">
+    <div class="adm-editor">
+      <textarea id="cfg" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Konfigurace (YAML)">{{ text }}</textarea>
+      <div class="adm-bar">
+        <button type="button" id="ulozit">Uložit</button>
+        <button type="button" id="zahodit" class="adm-link">Zahodit změny</button>
+        <span id="stav" role="status" aria-live="polite"></span>
+      </div>
+      <ul id="chyby" class="adm-errors" aria-live="polite">{% for e in errors %}<li><b>{{ e.kde }}</b>: {{ e.chyba }}</li>{% endfor %}</ul>
+    </div>
+
+    <aside class="adm-side">
+      <h2>Zdroje dat</h2>
+      {% if sources %}
+      <ul class="adm-sources">
+        {% for z in sources %}{% set b = runs.get(z.id) or {} %}
+        <li>
+          <b>{{ z.nazev }}</b> <code>{{ z.id }}</code><br>
+          <small>{{ z.stahovani.format }} · {{ 'zapnuto' if z.zapnuto else 'vypnuto' }}
+            {%- if b.zacatek %} · naposledy {{ b.zacatek|d }} {{ 'v pořádku' if b.ok else 'CHYBA' }}{% endif %}
+            {%- if b.aktivni is defined %} · {{ b.aktivni }} záznamů{% endif %}</small>
+          {% if b.chyba %}<br><small class="adm-err">{{ b.chyba }}</small>{% endif %}
+          <br><button type="button" class="adm-link" data-zkusit="{{ z.id }}">Vyzkoušet</button>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p>Zatím žádné. Přidejte je do části <code>zdroje:</code>.</p>{% endif %}
+      <p><label for="zkusit-id">Vyzkoušet zdroj z editoru (i neuložený):</label>
+        <input id="zkusit-id" placeholder="id zdroje"> <button type="button" id="zkusit">Vyzkoušet</button></p>
+
+      <h2>Historie</h2>
+      {% if versions %}
+      <ul class="adm-versions">
+        {% for v in versions %}<li><button type="button" class="adm-link" data-verze="{{ v.name }}">{{ v.when.isoformat(sep=' ') }}</button></li>{% endfor %}
+      </ul>
+      <p class="adm-note">Kliknutím se verze načte do editoru; uloží se až tlačítkem Uložit.</p>
+      {% else %}<p>Zatím žádné uložené verze.</p>{% endif %}
+    </aside>
+  </div>
+
+  <div id="nahled" class="adm-preview" hidden>
+    <h2>Náhled zdroje <code id="nahled-id"></code></h2>
+    <p id="nahled-info"></p>
+    <pre id="nahled-json"></pre>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('admin.js') }}" defer></script>{% endblock %}

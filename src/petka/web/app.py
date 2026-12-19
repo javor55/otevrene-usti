@@ -62,6 +62,9 @@ app.mount("/static", _Static(directory=HERE / "static"), name="static")
 app.router.routes.extend(mcp.streamable_http_app().routes)  # POST /mcp
 # every section's routers, before the planned-section pages (a planned section may mount some
 # already: the rozpočet preview behind a secret token, /finance/rozpocet itself stays planned)
+from .admin import router as _admin   # noqa: E402  (administration, ADMIN_TOKEN)
+app.include_router(_admin)
+
 for s in REGISTRY:
     for router in (s.routers() if s.routers else []):
         app.include_router(router)

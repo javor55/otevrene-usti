@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block main %}
+<section class="adm adm-login">
+  <h1>Administrace</h1>
+  <form method="post" action="/admin/prihlaseni">
+    <label for="heslo">Přístupový token</label>
+    <input id="heslo" name="heslo" type="password" autocomplete="current-password" required autofocus>
+    {% if chyba %}<p class="adm-err" role="alert">Token nesouhlasí.</p>{% endif %}
+    <button type="submit">Přihlásit</button>
+  </form>
+  <p class="adm-note">Token je v proměnné prostředí <code>ADMIN_TOKEN</code> na serveru.</p>
+</section>
+{% endblock %}
