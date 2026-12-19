@@ -86,8 +86,28 @@ class Web(_Model):
     parametry: dict[str, Any] = Field(default_factory=dict)
 
 
+Bbox = tuple[float, float, float, float]
+
+
+class Mapa(_Model):
+    """The base map and the boxes code needs; all boxes are (západ, jih, východ, sever) in WGS84."""
+    pmtiles: str = Field(description="Mapový podklad (výřez Protomaps), cesta ve static/, např. map/usti.pmtiles.")
+    obec: Bbox = Field(description="Obálka obce (RÚIAN): hledání adres, kontrola, že místo leží ve městě.")
+    uvod: Bbox = Field(description="Co mapa ukáže po otevření.")
+    max: Bbox = Field(description="Dál mapu posunout nejde (= rozsah výřezu podkladu).")
+    adresy: Bbox | None = Field(None, description="Obálka pro hledání adres z usnesení; výchozí = obec.")
+
+    @field_validator("obec", "uvod", "max", "adresy")
+    @classmethod
+    def _box(cls, b):
+        if b is not None and not (b[0] < b[2] and b[1] < b[3]):
+            raise ValueError("obálka musí být (západ, jih, východ, sever)")
+        return b
+
+
 class Uzemi(_Model):
     obec: Obec
+    mapa: Mapa
     obvody: list[Obvod] = Field(default_factory=list,
                                 description="Městské obvody nebo části. Prázdné = město bez obvodů.")
     weby: list[Web] = Field(default_factory=list,

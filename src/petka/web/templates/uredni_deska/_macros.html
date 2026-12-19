@@ -167,7 +167,7 @@
   <figcaption>{% for f in v.map %}{{ f.label }}{{ ', ' if not loop.last }}{% endfor %}. <span class="muted">{{ v.ortho.credit }}</span></figcaption>
 </figure>
 {% elif v.map %}
-<div class="map map-detail" data-map="detail" data-inline="places-{{ n.id }}" data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset('map/pardubice.pmtiles') }}" role="region" aria-label="Mapa míst z oznámení"></div>
+<div class="map map-detail" data-map="detail" data-inline="places-{{ n.id }}" data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset(MAP.pmtiles) }}" role="region" aria-label="Mapa míst z oznámení"></div>
 <script type="application/json" id="places-{{ n.id }}">{"type":"FeatureCollection","features":[{% for g in v.map %}{"type":"Feature","geometry":{{ g.geometry|tojson }},"properties":{"label":{{ g.label|tojson }},"kind":{{ g.kind|tojson }}}}{{ ',' if not loop.last }}{% endfor %}]}</script>
 <ul class="place-list">{% for g in v.map %}<li><i class="pk pk-{{ g.kind }}" aria-hidden="true"></i>{{ g.label }}</li>{% endfor %}</ul>
 {% endif %}

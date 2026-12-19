@@ -10,11 +10,12 @@ from collections import defaultdict
 from ..usneseni import geo
 from ..usneseni.geo import L_MOMC, L_STREET, OBEC, _merge, _query
 from .geocode import obvod_id
+from .. import config
 
 BATCH = 40      # streets per query when prefetching
 # the whole town with its outer parts (Staré Čívice, Opočínek, Lány na Důlku, Hostovice), wider
 # than the box usneseni.geo looks for addresses in
-TOWN_BBOX = (15.62, 49.99, 15.90, 50.08)
+TOWN_BBOX = config.get().uzemi.mapa.obec      # the town (configuration)
 
 
 def fetch_obvody() -> dict[str, dict]:

@@ -21,7 +21,10 @@
 //                           draws it (state = what is pointed at, else what is pinned, else null)
 window.petkaMap = (function () {
   const INK = "#191c1f", RED = "#de091c", PINK = "#f4a3aa", GREY = "#7d838b";
-  const TOWN = [[15.738, 49.996], [15.812, 50.043]];
+  // the town's start view and the extent of the base map: from the configuration, on <body>
+  const box = (k, d) => { try { return JSON.parse(document.body.dataset[k]); } catch (e) { return d; } };
+  const TOWN = box("mapStart", [[15.738, 49.996], [15.812, 50.043]]);
+  const MAX = box("mapMax", [[15.64, 49.95], [15.90, 50.09]]);
   const LOCALE = {
     "CooperativeGesturesHandler.WindowsHelpText": "Mapu přiblížíte s klávesou Ctrl a kolečkem myši",
     "CooperativeGesturesHandler.MacHelpText": "Mapu přiblížíte s klávesou ⌘ a kolečkem myši",
@@ -48,7 +51,7 @@ window.petkaMap = (function () {
       s.sources.protomaps.url = "pmtiles://" + abs(el.dataset.tiles);
       const map = new maplibregl.Map({
         container: el, style: s, bounds: opts.bounds || TOWN, fitBoundsOptions: opts.fitBoundsOptions,
-        maxBounds: opts.maxBounds === null ? undefined : opts.maxBounds || [[15.64, 49.95], [15.90, 50.09]],
+        maxBounds: opts.maxBounds === null ? undefined : opts.maxBounds || MAX,
         minZoom: opts.minZoom || 11, maxZoom: opts.maxZoom || 18.5, attributionControl: { compact: true },
         cooperativeGestures: opts.cooperative !== false, locale: LOCALE,
       });

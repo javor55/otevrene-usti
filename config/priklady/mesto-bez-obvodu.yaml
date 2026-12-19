@@ -6,6 +6,11 @@ portal:
   popis: Otevřená data města.
 
 uzemi:
+  mapa:                       # příklad, doplnit z RÚIAN
+    pmtiles: map/decin.pmtiles
+    obec: [14.10, 50.70, 14.30, 50.85]
+    uvod: [14.18, 50.76, 14.24, 50.79]
+    max:  [14.05, 50.65, 14.35, 50.90]
   obec: {id: decin, nazev: Děčín, v: v Děčíně, genitiv: Děčína, ruian: 562335}
 
 organy:

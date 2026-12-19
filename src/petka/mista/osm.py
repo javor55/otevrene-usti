@@ -21,6 +21,7 @@ import re
 import time
 
 from . import other
+from .. import config
 
 KINDS = ("potraviny", "bankomat", "lekarna", "jidlo", "pamatky", "wc", "posta", "stojan", "kontejner", "dvur", "vykupna", "misto")
 WASTE = ("papir", "plast", "sklo", "kov", "textil", "elektro", "baterie", "olej", "bio")
@@ -33,7 +34,7 @@ RETRY_AFTER = (60, 180, 300)   # s before each retry: all of them fit the CronJo
                                # the server fails fast (502 comes in seconds)
 
 # The statutory city by its boundary, all eight obvody.
-AREA = 'area["name"="Pardubice"]["admin_level"="8"]["boundary"="administrative"]->.city;'
+AREA = f'area["name"="{config.get().uzemi.obec.nazev}"]["admin_level"="8"]["boundary"="administrative"]->.city;'
 
 QUERY = f"""[out:json][timeout:180];
 {AREA}

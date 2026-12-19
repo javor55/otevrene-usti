@@ -19,10 +19,12 @@
     return s;
   });
   style.then((s) => init(s));
+  function box(k, d) { try { return JSON.parse(document.body.dataset[k]); } catch (e) { return d; } }
   function init(styleJson) {
   const map = new maplibregl.Map({
     container: el, style: styleJson,
-    bounds: [[15.738, 49.996], [15.812, 50.043]], maxBounds: [[15.64, 49.95], [15.90, 50.09]],  // = the tile extract
+    bounds: box("mapStart", [[15.738, 49.996], [15.812, 50.043]]),
+    maxBounds: box("mapMax", [[15.64, 49.95], [15.90, 50.09]]),  // = the tile extract (configuration, on <body>)
     minZoom: 11, maxZoom: 18.5, attributionControl: { compact: true },
     cooperativeGestures: detail, locale: {
       "CooperativeGesturesHandler.WindowsHelpText": "Mapu přiblížíte s klávesou Ctrl a kolečkem myši",

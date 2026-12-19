@@ -30,7 +30,7 @@
 </head>
 {% set p = request.url.path %}
 {% set cur_g, cur_i = nav_current(p) if not error_page else (none, none) %}
-<body>
+<body data-map-start="{{ [[MAP.uvod[0], MAP.uvod[1]], [MAP.uvod[2], MAP.uvod[3]]]|tojson|forceescape }}" data-map-max="{{ [[MAP.max[0], MAP.max[1]], [MAP.max[2], MAP.max[3]]]|tojson|forceescape }}">
 <a class="skip" href="#obsah">Přeskočit na obsah</a>
 <header class="top">
   <div class="wrap top-inner">

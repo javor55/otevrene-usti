@@ -57,7 +57,7 @@ def _brand(name: str) -> Markup:
 CFG = config.get()
 tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        PUBLIC_URL=os.environ.get("PUBLIC_URL", CFG.portal.url).rstrip("/"),
-                       PORTAL=CFG.portal, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN,
+                       PORTAL=CFG.portal, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN, MAP=CFG.uzemi.mapa,
                        ORGANY={o.id: o for o in CFG.organy}, BRAND=_brand,
                        SECTIONS=SECTIONS, SECTION=BY_SLUG, SITE_NAME=SITE_NAME,
                        obvod=obvody.DEFAULT)

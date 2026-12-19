@@ -32,14 +32,15 @@ import httpx
 from .. import obvody
 from .store import DATA, _write
 from .text import fold, slug
+from .. import config
 
 log = logging.getLogger(__name__)
 
 SERVICE = "https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/Prohlizeci_sluzba_nad_daty_RUIAN/MapServer"
 L_ADDRESS, L_STREET, L_PARCEL, L_MOMC, L_PART = 1, 4, 5, 8, 11
-OBEC = 555134            # Pardubice
-MOMC = obvody.DEFAULT.momc  # Pardubice V
-BBOX = (15.70, 49.98, 15.85, 50.07)
+OBEC = config.get().uzemi.obec.ruian   # the town (RÚIAN)
+MOMC = obvody.DEFAULT.momc             # the web's obvod; None when the web is about the whole town
+BBOX = config.get().uzemi.mapa.adresy or config.get().uzemi.mapa.obec   # where addresses are looked up
 KU = {  # katastrální území that the minutes mention -> RÚIAN code
     "pardubice": 717657, "drazkovice": 632252, "nove jesencany": 718084,
     "stare jesencany": 754412, "pardubicky": 717835, "semtin": 747386,

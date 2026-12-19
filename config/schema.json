@@ -1,5 +1,116 @@
 {
   "$defs": {
+    "Mapa": {
+      "additionalProperties": false,
+      "description": "The base map and the boxes code needs; all boxes are (západ, jih, východ, sever) in WGS84.",
+      "properties": {
+        "pmtiles": {
+          "description": "Mapový podklad (výřez Protomaps), cesta ve static/, např. map/usti.pmtiles.",
+          "title": "Pmtiles",
+          "type": "string"
+        },
+        "obec": {
+          "description": "Obálka obce (RÚIAN): hledání adres, kontrola, že místo leží ve městě.",
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Obec",
+          "type": "array"
+        },
+        "uvod": {
+          "description": "Co mapa ukáže po otevření.",
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Uvod",
+          "type": "array"
+        },
+        "max": {
+          "description": "Dál mapu posunout nejde (= rozsah výřezu podkladu).",
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Max",
+          "type": "array"
+        },
+        "adresy": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Obálka pro hledání adres z usnesení; výchozí = obec.",
+          "title": "Adresy"
+        }
+      },
+      "required": [
+        "pmtiles",
+        "obec",
+        "uvod",
+        "max"
+      ],
+      "title": "Mapa",
+      "type": "object"
+    },
     "Obec": {
       "additionalProperties": false,
       "properties": {
@@ -323,6 +434,9 @@
         "obec": {
           "$ref": "#/$defs/Obec"
         },
+        "mapa": {
+          "$ref": "#/$defs/Mapa"
+        },
         "obvody": {
           "description": "Městské obvody nebo části. Prázdné = město bez obvodů.",
           "items": {
@@ -341,7 +455,8 @@
         }
       },
       "required": [
-        "obec"
+        "obec",
+        "mapa"
       ],
       "title": "Uzemi",
       "type": "object"

@@ -38,9 +38,11 @@ from shapely.geometry import LineString, MultiPoint, Point, Polygon, mapping, sh
 
 from . import places
 from .places import fold, key
+from .. import config
 
 # local plane: metres east/north of this point
-LAT0, LON0 = 50.03, 15.77
+_B = config.get().uzemi.mapa.obec
+LAT0, LON0 = round((_B[1] + _B[3]) / 2, 2), round((_B[0] + _B[2]) / 2, 2)   # local metric projection origin
 KX = 111_320 * math.cos(math.radians(LAT0))
 KY = 110_574
 

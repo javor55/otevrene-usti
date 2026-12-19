@@ -16,7 +16,7 @@
   </div>
   <div class="mbox">
     <div class="mbox-map">
-      <div class="map cl-map" data-cl-map="all" data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset('map/pardubice.pmtiles') }}" data-src="/api/v1/cisteni?obvod={{ obvod.id }}&amp;od={{ today.isoformat() }}" data-today="{{ today.isoformat() }}" data-anchors="cl-anchors" role="region" aria-label="Mapa obvodu s úseky blokového čištění obarvenými podle nejbližšího termínu; stejné údaje jsou níže jako seznam"></div>
+      <div class="map cl-map" data-cl-map="all" data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset(MAP.pmtiles) }}" data-src="/api/v1/cisteni?obvod={{ obvod.id }}&amp;od={{ today.isoformat() }}" data-today="{{ today.isoformat() }}" data-anchors="cl-anchors" role="region" aria-label="Mapa obvodu s úseky blokového čištění obarvenými podle nejbližšího termínu; stejné údaje jsou níže jako seznam"></div>
       <script type="application/json" id="cl-anchors">{{ anchors|tojson }}</script>
     </div>
     <aside class="mbox-col" aria-labelledby="cl-week-h">

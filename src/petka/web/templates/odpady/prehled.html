@@ -16,7 +16,7 @@
   </div>
   <div class="mbox">
     <div class="mbox-map">
-      <div class="map od-map" data-od-map data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset('map/pardubice.pmtiles') }}" data-inline="od-fc" role="region" aria-label="Mapa stanovišť kontejnerů a sběrných dvorů; stejné údaje jsou v seznamu a níže"></div>
+      <div class="map od-map" data-od-map data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset(MAP.pmtiles) }}" data-inline="od-fc" role="region" aria-label="Mapa stanovišť kontejnerů a sběrných dvorů; stejné údaje jsou v seznamu a níže"></div>
       <script type="application/json" id="od-fc">{{ fc|tojson }}</script>
     </div>
     <aside class="mbox-col" aria-labelledby="od-list-h">
@@ -43,7 +43,7 @@
     </nav>
   </div>
   <div class="od-binmap">
-    <div class="map od-map" data-od-bins data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset('map/pardubice.pmtiles') }}" data-inline="od-bins-fc" role="region" aria-label="Mapa kontejnerů na tříděný odpad v {{ 'celém městě' if town else 'obvodu' }}"></div>
+    <div class="map od-map" data-od-bins data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset(MAP.pmtiles) }}" data-inline="od-bins-fc" role="region" aria-label="Mapa kontejnerů na tříděný odpad v {{ 'celém městě' if town else 'obvodu' }}"></div>
     <script type="application/json" id="od-bins-fc">{{ bins|tojson }}</script>
     <script type="application/json" id="od-sorts">{{ sorts|tojson }}</script>
   </div>

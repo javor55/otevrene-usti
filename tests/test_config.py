@@ -8,6 +8,7 @@ import pytest
 
 from petka import config, obvody
 
+MAPA = "  mapa: {pmtiles: m.pmtiles, obec: [1, 1, 2, 2], uvod: [1, 1, 2, 2], max: [0, 0, 3, 3]}\n"
 EXAMPLES = sorted((Path(__file__).resolve().parents[1] / "config" / "priklady").glob("*.yaml"))
 
 
@@ -37,7 +38,7 @@ organy: [{id: zm, nazev: Z, jednotka: neznama, mandatu: 0}]
 
 
 def test_unknown_units_are_refused():
-    base = "portal: {nazev: X, zkratka: X, url: https://x}\nuzemi:\n  obec: {id: x, nazev: X, ruian: 1}\n"
+    base = "portal: {nazev: X, zkratka: X, url: https://x}\nuzemi:\n  obec: {id: x, nazev: X, ruian: 1}\n" + MAPA
     with pytest.raises(config.ConfigError, match="neznámá jednotka 'y'"):
         config.parse(base + "  weby: [{jednotka: y}]\n")
     with pytest.raises(config.ConfigError, match="orgán zm"):
@@ -48,7 +49,7 @@ def test_unknown_units_are_refused():
 
 def test_environment_variables_are_expanded(monkeypatch):
     monkeypatch.setenv("PORTAL_URL", "https://example.org")
-    c = config.parse("portal: {nazev: X, zkratka: X, url: '${PORTAL_URL}'}\nuzemi: {obec: {id: x, nazev: X, ruian: 1}}\n")
+    c = config.parse("portal: {nazev: X, zkratka: X, url: '${PORTAL_URL}'}\nuzemi:\n  obec: {id: x, nazev: X, ruian: 1}\n" + MAPA)
     assert c.portal.url == "https://example.org"
 
 
@@ -66,6 +67,12 @@ def test_usti_one_web_for_the_whole_town():
     assert [o.id for o in town] == ["mesto", "nestemice", "terasa", "strekov"]
     assert served[0].whole_town and "otevreneusti.cz" in served[0].hosts
     assert not c.sekce_zapnuta("parkovani") and c.sekce_zapnuta("usneseni")
+
+
+def test_map_boxes_are_checked():
+    with pytest.raises(config.ConfigError, match="obálka musí být"):
+        config.parse("portal: {nazev: X, zkratka: X, url: https://x}\nuzemi:\n  obec: {id: x, nazev: X, ruian: 1}\n"
+                      "  mapa: {pmtiles: m, obec: [2, 1, 1, 2], uvod: [1, 1, 2, 2], max: [0, 0, 3, 3]}\n")
 
 
 def test_schema_describes_the_file():

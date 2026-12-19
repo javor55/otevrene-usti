@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import osm
 from .other import _fold, _m
+from .. import config
 
 SOURCES = ("mesto", "alltheplaces", "web")      # in the order one wins over another
 
@@ -45,7 +46,7 @@ ATP_SPIDERS = (
 ATP_KIND = {"czech_post_cz": "posta"}
 ATP_NEAR = 100      # m
 # The town with a margin: what is outside is no place of the export.
-TOWN_BOX = (15.62, 49.96, 15.92, 50.11)     # west, south, east, north
+TOWN_BOX = config.get().uzemi.mapa.max     # west, south, east, north
 
 
 def atp_features(client, spiders=ATP_SPIDERS) -> tuple[list[dict], list[str]]:

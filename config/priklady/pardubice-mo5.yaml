@@ -26,6 +26,12 @@ portal:
 
 uzemi:
   obec: {id: pardubice, nazev: Pardubice, v: v Pardubicích, genitiv: Pardubic, ruian: 555134, ico: "00274046"}
+  mapa:
+    pmtiles: map/pardubice.pmtiles
+    obec:   [15.62, 49.99, 15.90, 50.08]
+    uvod:   [15.738, 49.996, 15.812, 50.043]
+    max:    [15.64, 49.95, 15.90, 50.09]
+    adresy: [15.70, 49.98, 15.85, 50.07]
   obvody:
     - {id: mo1, nazev: Městský obvod Pardubice I,    zkratka: MO Pardubice I,    ruian_momc: 574716, parametry: {deska_district_id: 1}}
     - {id: mo2, nazev: Městský obvod Pardubice II,   zkratka: MO Pardubice II,   ruian_momc: 555126, parametry: {deska_district_id: 2}}
