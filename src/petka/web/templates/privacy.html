@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band %}
 {% block title %}Ochrana osobních údajů{% endblock %}
-{% block description %}Jak Otevřená Pětka zachází s osobními údaji: bez cookies, bez analytiky, bez logování IP adres a hledaných dotazů.{% endblock %}
+{% block description %}Jak {{ SITE_NAME }} zachází s osobními údaji: bez cookies, bez analytiky, bez logování IP adres a hledaných dotazů.{% endblock %}
 {% block hero %}{{ band('Ochrana osobních údajů', 'Žádné cookies, žádná analytika a žádné záznamy o tom, kdo co hledal.') }}{% endblock %}
 {% block main %}
 <div class="prose">
 <h2>Kdo údaje zpracovává</h2>
-<p>Správcem je Ing. Filip Vařecha, autor a provozovatel portálu (nejde o web úřadu). Kontakt: <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.</p>
+<p>Správcem je {{ PORTAL.spravce or "provozovatel portálu" }}, autor a provozovatel portálu (nejde o web úřadu). Kontakt: <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.</p>
 
 <h2>Návštěvníci webu, API a MCP</h2>
 <ul>

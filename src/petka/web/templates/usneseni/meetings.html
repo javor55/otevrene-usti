@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band, source %}
-{% block title %}Jednání zastupitelstva a rady Pardubice V{% endblock %}
+{% block title %}Jednání zastupitelstva a rady {{ obvod.short }}{% endblock %}
 {% block hero %}{{ band('Jednání', 'Zastupitelstvo se schází zhruba jednou za čtvrt roku, rada jednou až dvakrát do měsíce.', tabs=section_tabs(request.url.path), label='Usnesení') }}{% endblock %}
 {% block main %}
 <nav class="switch" aria-label="Orgán">

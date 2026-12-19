@@ -11,15 +11,27 @@ portal:
     Projekt Filipa Vařechy, starosty městského obvodu Pardubice V, s cílem předat portál
     do správy statutárního města Pardubice.
   zdroj_dat: "Otevřená Pětka (otevrenapetka.cz), zdroj: Statutární město Pardubice"
+  kontakt: filip.varecha@pirati.cz
+  spravce: Ing. Filip Vařecha
+  priklad_ulice: Wolkerova
+  repozitar: https://github.com/xaralis/otevrena-petka
+  o_projektu:
+    - >-
+      Otevřenou Pětku připravil <b>Filip Vařecha, starosta městského obvodu Pardubice V</b>.
+      Vzniká vedle oficiálního webu města, protože zavádění podobných funkcí na pardubice.eu trvá
+      dlouho – tady je zkoušíme hned a ukazujeme, jak by mohly fungovat.
+    - >-
+      Cílem je <b>předat portál do správy statutárního města Pardubice</b>. Do té doby nejde
+      o oficiální web města a závazné jsou vždy původní dokumenty, na které u každého údaje odkazujeme.
 
 uzemi:
-  obec: {id: pardubice, nazev: Pardubice, ruian: 555134, ico: "00274046"}
+  obec: {id: pardubice, nazev: Pardubice, v: v Pardubicích, genitiv: Pardubic, ruian: 555134, ico: "00274046"}
   obvody:
     - {id: mo1, nazev: Městský obvod Pardubice I,    zkratka: MO Pardubice I,    ruian_momc: 574716, parametry: {deska_district_id: 1}}
     - {id: mo2, nazev: Městský obvod Pardubice II,   zkratka: MO Pardubice II,   ruian_momc: 555126, parametry: {deska_district_id: 2}}
     - {id: mo3, nazev: Městský obvod Pardubice III,  zkratka: MO Pardubice III,  ruian_momc: 557064, parametry: {deska_district_id: 3}}
     - {id: mo4, nazev: Městský obvod Pardubice IV,   zkratka: MO Pardubice IV,   ruian_momc: 555096, parametry: {deska_district_id: 4}}
-    - {id: mo5, nazev: Městský obvod Pardubice V,    zkratka: MO Pardubice V,    ruian_momc: 557072, parametry: {deska_district_id: 5, gordic: "05274046"}}
+    - {id: mo5, nazev: Městský obvod Pardubice V,    zkratka: MO Pardubice V,    kratky: Pardubice V, v: v Pardubicích V, genitiv: Pardubic V, ruian_momc: 557072, parametry: {deska_district_id: 5, gordic: "05274046"}}
     - {id: mo6, nazev: Městský obvod Pardubice VI,   zkratka: MO Pardubice VI,   ruian_momc: 555100, parametry: {deska_district_id: 6}}
     - {id: mo7, nazev: Městský obvod Pardubice VII,  zkratka: MO Pardubice VII,  ruian_momc: 555118, parametry: {deska_district_id: 7}}
     - {id: mo8, nazev: Městský obvod Pardubice VIII, zkratka: MO Pardubice VIII, ruian_momc: 575020, parametry: {deska_district_id: 8}}

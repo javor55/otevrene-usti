@@ -55,7 +55,7 @@
 
   <aside class="detail-side">
     <dl class="facts">
-      <dt>Rozhodl{{ 'o' if r.body == 'zmo' else 'a' }}</dt><dd>{{ 'Zastupitelstvo' if r.body == 'zmo' else 'Rada' }} MO Pardubice V, <a href="/radnice/usneseni/jednani/{{ r.meeting_id }}">{{ r.meeting_number }}. jednání {{ r.date|d }}</a></dd>
+      {% set org = ORGANY.get(r.body) %}<dt>Rozhodl{{ 'a' if org and org.nazev.startswith('Rada') else 'o' }}</dt><dd>{{ org.nazev if org else r.body }}, <a href="/radnice/usneseni/jednani/{{ r.meeting_id }}">{{ r.meeting_number }}. jednání {{ r.date|d }}</a></dd>
       {% if r.agenda_title %}<dt>Bod programu</dt><dd>{{ r.agenda_no }} {{ r.agenda_title }}</dd>{% endif %}
       {% if r.places %}<dt>Kde</dt><dd>{{ r.places|join(', ') }}</dd>{% endif %}
       {% if r.parcels %}<dt>Pozemky</dt><dd>{{ r.parcels|join('; ') }}</dd>{% endif %}

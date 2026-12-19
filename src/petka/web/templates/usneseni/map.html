@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band, source %}
 {% block title %}Usnesení na mapě{% endblock %}
-{% block description %}Kde v Pardubicích V se o čem rozhodovalo: pozemky, adresy a ulice z usnesení zastupitelstva a rady na mapě.{% endblock %}
+{% block description %}Kde {{ obvod.v }} se o čem rozhodovalo: pozemky, adresy a ulice z usnesení zastupitelstva a rady na mapě.{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('map/maplibre-gl.css') }}">{% endblock %}
 {% block hero %}{{ band('Usnesení na mapě', 'Pozemky, domy a ulice, o kterých zastupitelstvo a rada rozhodovaly. Klepnutím na místo zobrazíte usnesení.', tabs=section_tabs(request.url.path), label='Usnesení') }}{% endblock %}
 {% block main %}

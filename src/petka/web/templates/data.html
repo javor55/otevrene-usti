@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band %}
 {% block title %}Data a API{% endblock %}
-{% block description %}Data Otevřené Pětky ke stažení a k napojení: usnesení a hlasování, úřední deska, blokové čištění, podněty, místa z OpenStreetMap a statistika knihovny jako CSV, JSON a GeoJSON, REST API a MCP server pro AI asistenty. Licence CC BY 4.0.{% endblock %}
+{% block description %}Data portálu {{ SITE_NAME }} ke stažení a k napojení: usnesení a hlasování, úřední deska, blokové čištění, podněty, místa z OpenStreetMap a statistika knihovny jako CSV, JSON a GeoJSON, REST API a MCP server pro AI asistenty. Licence CC BY 4.0.{% endblock %}
 {% block hero %}{{ band('Data a API', 'Všechno, co tu vidíte, si můžete stáhnout, napojit do vlastní aplikace nebo se na to zeptat AI asistenta. Licence CC BY 4.0.') }}{% endblock %}
 {% block main %}
 <div class="prose wide">
@@ -9,7 +9,7 @@
 <nav class="switch" aria-label="Datová sada" data-tabs><a href="#usneseni" data-tab="usneseni" aria-current="true">Usnesení</a><a href="#uredni-deska" data-tab="uredni-deska">Úřední deska</a><a href="#blokove-cisteni" data-tab="blokove-cisteni">Blokové čištění ulic</a><a href="#podnety" data-tab="podnety">Podněty</a><a href="#uzavirky" data-tab="uzavirky">Uzavírky</a><a href="#odpady" data-tab="odpady">Odpady</a><a href="#mista" data-tab="mista">Místa</a><a href="#parkovani" data-tab="parkovani">Parkování</a><a href="#knihovna" data-tab="knihovna">Knihovna</a></nav>
 <section class="data-tab" id="usneseni" data-panel="usneseni">
 <h2>Usnesení a hlasování</h2>
-<p>{{ stats.meetings }} jednání rady a zastupitelstva MO Pardubice V od {{ stats.first_date|d }}, poslední {{ stats.last_date|d }}{% if updated %}, export ze dne {{ updated|d }}{% endif %}. Doplňuje se po zveřejnění každého zápisu. Jak data vznikají a co z nich je odvozené, popisuje <a href="/radnice/usneseni/metodika">metodika</a>.</p>
+<p>{{ stats.meetings }} jednání rady a zastupitelstva {{ obvod.abbr }} od {{ stats.first_date|d }}, poslední {{ stats.last_date|d }}{% if updated %}, export ze dne {{ updated|d }}{% endif %}. Doplňuje se po zveřejnění každého zápisu. Jak data vznikají a co z nich je odvozené, popisuje <a href="/radnice/usneseni/metodika">metodika</a>.</p>
 <table class="ledger catalog">
   <thead><tr><th scope="col">Tabulka</th><th scope="col">Co obsahuje</th><th scope="col" class="num-cell">Řádků</th><th scope="col">Stáhnout</th></tr></thead>
   <tbody>
@@ -24,7 +24,7 @@
 </section>
 <section class="data-tab" id="uredni-deska" data-panel="uredni-deska">
 <h2>Úřední deska</h2>
-<p>Oznámení z úřední desky obvodu Pardubice V a z desky magistrátu{% if deska.since %}, sejmutá vedeme od {{ deska.since|d }}{% endif %}{% if deska.checked_local %}, naposledy staženo {{ deska.checked_local|d }}{% endif %}. Soubory se tvoří z databáze, takže jsou vždy aktuální. Sloupec <code>is_mo5</code> říká, jestli se oznámení týká obvodu: všechno z desky obvodu a z desky magistrátu to, co obvod výslovně jmenuje.</p>
+<p>Oznámení z úřední desky ({{ obvod.label }}) a z desky magistrátu{% if deska.since %}, sejmutá vedeme od {{ deska.since|d }}{% endif %}{% if deska.checked_local %}, naposledy staženo {{ deska.checked_local|d }}{% endif %}. Soubory se tvoří z databáze, takže jsou vždy aktuální. Sloupec <code>is_mo5</code> říká, jestli se oznámení týká obvodu: všechno z desky obvodu a z desky magistrátu to, co obvod výslovně jmenuje.</p>
 <table class="ledger catalog">
   <thead><tr><th scope="col">Tabulka</th><th scope="col">Co obsahuje</th><th scope="col" class="num-cell">Řádků</th><th scope="col">Stáhnout</th></tr></thead>
   <tbody>
@@ -33,7 +33,7 @@
   </tbody>
 </table>
 <p>Původní zdroj jsou otevřená data města ve formátu <a href="{{ deska_source.OFN }}">OFN Úřední deska</a>: {% for b in deska_source.BOARDS %}<a href="{{ b.url }}">{{ b.name|replace('Úřední deska ', 'deska ') }}</a>{{ ' a ' if not loop.last }}{% endfor %} (deska magistrátu je i v <a href="{{ deska_source.NKOD }}">Národním katalogu otevřených dat</a>).</p>
-<p>Co právě visí a týká se Pětky, můžete odebírat jako <a href="/radnice/uredni-deska/rss.xml">RSS</a>: polidštěné znění tam, kde ho máme, jinak úřední. Jen úřední názvy: <a href="/radnice/uredni-deska/rss.xml?zneni=uredni">RSS v úředním znění</a>. U doručení písemností kanál jméno adresáta nikdy neuvádí.</p>
+<p>Co právě visí a týká se {{ obvod.gen }}, můžete odebírat jako <a href="/radnice/uredni-deska/rss.xml">RSS</a>: polidštěné znění tam, kde ho máme, jinak úřední. Jen úřední názvy: <a href="/radnice/uredni-deska/rss.xml?zneni=uredni">RSS v úředním znění</a>. U doručení písemností kanál jméno adresáta nikdy neuvádí.</p>
 
 </section>
 <section class="data-tab" id="blokove-cisteni" data-panel="blokove-cisteni">
@@ -144,7 +144,7 @@
 
 <h2 id="api">REST API</h2>
 <p>Dokumentace OpenAPI je na <a href="/api/docs">/api/docs</a>. Každá sekce má vlastní prefix, usnesení třeba <code>/api/v1/usneseni/</code>.</p>
-<p id="obvod"><b>Obvody.</b> Datové sady, které jsou za celé město, vracejí celé město a každý záznam v nich má pole <code>obvody</code>: id městských obvodů, kterých se týká (<code>mo1</code>–<code>mo8</code> = Pardubice I–VIII). Parametr <code>?obvod=</code> vrátí jen záznamy z vybraných obvodů, víc jich oddělte čárkou: <code>?obvod=mo5</code>, <code>?obvod=mo4,mo5</code>. Neznámý obvod vrátí chybu 422 se seznamem platných. Zatím ho umí blokové čištění, podněty, uzavírky, odpady, místa a parkování.</p>
+<p id="obvod"><b>Obvody.</b> Datové sady, které jsou za celé město, vracejí celé město a každý záznam v nich má pole <code>obvody</code>: id městských obvodů, kterých se týká ({% for o in TOWN_OBVODY %}<code>{{ o.id }}</code> = {{ o.abbr }}{{ ", " if not loop.last }}{% endfor %}). Parametr <code>?obvod=</code> vrátí jen záznamy z vybraných obvodů, víc jich oddělte čárkou{% if TOWN_OBVODY|length > 1 %}: <code>?obvod={{ TOWN_OBVODY[0].id }}</code>, <code>?obvod={{ TOWN_OBVODY[0].id }},{{ TOWN_OBVODY[1].id }}</code>{% endif %}. Neznámý obvod vrátí chybu 422 se seznamem platných. Zatím ho umí blokové čištění, podněty, uzavírky, odpady, místa a parkování.</p>
 <p id="etag"><b>Jen při změně.</b> Blokové čištění, podněty, uzavírky, místa a parkování posílají hlavičku <code>ETag</code>; kdo ji pošle zpátky v <code>If-None-Match</code>, dostane odpověď 304 bez dat, dokud se data nezmění.</p>
 <pre>curl '{{ base }}/api/v1/usneseni/resolutions?q=parkování&amp;status=usneseni'
 curl '{{ base }}/api/v1/usneseni/resolutions/154-2025-z'

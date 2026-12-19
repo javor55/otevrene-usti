@@ -9,14 +9,23 @@ portal:
     rozpočet a smlouvy. Otevřená data, API a MCP. Nezávislý projekt, nejde o web úřadu.
   provozovatel: Nezávislý projekt; nejde o oficiální web města.
   zdroj_dat: "Otevřené Ústí, zdroj: Statutární město Ústí nad Labem"
+  kontakt: ""                 # doplnit
+  spravce: ""                 # doplnit: kdo je správce osobních údajů
+  priklad_ulice: Mírové náměstí
+  o_projektu:
+    - >-
+      Otevřené Ústí je nezávislý projekt, který spojuje veřejné informace o městě na jedno místo
+      a říká je srozumitelně.
+    - >-
+      Nejde o oficiální web města. Závazné jsou vždy původní dokumenty, na které u každého údaje odkazujeme.
 
 uzemi:
-  obec: {id: usti, nazev: Ústí nad Labem, ruian: 554804, ico: "00081531"}
+  obec: {id: usti, nazev: Ústí nad Labem, v: v Ústí nad Labem, genitiv: Ústí nad Labem, ruian: 554804, ico: "00081531"}
   obvody:
-    - {id: mesto,     nazev: Městský obvod Ústí nad Labem-město,          zkratka: ÚMO Ústí nad Labem-město,  ruian_momc: 567892}
-    - {id: nestemice, nazev: Městský obvod Ústí nad Labem-Neštěmice,      zkratka: ÚMO Neštěmice,             ruian_momc: 502081}
-    - {id: terasa,    nazev: Městský obvod Ústí nad Labem-Severní Terasa, zkratka: ÚMO Severní Terasa,        ruian_momc: 501298, ico: "06216137"}
-    - {id: strekov,   nazev: Městský obvod Ústí nad Labem-Střekov,        zkratka: ÚMO Střekov,               ruian_momc: 502316}
+    - {id: mesto,     nazev: Městský obvod Ústí nad Labem-město,          zkratka: ÚMO Ústí nad Labem-město, kratky: Ústí-město, v: v Ústí-městě, genitiv: Ústí-města, ruian_momc: 567892}
+    - {id: nestemice, nazev: Městský obvod Ústí nad Labem-Neštěmice,      zkratka: ÚMO Neštěmice, kratky: Neštěmice, v: v Neštěmicích, genitiv: Neštěmic, ruian_momc: 502081}
+    - {id: terasa,    nazev: Městský obvod Ústí nad Labem-Severní Terasa, zkratka: ÚMO Severní Terasa, kratky: Severní Terasa, v: na Severní Terase, genitiv: Severní Terasy, ruian_momc: 501298, ico: "06216137"}
+    - {id: strekov,   nazev: Městský obvod Ústí nad Labem-Střekov,        zkratka: ÚMO Střekov, kratky: Střekov, v: na Střekově, genitiv: Střekova, ruian_momc: 502316}
   weby:
     - {jednotka: usti, domeny: [otevreneusti.cz, localhost, 127.0.0.1]}
 

@@ -9,7 +9,9 @@ from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
-from .. import nav, obvody
+from markupsafe import Markup
+
+from .. import config, nav, obvody
 from ..sections import BY_SLUG, REGISTRY, SECTIONS
 
 HERE = Path(__file__).parent
@@ -46,8 +48,17 @@ def _obvod(request) -> dict:
 
 
 tpl = Jinja2Templates(directory=HERE / "templates", context_processors=[_obvod])
-tpl.env.globals.update(asset=asset, CONTACT="filip.varecha@pirati.cz",
-                       PUBLIC_URL=os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/"),
+def _brand(name: str) -> Markup:
+    """The portal's name for the logo: the last word bold („Otevřené <b>Ústí</b>“)."""
+    head, _, last = name.rpartition(" ")
+    return Markup("{}<b>{}</b>").format(head + " " if head else "", last)
+
+
+CFG = config.get()
+tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
+                       PUBLIC_URL=os.environ.get("PUBLIC_URL", CFG.portal.url).rstrip("/"),
+                       PORTAL=CFG.portal, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN,
+                       ORGANY={o.id: o for o in CFG.organy}, BRAND=_brand,
                        SECTIONS=SECTIONS, SECTION=BY_SLUG, SITE_NAME=SITE_NAME,
                        obvod=obvody.DEFAULT)
 tpl.env.globals.update(nav.TEMPLATE_GLOBALS)

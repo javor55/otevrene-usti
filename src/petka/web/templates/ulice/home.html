@@ -5,7 +5,7 @@
 {% from "ulice/_macros.html" import street_search, datalist %}
 {% from "cisteni/_macros.html" import area_icon %}
 {% block title %}Co se děje na Pětce?{% endblock %}
-{% block description %}Kdy se čistí vaše ulice, co se v ní rozhodlo, co lidé hlásí a co visí na úřední desce: městský obvod Pardubice V na jednom místě a lidskou řečí. Nezávislý projekt, nejde o web úřadu.{% endblock %}
+{% block description %}Kdy se čistí vaše ulice, co se v ní rozhodlo, co lidé hlásí a co visí na úřední desce: {{ obvod.label }} na jednom místě a lidskou řečí. Nezávislý projekt, nejde o web úřadu.{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('map/maplibre-gl.css') }}">{% endblock %}
 
 {% macro sheet(month, day) %}<span class="csh"><span class="csh-m">{{ month }}</span><span class="csh-d">{{ day }}</span></span>{% endmacro %}
@@ -15,7 +15,7 @@
 {% set PINS = [(779, 403), (882, 411), (885, 395), (973, 404), (1027, 387), (1281, 433), (1317, 427), (1322, 437), (1326, 396)] %}
 {% set SOURCES %}<p class="src-h">Kde získáváme informace?</p>
 <ul class="srcs"><li>Zápisy z jednání</li><li>Úřední deska</li><li>Harmonogram čištění</li><li>Podněty občanů</li><li>Dopravní informace</li></ul>{% endset %}
-{% set LEAD %}Kdy proběhne blokové čištění, nebo proč je vaše ulice zrovna rozkopaná, dnes lze zjistit jen z&nbsp;úředních dokumentů rozesetých po různých městských webech. Otevřená Pětka vše spojuje dohromady a řekne vám to srozumitelně.{% endset %}
+{% set LEAD %}Kdy proběhne blokové čištění, nebo proč je vaše ulice zrovna rozkopaná, dnes lze zjistit jen z&nbsp;úředních dokumentů rozesetých po různých městských webech. {{ SITE_NAME }} vše spojuje dohromady a řekne vám to srozumitelně.{% endset %}
 
 {% block hero %}
 <section class="hv" aria-labelledby="hv-h">
@@ -53,7 +53,7 @@
   <div class="wrap">
     <h1 id="hm-h"><span>Co se děje na&nbsp;Pětce?</span><span>Vše na jednom místě a&nbsp;lidskou řečí.</span></h1>
     <p class="lead">{{ LEAD }}</p>
-    <div class="find-m">{{ street_search('ul-m', 'Napište ulici, třeba Wolkerova', 'Třeba Wolkerova', miss, 'Tahle ulice v městském obvodě Pardubice V není.' if miss else '', 'uvod') }}</div>
+    <div class="find-m">{{ street_search('ul-m', 'Napište ulici, třeba ' ~ PORTAL.priklad_ulice, 'Třeba ' ~ PORTAL.priklad_ulice, miss, 'Tahle ulice ' ~ obvod.v ~ ' není.' if miss else '', 'uvod') }}</div>
   </div>
   <figure class="hm-map">
     <svg viewBox="745 245 750 320" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa sídliště Dukla s uzavřenou Wolkerovou a místy nahlášených závad">
@@ -84,7 +84,7 @@
 {{ datalist(names) }}
 <section class="find" id="hledat" aria-labelledby="find-h">
   <h2 id="find-h">Podívejte se na svou ulici</h2>
-  {{ street_search('ul', 'Napište ulici, třeba Wolkerova', 'Třeba Wolkerova', miss, 'Tahle ulice v městském obvodě Pardubice V není.' if miss else '', 'uvod') }}
+  {{ street_search('ul', 'Napište ulici, třeba ' ~ PORTAL.priklad_ulice, 'Třeba ' ~ PORTAL.priklad_ulice, miss, 'Tahle ulice ' ~ obvod.v ~ ' není.' if miss else '', 'uvod') }}
 </section>
 
 <section class="dash" aria-labelledby="dash-h">
@@ -130,9 +130,8 @@
 <section class="end" aria-label="O portálu">
   <div class="end-about">
     <h2>Kdo za tím stojí a proč</h2>
-    <p class="cl-only-d">Otevřenou Pětku připravil Filip Vařecha, starosta městského obvodu Pardubice V. Vzniká vedle oficiálního webu města, protože tam by podobné novinky trvaly dlouho. Tady je zkoušíme hned a ukazujeme, jak by mohly fungovat.</p>
-    <p class="cl-only-d">Cílem je předat portál do správy statutárního města Pardubice. Do té doby nejde o oficiální web města a závazné jsou vždy původní dokumenty.</p>
-    <p class="cl-only-m">Otevřenou Pětku připravil Filip Vařecha, starosta městského obvodu Pardubice V. Cílem je předat portál do správy statutárního města Pardubice. Do té doby nejde o oficiální web města a závazné jsou vždy původní dokumenty.</p>
+    {% for para in PORTAL.o_projektu %}<p>{{ para|safe }}</p>
+    {% endfor %}
   </div>
   <div class="end-ask">
     <h2>Připraveno pro agenty</h2>

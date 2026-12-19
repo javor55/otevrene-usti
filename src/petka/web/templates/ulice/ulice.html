@@ -6,7 +6,7 @@
 {% from "cisteni/_macros.html" import next_sign, area_icon, street_cleaning %}
 {% from "_portal.html" import band, source, column_chart %}
 {% block title %}{{ s.name }}{% endblock %}
-{% block description %}Ulice {{ s.name }} v obvodu Pardubice V: příští blokové čištění, podněty z Dej Tipu, rozhodnutí rady a zastupitelstva a co visí na úřední desce.{% endblock %}
+{% block description %}Ulice {{ s.name }} {{ obvod.v }}: příští blokové čištění, podněty z Dej Tipu, rozhodnutí rady a zastupitelstva a co visí na úřední desce.{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('map/maplibre-gl.css') }}">{% endblock %}
 
 {#- a tile over the shared panel, as on the Podněty page (kpi.js); the big line and its label from the caller -#}

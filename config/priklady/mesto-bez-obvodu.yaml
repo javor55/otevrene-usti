@@ -6,7 +6,7 @@ portal:
   popis: Otevřená data města.
 
 uzemi:
-  obec: {id: decin, nazev: Děčín, ruian: 562335}
+  obec: {id: decin, nazev: Děčín, v: v Děčíně, genitiv: Děčína, ruian: 562335}
 
 organy:
   - {id: zm, nazev: Zastupitelstvo města, jednotka: decin, mandatu: 27}   # příklad, ověřit

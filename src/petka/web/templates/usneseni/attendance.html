@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band, source %}
 {% block title %}Účast zastupitelů na jednáních {{ term|replace('-', '–') }}{% endblock %}
-{% block description %}Kolik jednání zastupitelstva a rady MO Pardubice V v období {{ term }} který zastupitel absolvoval.{% endblock %}
+{% block description %}Kolik jednání zastupitelstva a rady {{ obvod.abbr }} v období {{ term }} který zastupitel absolvoval.{% endblock %}
 {% block hero %}{{ band('Účast na jednáních', 'Na kolika jednáních zastupitelstva a rady který zastupitel byl, podle prezence v zápisech.', tabs=section_tabs(request.url.path), label='Zastupitelé') }}{% endblock %}
 {% macro ranking(rows, body) -%}
 <table class="ledger rank">

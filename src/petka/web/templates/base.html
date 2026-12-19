@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ SITE_NAME }}{% endblock %} – {{ SITE_NAME }}</title>
-{% set desc %}{% block description %}Co se děje v městském obvodě Pardubice V, srozumitelně a s odkazem na zdroj: usnesení a hlasování, úřední deska, blokové čištění ulic a podněty z Dej Tipu, pro každou ulici zvlášť. Otevřená data, API a MCP. Nezávislý projekt, nejde o web úřadu.{% endblock %}{% endset %}
+{% set desc %}{% block description %}{{ PORTAL.popis or ("Co se děje " ~ obvod.v ~ ", srozumitelně a s odkazem na zdroj. Otevřená data, API a MCP.") }}{% endblock %}{% endset %}
 <meta name="description" content="{{ desc|trim }}">
 <link rel="canonical" href="{{ PUBLIC_URL }}{{ canonical or request.url.path }}">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="{{ asset('icons/favicon.svg') }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="alternate" type="application/atom+xml" title="Nová usnesení MO Pardubice V" href="/radnice/usneseni/feed.xml">
+<link rel="alternate" type="application/atom+xml" title="Nová usnesení – {{ obvod.abbr }}" href="/radnice/usneseni/feed.xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ SITE_NAME }}">
 <meta property="og:locale" content="cs_CZ">
@@ -34,7 +34,7 @@
 <a class="skip" href="#obsah">Přeskočit na obsah</a>
 <header class="top">
   <div class="wrap top-inner">
-    <a class="brand" href="/" aria-label="{{ SITE_NAME }} – úvod"><img src="{{ asset('icons/brand-inv.svg') }}" alt="" width="30" height="30"><span>Otevřená <b>Pětka</b></span></a>
+    <a class="brand" href="/" aria-label="{{ SITE_NAME }} – úvod"><img src="{{ asset(PORTAL.znacka.logo) }}" alt="" width="30" height="30"><span>{{ BRAND(SITE_NAME) }}</span></a>
     <nav class="l1" aria-label="Oblasti portálu">
       <a href="{{ NAV_MINE.href }}"{% if p.startswith(NAV_MINE.href) %} aria-current="true"{% endif %}>{{ NAV_MINE.label }}</a>
       {% for g in NAV %}<a href="{{ g.href }}"{% if g is sameas cur_g %} aria-current="true"{% endif %}>{{ g.label }}</a>{% endfor %}
@@ -54,7 +54,7 @@
 {% endif %}
 <div class="mm" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="mm-top">
-    <a class="brand" href="/" aria-label="{{ SITE_NAME }} – úvod"><img src="{{ asset('icons/brand-inv.svg') }}" alt="" width="28" height="28"><span>Otevřená <b>Pětka</b></span></a>
+    <a class="brand" href="/" aria-label="{{ SITE_NAME }} – úvod"><img src="{{ asset(PORTAL.znacka.logo) }}" alt="" width="28" height="28"><span>{{ BRAND(SITE_NAME) }}</span></a>
     <a class="mb mb-x" href="#" role="button" data-menu-close>Zavřít<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg></a>
   </div>
   <nav class="mm-list" aria-label="Sekce portálu">
@@ -71,10 +71,10 @@
 <main id="obsah" class="wrap">{% block main %}{% endblock %}</main>
 <footer>
   <div class="wrap foot">
-    <p class="foot-brand"><img src="{{ asset('icons/favicon.svg') }}" alt="" width="28" height="28"><span>Otevřená <b>Pětka</b></span></p>
-    <p>Projekt Filipa Vařechy, starosty městského obvodu Pardubice V, s cílem předat portál do správy statutárního města Pardubice. Nejde o oficiální web města. Závazné jsou vždy původní dokumenty, na které odkazujeme; názvy a shrnutí jsou odvozené.</p>
-    <p>Data si můžete stáhnout pod licencí CC BY 4.0 v části <a href="/data">Data a API</a>, AI asistenti se na ně mohou ptát <a href="/data#mcp">přes MCP</a> a zdrojový kód je na <a href="https://github.com/xaralis/otevrena-petka">GitHubu</a>. Chybu v datech nebo na webu nahlásíte <a href="https://github.com/xaralis/otevrena-petka/issues/new">tamtéž</a>.</p>
-    <p class="foot-links"><a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a> <a href="/prehled">Přehled portálu</a> <a href="/pristupnost">Prohlášení o přístupnosti</a> <a href="/soukromi">Ochrana osobních údajů</a></p>
+    <p class="foot-brand"><img src="{{ asset('icons/favicon.svg') }}" alt="" width="28" height="28"><span>{{ BRAND(SITE_NAME) }}</span></p>
+    <p>{{ PORTAL.provozovatel }} Nejde o oficiální web města. Závazné jsou vždy původní dokumenty, na které odkazujeme; názvy a shrnutí jsou odvozené.</p>
+    <p>Data si můžete stáhnout pod licencí CC BY 4.0 v části <a href="/data">Data a API</a>, AI asistenti se na ně mohou ptát <a href="/data#mcp">přes MCP</a> a zdrojový kód je na <a href="{{ PORTAL.repozitar }}">GitHubu</a>. Chybu v datech nebo na webu nahlásíte <a href="{{ PORTAL.repozitar }}/issues/new">tamtéž</a>.</p>
+    <p class="foot-links">{% if CONTACT %}<a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a> {% endif %}<a href="/prehled">Přehled portálu</a> <a href="/pristupnost">Prohlášení o přístupnosti</a> <a href="/soukromi">Ochrana osobních údajů</a></p>
   </div>
 </footer>
 <script src="{{ asset('menu.js') }}" defer></script>

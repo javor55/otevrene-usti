@@ -39,6 +39,10 @@ class Obvod:
     district_id: int | None = None  # district_id of its board in the city's úřední deska feed
     momc: int | None = None         # RÚIAN code of the městský obvod; None for the whole town
     params: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
+    short: str = ""         # "Pardubice V", "Ústí nad Labem"
+    v: str = ""             # "v Pardubicích V", "v Ústí nad Labem": where (6. pád with "v")
+    gen: str = ""           # "Pardubic V": of what (2. pád)
+    label: str = ""         # "městský obvod Pardubice V", "město Ústí nad Labem": in a sentence
 
     @property
     def whole_town(self) -> bool:
@@ -56,16 +60,23 @@ def _build(cfg: _config.Config):
         if w.jednotka in by_cfg:
             o = by_cfg[w.jednotka]
             params = {**o.parametry, **params}
+            short = o.kratky or o.zkratka
             served.append(Obvod(o.id, o.nazev, o.zkratka, w.nazev or cfg.portal.nazev, tuple(w.domeny),
-                                params.get("gordic"), params.get("deska_district_id"), o.ruian_momc, params))
+                                params.get("gordic"), params.get("deska_district_id"), o.ruian_momc, params,
+                                short, o.v or f"v {short}", o.genitiv or short, o.nazev[:1].lower() + o.nazev[1:]))
         else:
-            served.append(Obvod(u.obec.id, u.obec.nazev, u.obec.nazev, w.nazev or cfg.portal.nazev,
-                                tuple(w.domeny), params.get("gordic"), params.get("deska_district_id"), None, params))
+            ob = u.obec
+            served.append(Obvod(ob.id, ob.nazev, ob.nazev, w.nazev or cfg.portal.nazev,
+                                tuple(w.domeny), params.get("gordic"), params.get("deska_district_id"), None, params,
+                                ob.nazev, ob.v or f"v {ob.nazev}", ob.genitiv or ob.nazev, f"město {ob.nazev}"))
     return town, served
 
 
 CONFIG = _config.get()
 TOWN_NAME = CONFIG.uzemi.obec.nazev
+_ob = CONFIG.uzemi.obec
+TOWN_UNIT = Obvod(_ob.id, _ob.nazev, _ob.nazev, CONFIG.portal.nazev, (), short=_ob.nazev,
+                  v=_ob.v or f"v {_ob.nazev}", gen=_ob.genitiv or _ob.nazev, label=f"město {_ob.nazev}")
 
 # Every obvod of the town, served by a web or not: what data sources filter by.
 TOWN, OBVODY = _build(CONFIG)

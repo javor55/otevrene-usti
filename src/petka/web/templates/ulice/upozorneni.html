@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Můj přehled{% endblock %}
-{% block description %}Vyberte ulice v Pardubicích V a co vás v nich zajímá: podněty z Dej Tipu, úřední deska, usnesení a blokové čištění. Upozornění, kalendář i RSS bez registrace.{% endblock %}
+{% block description %}Vyberte ulice {{ obvod.v }} a co vás v nich zajímá: podněty z Dej Tipu, úřední deska, usnesení a blokové čištění. Upozornění, kalendář i RSS bez registrace.{% endblock %}
 {% from "_portal.html" import band %}
 {% block hero %}{{ band('Můj přehled', 'Vyberte ulice a rozhodněte, co vás zajímá. Dáme vám vědět, když k něčemu dojde.') }}{% endblock %}
 {% block main %}
@@ -40,7 +40,7 @@
     <p class="up-none" data-up-none{% if streets %} hidden{% endif %}>Nejdřív vyberte aspoň jednu ulici.</p>
     <ul class="ways" data-up-ways{% if not streets %} hidden{% endif %}>
       {%- if vapid %}
-      <li data-up-push data-vapid="{{ vapid }}" hidden><span><b>Upozornění na mobil a počítač <span class="rec">doporučujeme</span></b><span>Zpráva vám přijde jako upozornění, i když Pětku zrovna nemáte otevřenou. Nic se neinstaluje. Na iPhonu si nejdřív přidejte Pětku na plochu.</span></span><button class="btn" type="button" data-up-push-btn>Zapnout</button><p class="up-push-st" data-up-push-st role="status" hidden></p></li>
+      <li data-up-push data-vapid="{{ vapid }}" hidden><span><b>Upozornění na mobil a počítač <span class="rec">doporučujeme</span></b><span>Zpráva vám přijde jako upozornění, i když {{ PORTAL.zkratka }} zrovna nemáte otevřené. Nic se neinstaluje. Na iPhonu si nejdřív přidejte Pětku na plochu.</span></span><button class="btn" type="button" data-up-push-btn>Zapnout</button><p class="up-push-st" data-up-push-st role="status" hidden></p></li>
       {%- endif %}
       <li><span><b>Čištění do kalendáře</b><span>Termíny čištění uvidíte v kalendáři v telefonu, s připomínkou večer předem. Ostatní zprávy sem nechodí.</span></span><a class="btn btn-o" href="{{ webcal or '#' }}" data-up-cal data-https="{{ https or '' }}">Přidat do kalendáře</a></li>
       <li><span><b>Čtečka RSS</b><span>Pro ty, kdo čtou zprávy ve čtečce (Feedly, Inoreader). Pokud nevíte, co to je, tuhle možnost přeskočte.</span></span><button class="btn btn-o" type="button" data-copy="{{ feed_url or '' }}" data-up-rss>Kopírovat odkaz</button></li>

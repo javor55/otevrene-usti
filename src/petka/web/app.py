@@ -1,4 +1,4 @@
-"""Otevřená Pětka: the open-data portal of MO Pardubice V.
+"""The open-data portal's web app (name, territory and sections from petka.config).
 
 Portal pages (home, data catalog, planned sections), the sections' routers, REST API
 (OpenAPI at /api/docs) and one MCP server for the whole portal at /mcp.
@@ -27,7 +27,7 @@ from ..sections import BY_SLUG, REGISTRY, SECTIONS
 from . import og
 from .render import HERE, asset_version, tpl
 
-PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+PUBLIC_URL = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 
 if os.environ.get("SENTRY_DSN"):
     import sentry_sdk
@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="Otevřená Pětka – otevřená data MO Pardubice V", lifespan=lifespan,
+app = FastAPI(title=f"{config.get().portal.nazev} – otevřená data {obvody.DEFAULT.gen}", lifespan=lifespan,
               docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
 class _Static(StaticFiles):
     """A URL carrying the file's own hash (?v=<asset_version>) never changes, so it may be
@@ -251,7 +251,7 @@ def sitemap():
 
 @app.get("/.well-known/security.txt", include_in_schema=False)
 def security_txt():
-    return PlainTextResponse("Contact: mailto:filip.varecha@pirati.cz\nExpires: 2027-11-01T00:00:00Z\n"
+    return PlainTextResponse(f"Contact: mailto:{config.get().portal.kontakt}\nExpires: 2027-11-01T00:00:00Z\n"
                              f"Preferred-Languages: cs, en\nCanonical: {PUBLIC_URL}/.well-known/security.txt\n")
 
 

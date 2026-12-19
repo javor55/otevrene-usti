@@ -3,18 +3,18 @@
 {% from "uredni_deska/_macros.html" import notice %}
 {% set U = SECTION['usneseni'] %}
 {% set D = SECTION['uredni-deska'] %}
-{% block title %}Otevřená data Pardubic V{% endblock %}
+{% block title %}Otevřená data {{ obvod.gen }}{% endblock %}
 {% from "_portal.html" import band, search_box %}
 {% block hero %}
-{% call band('Co dělá městský obvod Pardubice V', 'Jak rozhodla rada a zastupitelstvo, u každého rozhodnutí s odkazem na původní zápis, a co právě visí na úřední desce. Rozpočet a smlouvy přibudou.') %}
-    {{ search_box("q", "/radnice/usneseni", "Hledat v usneseních", "Třeba parkování v Jesničánkách") }}
+{% call band('Co dělá ' ~ obvod.label, 'Jak rozhodla rada a zastupitelstvo, u každého rozhodnutí s odkazem na původní zápis, a co právě visí na úřední desce. Rozpočet a smlouvy přibudou.') %}
+    {{ search_box("q", "/radnice/usneseni", "Hledat v usneseních", "Třeba parkování") }}
 {% endcall %}
 {% endblock %}
 {% block main %}
 <section class="about" aria-labelledby="about-h">
   <h2 id="about-h">Kdo za tím stojí a proč</h2>
-  <p>Otevřenou Pětku připravil <b>Filip Vařecha, starosta městského obvodu Pardubice V</b>. Vzniká vedle oficiálního webu města, protože zavádění podobných funkcí na pardubice.eu trvá dlouho – tady je zkoušíme hned a ukazujeme, jak by mohly fungovat.</p>
-  <p>Cílem je <b>předat portál do správy statutárního města Pardubice</b>. Do té doby nejde o oficiální web města a závazné jsou vždy původní dokumenty, na které u každého údaje odkazujeme.</p>
+  {% for para in PORTAL.o_projektu %}<p>{{ para|safe }}</p>
+  {% endfor %}
 </section>
 
 <section class="index" aria-label="Co tu najdete">
@@ -57,7 +57,7 @@
 
 <section class="ask">
   <h2>Zeptejte se AI asistenta</h2>
-  <p class="ask-q">„Jak hlasovala rada o parkování v Jesničánkách?“</p>
+  <p class="ask-q">„Jak hlasovala rada o parkování?“</p>
   <p>Asistenti s podporou MCP (třeba Claude) se mohou ptát přímo v našich datech a odpovídat s čísly usnesení a odkazy, které si můžete ověřit. <a href="/data#mcp">Jak to nastavit</a></p>
 </section>
 {% endblock %}

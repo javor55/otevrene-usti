@@ -14,6 +14,32 @@
           "title": "Nazev",
           "type": "string"
         },
+        "v": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "6. pád s předložkou, např. „v Ústí nad Labem“, „v Pardubicích“.",
+          "title": "V"
+        },
+        "genitiv": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "2. pád, např. „Ústí nad Labem“, „Pardubic“.",
+          "title": "Genitiv"
+        },
         "ruian": {
           "description": "Kód obce v RÚIAN (ČÚZK).",
           "title": "Ruian",
@@ -59,6 +85,45 @@
           "description": "Jak ho jmenují texty, např. „MO Pardubice V“.",
           "title": "Zkratka",
           "type": "string"
+        },
+        "kratky": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nejkratší název, např. „Pardubice V“, „Neštěmice“ (výchozí: zkratka).",
+          "title": "Kratky"
+        },
+        "v": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "6. pád s předložkou, např. „v Pardubicích V“, „v Neštěmicích“.",
+          "title": "V"
+        },
+        "genitiv": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "2. pád, např. „Pardubic V“, „Neštěmic“.",
+          "title": "Genitiv"
         },
         "ruian_momc": {
           "description": "Kód MOMC v RÚIAN (ČÚZK).",
@@ -162,6 +227,38 @@
           "default": "",
           "description": "Jak citovat data, např. „zdroj: Statutární město Ústí nad Labem“.",
           "title": "Zdroj Dat",
+          "type": "string"
+        },
+        "kontakt": {
+          "default": "",
+          "description": "Kontaktní e-mail (patička, security.txt, ochrana osobních údajů).",
+          "title": "Kontakt",
+          "type": "string"
+        },
+        "spravce": {
+          "default": "",
+          "description": "Správce osobních údajů (stránka Soukromí), např. jméno provozovatele.",
+          "title": "Spravce",
+          "type": "string"
+        },
+        "o_projektu": {
+          "description": "Odstavce „o projektu“ na úvodní stránce (smí obsahovat <b>, <a>).",
+          "items": {
+            "type": "string"
+          },
+          "title": "O Projektu",
+          "type": "array"
+        },
+        "repozitar": {
+          "default": "https://github.com/javor55/otevrene-usti",
+          "description": "Zdrojový kód (patička, hlášení chyb: <repozitar>/issues/new).",
+          "title": "Repozitar",
+          "type": "string"
+        },
+        "priklad_ulice": {
+          "default": "Masarykova",
+          "description": "Ulice do nápovědy hledání („Napište ulici, třeba …“).",
+          "title": "Priklad Ulice",
           "type": "string"
         },
         "znacka": {

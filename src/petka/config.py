@@ -46,6 +46,13 @@ class Portal(_Model):
     popis: str = Field("", description="Popis webu do meta description a na úvod.")
     provozovatel: str = Field("", description="Kdo portál provozuje: text v patičce.")
     zdroj_dat: str = Field("", description="Jak citovat data, např. „zdroj: Statutární město Ústí nad Labem“.")
+    kontakt: str = Field("", description="Kontaktní e-mail (patička, security.txt, ochrana osobních údajů).")
+    spravce: str = Field("", description="Správce osobních údajů (stránka Soukromí), např. jméno provozovatele.")
+    o_projektu: list[str] = Field(default_factory=list,
+                                  description="Odstavce „o projektu“ na úvodní stránce (smí obsahovat <b>, <a>).")
+    repozitar: str = Field("https://github.com/javor55/otevrene-usti",
+                           description="Zdrojový kód (patička, hlášení chyb: <repozitar>/issues/new).")
+    priklad_ulice: str = Field("Masarykova", description="Ulice do nápovědy hledání („Napište ulici, třeba …“).")
     znacka: Znacka = Znacka()
 
 
@@ -53,6 +60,9 @@ class Obvod(_Model):
     id: str = Field(pattern=_ID, description="Krátké id obvodu: v URL, API (`?obvod=`) a datech.")
     nazev: str = Field(description="Úplný název, např. „Městský obvod Pardubice V“.")
     zkratka: str = Field(description="Jak ho jmenují texty, např. „MO Pardubice V“.")
+    kratky: str | None = Field(None, description="Nejkratší název, např. „Pardubice V“, „Neštěmice“ (výchozí: zkratka).")
+    v: str | None = Field(None, description="6. pád s předložkou, např. „v Pardubicích V“, „v Neštěmicích“.")
+    genitiv: str | None = Field(None, description="2. pád, např. „Pardubic V“, „Neštěmic“.")
     ruian_momc: int = Field(description="Kód MOMC v RÚIAN (ČÚZK).")
     ico: str | None = Field(None, description="IČO obvodu, pokud má vlastní úřad.")
     parametry: dict[str, Any] = Field(default_factory=dict,
@@ -62,6 +72,8 @@ class Obvod(_Model):
 class Obec(_Model):
     id: str = Field(pattern=_ID, description="Krátké id obce.")
     nazev: str = Field(description="Název obce, např. „Ústí nad Labem“.")
+    v: str | None = Field(None, description="6. pád s předložkou, např. „v Ústí nad Labem“, „v Pardubicích“.")
+    genitiv: str | None = Field(None, description="2. pád, např. „Ústí nad Labem“, „Pardubic“.")
     ruian: int = Field(description="Kód obce v RÚIAN (ČÚZK).")
     ico: str | None = Field(None, description="IČO obce (registr smluv, Monitor státní pokladny).")
 
