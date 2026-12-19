@@ -56,6 +56,13 @@ def test_check_as_you_type(cfg_file):
     assert c.post("/admin/api/kontrola", json={"text": cfg_file.read_text(encoding="utf-8")}).json() == {"chyby": []}
     bad = c.post("/admin/api/kontrola", json={"text": "portal: {nazev: X}\n"}).json()["chyby"]
     assert {"kde": "portal.zkratka", "chyba": "Field required"} in bad
+    # what only the portal's start would refuse is refused here too (it would not start)
+    odd = cfg_file.read_text(encoding="utf-8").replace("\nsekce:\n", "\nsekce:\n  preklep: {zapnuto: false}\n", 1)
+    if "\nsekce:\n" not in odd:
+        odd += "\nsekce:\n  preklep: {zapnuto: false}\n"
+    bad = c.post("/admin/api/kontrola", json={"text": odd}).json()["chyby"]
+    assert [b["kde"] for b in bad] == ["sekce.preklep"]
+    assert c.post("/admin/api/ulozit", json={"text": odd}).status_code == 422
 
 
 def test_save_keeps_the_previous_file(cfg_file):

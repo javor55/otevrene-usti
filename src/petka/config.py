@@ -18,7 +18,7 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -157,6 +157,22 @@ class Sekce(BaseModel):
     model_config = ConfigDict(extra="allow", frozen=True)
     zapnuto: bool = True
     adapter: str | None = Field(None, description="Adaptér zdroje dat (viz docs/PLAN-UNIVERZALNI.md).")
+    # an own section over the records of sources, without code (docs/ZDROJE.md, kap. 6)
+    typ: Literal["seznam"] | None = Field(
+        None, description="Vlastní sekce nad záznamy zdrojů bez programování: `seznam` (hledání, filtr obvodu, "
+                          "odkaz na mapu). Bez `typ` jde o sekci s vlastním kódem.")
+    nazev: str | None = Field(None, description="Název sekce v menu a nadpisu (sekce s `typ`).")
+    otazka: str | None = Field(None, description="Otázka, na kterou sekce odpovídá, např. „Co se ve městě chystá?“.")
+    popis: str | None = Field(None, description="Odstavec pod nadpisem (smí obsahovat <b>, <a>).")
+    zdroje: list[str] = Field(default_factory=list, description="Id zdrojů, jejichž záznamy sekce ukazuje; prázdné = všechny.")
+    druhy: list[str] = Field(default_factory=list, description="Jen tyto druhy záznamů; prázdné = všechny.")
+    skupina: str = Field("Město", description="Skupina v menu (Radnice, Finance, Veřejný prostor nebo nová).")
+
+    @model_validator(mode="after")
+    def _own_section(self):
+        if self.typ and not (self.nazev and self.otazka):
+            raise ValueError("sekce s `typ` potřebuje `nazev` a `otazka`")
+        return self
 
 
 class Uloha(_Model):
@@ -200,6 +216,12 @@ class Config(_Model):
             bad = sorted(set(z.jednotky) - known)
             if bad:
                 raise ValueError(f"zdroj {z.id}: neznámá jednotka {', '.join(bad)}")
+        for slug, s in self.sekce.items():
+            bad = sorted(set(s.zdroje) - set(ids))
+            if bad:
+                raise ValueError(f"sekce {slug}: neznámý zdroj {', '.join(bad)} (známé: {', '.join(ids) or 'žádné'})")
+            if s.typ and not re.match(_ID, slug):
+                raise ValueError(f"sekce {slug}: slug jen z malých písmen bez diakritiky, číslic a pomlček")
         return self
 
     def sekce_zapnuta(self, slug: str) -> bool:

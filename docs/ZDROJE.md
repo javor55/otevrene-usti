@@ -78,4 +78,25 @@ běhů, chyba jde do GlitchTipu a ntfy a hlídač ohlásí zdroj, který dlouho 
 
 - HTML stránky bez strukturovaných dat (CSS selektory) a PDF: přijde **AI extrakce** (plán, F6).
 - Nedokumentovaná API se zvláštní logikou: **plugin v Pythonu** (plán, F5).
-- Stránky nad záznamy (seznam, mapa, kalendář): obecné sekce (plán, kap. 3.3).
+- Mapa a kalendář nad záznamy (zatím jen seznam s odkazem na mapu u každého záznamu, kap. 6).
+
+## 6. Vlastní stránka nad záznamy
+
+Záznamy jednoho nebo více zdrojů dostanou vlastní stránku v menu, bez programování:
+
+```yaml
+sekce:
+  akce:                          # slug: adresa stránky a id sekce
+    typ: seznam
+    nazev: Akce ve městě
+    otazka: Co se ve městě chystá?
+    popis: Kulturní a sportovní akce z <a href="https://…">kalendáře města</a>.   # nepovinné
+    zdroje: [kalendar-akci]      # prázdné = všechny zdroje
+    druhy: [akce]                # nepovinné: jen tyto druhy záznamů
+    skupina: Město               # skupina v menu; existující (Radnice, Finance, Veřejný prostor) nebo nová
+```
+
+Stránka bude na `/<skupina>/<slug>` (tady `/mesto/akce`): nejnovější záznamy nahoře, hledání,
+přepínač obvodů (záznam celého města je v každém obvodu), u záznamu odkaz na originál a na mapu,
+dole odkazy na stejná data jako JSON a GeoJSON a na stránky zdrojů. Slug nesmí být stejný jako
+sekce s kódem (`usneseni`, `uredni-deska`…); editor v `/admin` to zkontroluje.

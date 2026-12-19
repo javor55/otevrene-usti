@@ -1,0 +1,49 @@
+{#- An own section over records (petka.zdroje.obecne): the configuration's `sekce.<slug>` with
+    `typ: seznam`. Newest first, search, obvod filter, link to the original and to a map. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, search_box %}
+{% block title %}{{ sekce.nazev }}{% endblock %}
+{% block description %}{{ sekce.otazka }} {{ sekce.nazev }} {{ TOWN.v }}: přehled se zdrojem, hledáním a daty ke stažení.{% endblock %}
+{% block hero %}{{ band(sekce.nazev, sekce.otazka) }}{% endblock %}
+{% block main %}
+<div class="prose wide">
+{% if sekce.popis %}<p>{{ sekce.popis|safe }}</p>{% endif %}
+{{ search_box("zz-q", path, "Hledat v " ~ sekce.nazev, "Hledat…", q) }}
+{% if TOWN_OBVODY|length > 1 %}
+<nav class="switch" aria-label="Obvod" style="margin:1rem 0 1.5rem">
+  <a href="{{ path }}{% if q %}?q={{ q|urlencode }}{% endif %}"{% if obvod_filtr.whole_town %} aria-current="true"{% endif %}>Celé město</a>
+  {% for o in TOWN_OBVODY %}<a href="{{ path }}?obvod={{ o.id }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if o.id in obvod_filtr.ids %} aria-current="true"{% endif %}>{{ o.abbr }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+{% if chyba %}<p role="alert">{{ chyba }}</p>
+{% elif not rows %}<p>{% if q %}Nic jsme nenašli. Zkuste jiné slovo.{% else %}Zatím tu nic není: záznamy přibudou po prvním stažení zdroje.{% endif %}</p>
+{% else %}
+<ol class="rows notices">
+  {% for r in rows %}
+  <li class="row" id="{{ r.zdroj }}-{{ r.klic }}">
+    <div class="row-no">{% set d = r.zverejneno or r.prvni %}{% if d %}<span class="notice-day">{{ d.day }}. {{ d.month }}.</span> <span class="notice-year">{{ d.year }}</span>{% endif %}</div>
+    <div class="row-body">
+      <h3>{% if r.url %}<a href="{{ r.url }}">{{ r.titulek or 'Bez názvu' }}</a>{% else %}{{ r.titulek or 'Bez názvu' }}{% endif %}</h3>
+      {% if r.text %}<p>{{ r.text|truncate(300) }}</p>{% endif %}
+      <p class="row-meta">{{ nazvy_zdroju.get(r.zdroj, r.zdroj) }}
+        {%- if r.plati_od or r.plati_do %} · {% if r.plati_od %}od {{ r.plati_od|d }}{% endif %}{% if r.plati_do and r.plati_do.year < 2100 %} do {{ r.plati_do|d }}{% endif %}{% endif %}
+        {%- if r.adresa %} · {{ r.adresa }}{% endif %}
+        {%- if r.lat is not none %} · <a href="https://mapy.cz/zakladni?q={{ r.lat }}%2C{{ r.lon }}">na mapě</a>{% endif %}
+        {%- if r.stav != 'aktivni' %} · sejmuto{% endif %}</p>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+<nav class="pager" aria-label="Stránky">
+  {% set base = path ~ '?' ~ ('q=' ~ q|urlencode ~ '&' if q else '') ~ ('obvod=' ~ obvod_filtr.ids|join(',') ~ '&' if not obvod_filtr.whole_town else '') ~ ('vse=1&' if vse else '') %}
+  {% if strana > 1 %}<a href="{{ base }}strana={{ strana - 1 }}" rel="prev">Novější</a>{% endif %}
+  {% if dalsi %}<a href="{{ base }}strana={{ strana + 1 }}" rel="next">Starší</a>{% endif %}
+</nav>
+{% endif %}
+
+<p class="row-meta">{% if vse %}<a href="{{ path }}">Jen platné</a>{% else %}<a href="{{ path }}?vse=1">I sejmuté a staré</a>{% endif %}
+ · Data: <a href="/api/v1/zaznamy?{{ api }}">JSON</a>, <a href="/api/v1/zaznamy.geojson?{{ api }}">GeoJSON</a>
+ {%- for label, url in SECTION[slug].sources %} · zdroj: <a href="{{ url }}">{{ label }}</a>{% endfor %}</p>
+</div>
+{% endblock %}

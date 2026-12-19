@@ -79,6 +79,27 @@ GROUPS = [
         Item("Ankety", "/zapojte-se/ankety", "Co si myslíte?", "ankety", planned=True, was="/ankety"),
     ], hidden=True),            # nothing in it but „připravujeme“ (16. 11. 2026)
 ]
+
+
+def _own_sections() -> None:
+    """The configuration's own sections (`sekce.<slug>.typ`) as pages of their `skupina`: an
+    existing area by its label, else a new area after the others (/<its label without accents>)."""
+    import unicodedata
+
+    from . import config
+    for slug, s in config.get().sekce.items():
+        if not s.typ or not s.zapnuto:
+            continue
+        g = next((g for g in GROUPS if g.label.lower() == s.skupina.lower()), None)
+        if g is None:
+            plain = unicodedata.normalize("NFKD", s.skupina.lower()).encode("ascii", "ignore").decode()
+            g = Group(s.skupina, "/" + "-".join(plain.split()))
+            GROUPS.append(g)
+        g.items.append(Item(s.nazev, f"{g.path}/{slug}", s.otazka, slug))
+
+
+_own_sections()
+
 # pages that exist come first in every area, the "připravujeme" ones at its end (they move up
 # by themselves once their section goes live)
 for _g in GROUPS:

@@ -75,9 +75,19 @@ def versions() -> list[dict]:
     return out
 
 
+def validate(text: str) -> config.Config:
+    """The configuration as the portal would start with it, or ConfigError."""
+    from ..sections import config_errors
+    cfg = config.parse(text, "editor")
+    errors = config_errors(cfg)
+    if errors:
+        raise config.ConfigError("editor", errors)
+    return cfg
+
+
 def save(text: str) -> Path:
     """Write a valid configuration; the current file goes to the history first."""
-    config.parse(text, "editor")                  # raises ConfigError: nothing is written
+    validate(text)                                # raises ConfigError: nothing is written
     p = config.path()
     if p.exists():
         d = history_dir()
@@ -95,7 +105,7 @@ def save(text: str) -> Path:
 
 def _errors(text: str) -> list[dict]:
     try:
-        config.parse(text, "editor")
+        validate(text)
         return []
     except config.ConfigError as e:
         return [{"kde": loc or "(celek)", "chyba": msg} for loc, msg in e.errors]

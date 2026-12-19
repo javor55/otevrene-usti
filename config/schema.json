@@ -578,6 +578,81 @@
           "default": null,
           "description": "Adaptér zdroje dat (viz docs/PLAN-UNIVERZALNI.md).",
           "title": "Adapter"
+        },
+        "typ": {
+          "anyOf": [
+            {
+              "const": "seznam",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Vlastní sekce nad záznamy zdrojů bez programování: `seznam` (hledání, filtr obvodu, odkaz na mapu). Bez `typ` jde o sekci s vlastním kódem.",
+          "title": "Typ"
+        },
+        "nazev": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Název sekce v menu a nadpisu (sekce s `typ`).",
+          "title": "Nazev"
+        },
+        "otazka": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Otázka, na kterou sekce odpovídá, např. „Co se ve městě chystá?“.",
+          "title": "Otazka"
+        },
+        "popis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Odstavec pod nadpisem (smí obsahovat <b>, <a>).",
+          "title": "Popis"
+        },
+        "zdroje": {
+          "description": "Id zdrojů, jejichž záznamy sekce ukazuje; prázdné = všechny.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Zdroje",
+          "type": "array"
+        },
+        "druhy": {
+          "description": "Jen tyto druhy záznamů; prázdné = všechny.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Druhy",
+          "type": "array"
+        },
+        "skupina": {
+          "default": "Město",
+          "description": "Skupina v menu (Radnice, Finance, Veřejný prostor nebo nová).",
+          "title": "Skupina",
+          "type": "string"
         }
       },
       "title": "Sekce",

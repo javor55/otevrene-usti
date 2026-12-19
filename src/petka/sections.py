@@ -35,11 +35,27 @@ SMLOUVY = Section(
 ALL: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, PODNETY, CISTENI, ULICE, MISTA, ODPADY, PARKOVANI, KNIHOVNA, ZDROJE]
 ALL_BY_SLUG = {s.slug: s for s in ALL}
 
+BUILTIN = {s.slug for s in ALL}     # sections with code
+
+
+def config_errors(cfg) -> list[tuple[str, str]]:
+    """What the configuration's `sekce` says that no section can do: an unknown slug without
+    `typ`, an own section named like a section with code. Checked at start and by the editor."""
+    return [*((f"sekce.{k}", f"neznámá sekce; známé jsou {', '.join(sorted(BUILTIN))}, vlastní sekce potřebuje `typ`")
+              for k, s in cfg.sekce.items() if not s.typ and k not in BUILTIN),
+            *((f"sekce.{k}", "tento slug má sekce s kódem; vlastní sekci pojmenujte jinak")
+              for k, s in cfg.sekce.items() if s.typ and k in BUILTIN)]
+
+
 _cfg = config.get()
-_unknown = sorted(set(_cfg.sekce) - ALL_BY_SLUG.keys())
-if _unknown:
-    raise config.ConfigError(str(config.path()), [(f"sekce.{k}", f"neznámá sekce; známé jsou {', '.join(ALL_BY_SLUG)}")
-                                                  for k in _unknown])
+if config_errors(_cfg):
+    raise config.ConfigError(str(config.path()), config_errors(_cfg))
+
+# own sections over records, from the configuration alone (petka.zdroje.obecne)
+from .zdroje import obecne  # noqa: E402
+OWN: list[Section] = [obecne.section(k, s) for k, s in _cfg.sekce.items() if s.typ]
+ALL = ALL + OWN
+ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 # The sections that run: routers, MCP tools, commands, jobs. A switched-off section is only
 # metadata (templates may still name it, ALL_BY_SLUG).
