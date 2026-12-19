@@ -63,12 +63,31 @@ def _xml_get(el: ET.Element, path: str) -> list[Any]:
     return [(e.text or "").strip() for e in el.findall(path)]
 
 
+def _text(el) -> str:
+    return " ".join(el.text_content().split())
+
+
+def _html_get(el, path: str) -> list[Any]:
+    """A CSS selector inside an HTML item: its text, `sel@attr`, `@attr` of the item, `.` itself."""
+    sel, _, attr = path.partition("@")
+    sel = sel.strip()
+    found = [el] if sel in ("", ".") else el.cssselect(sel)
+    if attr:
+        return [e.get(attr).strip() for e in found if e.get(attr)]
+    return [_text(e) for e in found]
+
+
 def get(item: Any, path: str | None) -> Any:
-    """The first value at `path` in an item (dict for JSON/CSV, Element for XML), or None.
-    A Czech OFN text {"cs": …} gives its Czech text."""
+    """The first value at `path` in an item (dict for JSON/CSV, Element for XML, lxml element for
+    HTML), or None. A Czech OFN text {"cs": …} gives its Czech text."""
     if not path:
         return None
-    vals = _xml_get(item, path) if isinstance(item, ET.Element) else json_get(item, path)
+    if isinstance(item, ET.Element):
+        vals = _xml_get(item, path)
+    elif hasattr(item, "cssselect"):
+        vals = _html_get(item, path)
+    else:
+        vals = json_get(item, path)
     for v in vals:
         if isinstance(v, dict) and "cs" in v:
             v = v["cs"]
@@ -109,6 +128,20 @@ def items(body: bytes, z: Zdroj, encoding: str | None = None) -> list[Any]:
             path = where or (".//item" if fmt == "rss" and root.find(".//item") is not None else
                              ".//entry" if fmt == "rss" else "./*")
             return root.findall(path)
+        if fmt == "html":
+            import lxml.html
+            from lxml.etree import ParserError
+            try:
+                doc = (lxml.html.document_fromstring(body.decode(z.stahovani.kodovani)) if z.stahovani.kodovani
+                       else lxml.html.document_fromstring(body))
+            except ParserError as e:
+                raise ValueError(str(e)) from None
+            doc.make_links_absolute(z.stahovani.url, resolve_base_href=True)   # links work off the page
+            found = doc.cssselect(where)
+            if not found:
+                raise FormatError(f"{z.id}: selektor položek „{where}“ na stránce nic nenašel "
+                                  "(změnila se stránka?)")
+            return found
     except (ValueError, ET.ParseError, UnicodeDecodeError) as e:
         raise FormatError(f"{z.id}: dokument není platný {fmt}: {e}") from None
     raise FormatError(f"{z.id}: neznámý formát {fmt}")

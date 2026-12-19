@@ -200,3 +200,50 @@ def test_download_command_tells_the_run_what_happened(monkeypatch):
         raise jobs.Vypadek("deska: 3 záznamů proti 40 minule")
     code, b = run_with(boom)
     assert code == 1 and b.chyby == ["deska: deska: 3 záznamů proti 40 minule"]
+
+
+HTML_BOARD = """<html><head><meta charset="windows-1250"></head><body><table class="deska">
+<tr><th>Název</th><th>Vyvěšeno</th></tr>
+<tr data-id="17"><td><a href="/deska/17.pdf">Oznámení o konání zastupitelstva</a></td>
+  <td class="od">3. 12. 2026</td><td class="do">20. 12. 2026</td></tr>
+<tr data-id="18"><td><a href="detail?id=18">Veřejná vyhláška –
+  uzavírka Střekovského nábřeží</a></td><td class="od">5. 12. 2026</td><td class="do"></td></tr>
+</table></body></html>""".encode("cp1250")
+
+
+def _html_source(**mapping):
+    from petka.zdroje.model import Zdroj
+    return Zdroj(id="deska", nazev="Deska", druh="oznameni",
+                 stahovani={"url": "https://www.example.org/uredni-deska/", "format": "html"},
+                 mapovani={"polozky": "table.deska tr[data-id]", "klic": "@data-id", "titulek": "td a",
+                           "url": "td a@href", "zverejneno": ".od", "do": ".do", **mapping})
+
+
+def test_html_page_by_css_selectors():
+    """A list on a web page (docs/ZDROJE.md: html): items by a CSS selector, fields by selectors
+    inside them, links made absolute, the page's own encoding, Czech dates."""
+    import datetime as dt
+
+    from petka.zdroje.formaty import records
+    a, b = records(HTML_BOARD, _html_source())
+    assert (a.klic, a.titulek, a.url) == ("17", "Oznámení o konání zastupitelstva", "https://www.example.org/deska/17.pdf")
+    assert a.zverejneno == dt.datetime(2026, 12, 3) and a.plati_do == dt.datetime(2026, 12, 20)
+    assert b.titulek == "Veřejná vyhláška – uzavírka Střekovského nábřeží"      # whitespace folded
+    assert b.url == "https://www.example.org/uredni-deska/detail?id=18" and b.plati_do is None
+
+
+def test_html_page_that_changed_is_an_error_not_an_empty_board():
+    from petka.zdroje.formaty import FormatError, records
+    with pytest.raises(FormatError, match="nic nenašel"):
+        records(HTML_BOARD, _html_source(polozky="ul.akce li"))
+
+
+def test_html_source_needs_valid_selectors():
+    from pydantic import ValidationError
+
+    from petka.zdroje.model import Zdroj
+    base = {"id": "x", "nazev": "x", "druh": "x", "stahovani": {"url": "https://x", "format": "html"}}
+    with pytest.raises(ValidationError, match="polozky"):
+        Zdroj(**base, mapovani={"titulek": "a"})
+    with pytest.raises(ValidationError, match="neplatný CSS selektor"):
+        Zdroj(**base, mapovani={"polozky": "tr", "titulek": "a[", "url": "a@href"})

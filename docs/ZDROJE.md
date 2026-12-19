@@ -44,10 +44,32 @@ zdroje:
 | `csv` | každý řádek | název sloupce v hlavičce; `stahovani.oddelovac`, `kodovani` (např. `;`, `cp1250`) |
 | `xml` | `./*` | ElementTree cesta: `nazev`, `a/b`, `@atribut`, `odkaz/@href` |
 | `rss` | `.//item` nebo `.//entry` (Atom) | `title`, `link`, `pubDate`, `guid`; u Atomu `link/@href`, `updated`, `id` |
+| `html` | **povinně** CSS selektor položky: `table.deska tr[data-id]`, `ul.akce > li` | CSS selektor v položce: `h3 a` (text), `a@href` (atribut), `@data-id` (atribut položky), `.` (text položky); odkazy se doplní na úplné adresy |
 | `ofn-uredni-deska` | `informace[*]` | **nic není potřeba**: profil zná OFN Úřední deska |
 
 Text v OFN tvaru `{"cs": "…"}` se čte sám. Data se čtou z ISO 8601, RSS (RFC 822)
 i českého zápisu `1. 2. 2026 10:00`.
+
+### Příklad: úřední deska jako HTML tabulka
+
+```yaml
+  - id: deska-mesto
+    nazev: Úřední deska města
+    druh: oznameni
+    rozvrh: "17 * * * *"
+    stahovani: {url: "https://www.example.org/uredni-deska", format: html}
+    mapovani:
+      polozky: "table.deska tr[data-id]"   # jeden řádek = jedno oznámení
+      klic: "@data-id"
+      titulek: "td a"
+      url: "td a@href"
+      zverejneno: ".vyveseno"               # „3. 12. 2026“ se přečte samo
+      do: ".sejmuti"
+```
+
+Selektor najdete v prohlížeči (pravým tlačítkem „Prozkoumat“). Když se stránka změní a selektor
+položek nic nenajde, běh skončí chybou a nic se nesmaže; v `/admin` jde tlačítkem „Vyzkoušet“
+hned ověřit opravu. Stránky, které obsah dokreslují JavaScriptem, tímhle formátem nepřečtete.
 
 ## 3. Vyzkoušet a stáhnout
 
@@ -76,7 +98,8 @@ běhů, chyba jde do GlitchTipu a ntfy a hlídač ohlásí zdroj, který dlouho 
 
 ## 5. Co tu (zatím) nejde
 
-- HTML stránky bez strukturovaných dat (CSS selektory) a PDF: přijde **AI extrakce** (plán, F6).
+- PDF a stránky, kde položky nemají opakující se strukturu: přijde **AI extrakce** (plán, F6).
+  Stránka se seznamem (tabulka, `<ul>`, karty) jde už teď formátem `html`.
 - Nedokumentovaná API se zvláštní logikou: **plugin v Pythonu** (plán, F5).
 - Mapa a kalendář nad záznamy (zatím jen seznam s odkazem na mapu u každého záznamu, kap. 6).
 

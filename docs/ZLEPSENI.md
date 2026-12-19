@@ -56,3 +56,15 @@ kdyby data byla správná.
 **Zatím ne:** ikony PNG (favicon.ico, ikona na plochu telefonu) jsou pořád pětka; vygenerovat je
 z konfigurace je další krok. Barva se nekontroluje na kontrast; tmavší odstín odkazů je výpočet,
 ne záruka (barvu volte tmavou, kontrast proti bílé aspoň 4,5 : 1).
+
+## 5. Zdroje z obyčejných webových stránek (formát `html`) (19. 12. 2026)
+
+**Co:** nový formát zdroje `html`: položky stránky (řádky tabulky, položky seznamu, karty)
+vybere CSS selektor, pole položky další selektory (`a@href`, `.datum`). Odkazy se doplní na
+úplné adresy, kódování se čte ze stránky. Když se stránka změní a selektor nic nenajde, běh
+skončí chybou a záznamy zůstanou; selektory se kontrolují už při uložení konfigurace.
+
+**Proč:** většina obcí (i Ústí a jeho obvody) zveřejňuje úřední desku, akce a aktuality jen jako
+webovou stránku, bez JSON nebo RSS. Bez tohoto formátu by na každý takový zdroj byl potřeba kód.
+Plán počítal s HTML konektorem ve F4; AI extrakce (F6) zůstává pro PDF a nestrukturované texty.
+Návod a příklad: [ZDROJE.md](ZDROJE.md), kap. 2.

@@ -53,7 +53,8 @@ sekce:
 #   deska: {rozvrh: "7 6-22 * * *"}
 
 # Zdroje dat bez programování (docs/ZDROJE.md). Ústí zatím nemá ověřený strojově čitelný
-# zdroj (docs/ZDROJE-USTI.md); vzor, až se adresa najde:
+# zdroj (docs/ZDROJE-USTI.md). Deska na webu jde číst i jako HTML (format: html, CSS selektory,
+# docs/ZDROJE.md, kap. 2); vzor, až se adresa a selektory ověří:
 zdroje: []
 #  - id: deska-strekov
 #    nazev: Úřední deska ÚMO Střekov

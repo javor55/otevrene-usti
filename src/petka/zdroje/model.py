@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 _ID = r"^[a-z][a-z0-9_-]{0,47}$"
 
-Format = Literal["json", "geojson", "csv", "xml", "rss", "ofn-uredni-deska"]
+Format = Literal["json", "geojson", "csv", "xml", "rss", "html", "ofn-uredni-deska"]
 FORMATY: tuple[str, ...] = Format.__args__
 
 
@@ -33,8 +33,10 @@ class Mapovani(_Model):
 
     A path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,
     `properties.name`); CSV – the column's header; XML / RSS – a child element's tag
-    (`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`. `polozky` finds the
-    items in the whole document (JSON: `data.items[*]`, XML: an ElementTree path `.//item`).
+    (`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector
+    inside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the
+    item itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:
+    `data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).
     """
     polozky: str | None = Field(None, description="Kde jsou položky v dokumentu; výchozí podle formátu.")
     klic: str | None = Field(None, description="Id položky ve zdroji; bez něj se id počítá z obsahu.")
@@ -49,6 +51,12 @@ class Mapovani(_Model):
     adresa: str | None = Field(None, description="Adresa nebo místo slovy (pro geokódování).")
     atributy: dict[str, str] = Field(default_factory=dict,
                                      description="Další pole záznamu: název → cesta (částka, dodavatel…).")
+
+    def paths(self) -> list[tuple[str, str]]:
+        """(field, path) of every mapped field, attributes as `atributy.<name>`."""
+        own = [(k, getattr(self, k)) for k in ("klic", "titulek", "text", "url", "zverejneno", "od", "do",
+                                               "lat", "lon", "adresa") if getattr(self, k)]
+        return own + [(f"atributy.{k}", v) for k, v in self.atributy.items()]
 
 
 class Zdroj(_Model):
@@ -82,4 +90,15 @@ class Zdroj(_Model):
     def _mapping_needed(self):
         if not self.stahovani.format.startswith("ofn-") and not (self.mapovani.titulek or self.mapovani.text):
             raise ValueError(f"zdroj {self.id}: mapovani potřebuje aspoň titulek nebo text")
+        if self.stahovani.format == "html":
+            if not self.mapovani.polozky:
+                raise ValueError(f"zdroj {self.id}: HTML potřebuje mapovani.polozky (CSS selektor položky, např. „table tr“)")
+            from cssselect import GenericTranslator, SelectorError
+            for name, path in [("polozky", self.mapovani.polozky), *self.mapovani.paths()]:
+                sel = path.split("@", 1)[0].strip()
+                if sel and sel != ".":
+                    try:
+                        GenericTranslator().css_to_xpath(sel)
+                    except SelectorError as e:
+                        raise ValueError(f"zdroj {self.id}: mapovani.{name}: neplatný CSS selektor „{sel}“ ({e})") from None
         return self

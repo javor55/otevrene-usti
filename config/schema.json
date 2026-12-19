@@ -113,7 +113,7 @@
     },
     "Mapovani": {
       "additionalProperties": false,
-      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`. `polozky` finds the\nitems in the whole document (JSON: `data.items[*]`, XML: an ElementTree path `.//item`).",
+      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector\ninside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the\nitem itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:\n`data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).",
       "properties": {
         "polozky": {
           "anyOf": [
@@ -537,9 +537,9 @@
         "znacka": {
           "$ref": "#/$defs/Znacka",
           "default": {
-            "logo": "icons/brand-inv.svg",
-            "favicon": "icons/favicon.svg",
-            "barva": "#0b5cad"
+            "logo": "auto",
+            "favicon": "auto",
+            "barva": "#de091c"
           }
         },
         "casove_pasmo": {
@@ -674,6 +674,7 @@
             "csv",
             "xml",
             "rss",
+            "html",
             "ofn-uredni-deska"
           ],
           "title": "Format",
@@ -979,20 +980,20 @@
       "additionalProperties": false,
       "properties": {
         "logo": {
-          "default": "icons/brand-inv.svg",
-          "description": "Logo v hlavičce, cesta ve static/.",
+          "default": "auto",
+          "description": "Logo v hlavičce (na barevném pozadí), cesta ve static/; `auto` = štít s prvním písmenem zkratky portálu.",
           "title": "Logo",
           "type": "string"
         },
         "favicon": {
-          "default": "icons/favicon.svg",
-          "description": "Ikona webu, cesta ve static/.",
+          "default": "auto",
+          "description": "Ikona webu a patičky (na bílém), cesta ve static/; `auto` jako u loga.",
           "title": "Favicon",
           "type": "string"
         },
         "barva": {
-          "default": "#0b5cad",
-          "description": "Hlavní barva (hex).",
+          "default": "#de091c",
+          "description": "Hlavní barva webu (hlavička, pásy). Odkazy dostanou její tmavší odstín.",
           "pattern": "^#[0-9a-fA-F]{6}$",
           "title": "Barva",
           "type": "string"
