@@ -9,7 +9,8 @@ Web, otevřená data, REST API a MCP server pro AI asistenty.
 > přizpůsobuje Ústí. Původní dokumentace je v [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md).
 > Nejde o oficiální web města; závazné jsou vždy původní dokumenty.
 
-Plán práce: [docs/ROADMAP.md](docs/ROADMAP.md).
+Cíl je univerzální portál, který jde jen konfigurací nasadit pro další města (s obvody i bez nich).
+Plán práce: [docs/PLAN-UNIVERZALNI.md](docs/PLAN-UNIVERZALNI.md).
 
 ## Lokální běh
 

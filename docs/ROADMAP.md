@@ -1,5 +1,8 @@
 # Plán: od Otevřené Pětky k Otevřenému Ústí
 
+> **Nahrazeno** podrobným plánem univerzálního, konfigurovatelného portálu:
+> [PLAN-UNIVERZALNI.md](PLAN-UNIVERZALNI.md). Tento soubor zůstává jako první náčrt.
+
 ## 1. Základ
 
 - [ ] Přejmenování: název portálu, značka, texty, domény (`src/petka/obvody.py`, šablony, `docs/brand`).
