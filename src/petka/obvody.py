@@ -104,7 +104,10 @@ class ObvodFilter:
 
     @classmethod
     def only(cls, *ids: str) -> "ObvodFilter":
-        """Just these obvody (a page's own obvod); unknown ids raise ValueError."""
+        """Just these obvody (a page's own obvod); unknown ids raise ValueError. The town's own
+        id (the unit of a web for the whole town) is the whole town."""
+        if TOWN_UNIT.id in ids:
+            return WHOLE_TOWN
         return parse(",".join(ids))
 
     @property

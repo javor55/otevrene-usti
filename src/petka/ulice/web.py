@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .. import db, nav
+from .. import config, db, nav, obvody
 from ..cisteni import queries as cq, source as csource, words as cw
 from ..cisteni.web import subscribe
 from ..knihovna import data as kd
@@ -142,6 +142,11 @@ def _parking() -> dict:
                                                               "parkovišť ve městě"))} if n else {}
 
 
+def _seats(unit: str) -> int:
+    """The seats of the unit's largest body (its zastupitelstvo; the rada is smaller)."""
+    return max((o.mandatu for o in config.get().organy if o.jednotka == unit), default=0)
+
+
 def home(request: Request):
     today = _today()
     obvod = request.state.obvod.id
@@ -159,9 +164,9 @@ def home(request: Request):
     ustats, dstats = uq.stats(), dq.stats()
     # the right side of each link row: one number and what it counts, the same shape everywhere
     info = {
-        "/verejny-prostor/ulice": (q.thousands(len(names)), "ulic obvodu"),
+        "/verejny-prostor/ulice": (q.thousands(len(names)), "ulic obvodu" if obvod in obvody.TOWN_BY_ID else "ulic"),
         "/radnice/usneseni": (q.thousands(ustats["resolutions"]), "usnesení"),
-        "/radnice/zastupitele": ("15", "zastupitelů"),
+        "/radnice/zastupitele": (str(_seats(obvod)), "zastupitelů"),
         "/radnice/uredni-deska": (q.thousands(dstats["posted_mo5"]), "oznámení visí"),
         "/verejny-prostor/blokove-cisteni": (q.thousands(len(its)), "termínů letos"),
         "/verejny-prostor/podnety": (q.thousands(s["n"]), "hlášení za rok"),

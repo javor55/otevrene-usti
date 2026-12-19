@@ -6,8 +6,8 @@
 {% block main %}
 <div class="prose wide">
 <h2>Datové sady</h2>
-<nav class="switch" aria-label="Datová sada" data-tabs><a href="#usneseni" data-tab="usneseni" aria-current="true">Usnesení</a><a href="#uredni-deska" data-tab="uredni-deska">Úřední deska</a><a href="#blokove-cisteni" data-tab="blokove-cisteni">Blokové čištění ulic</a><a href="#podnety" data-tab="podnety">Podněty</a><a href="#uzavirky" data-tab="uzavirky">Uzavírky</a><a href="#odpady" data-tab="odpady">Odpady</a><a href="#mista" data-tab="mista">Místa</a><a href="#parkovani" data-tab="parkovani">Parkování</a><a href="#knihovna" data-tab="knihovna">Knihovna</a></nav>
-<section class="data-tab" id="usneseni" data-panel="usneseni">
+<nav class="switch" aria-label="Datová sada" data-tabs>{% if SECTION_ON('usneseni') %}<a href="#usneseni" data-tab="usneseni" aria-current="true">Usnesení</a>{% endif %}{% if SECTION_ON('uredni-deska') %}<a href="#uredni-deska" data-tab="uredni-deska">Úřední deska</a>{% endif %}{% if SECTION_ON('blokove-cisteni') %}<a href="#blokove-cisteni" data-tab="blokove-cisteni">Blokové čištění ulic</a>{% endif %}{% if SECTION_ON('podnety') %}<a href="#podnety" data-tab="podnety">Podněty</a>{% endif %}{% if SECTION_ON('uzavirky') %}<a href="#uzavirky" data-tab="uzavirky">Uzavírky</a>{% endif %}{% if SECTION_ON('odpady') %}<a href="#odpady" data-tab="odpady">Odpady</a>{% endif %}{% if SECTION_ON('mista') %}<a href="#mista" data-tab="mista">Místa</a>{% endif %}{% if SECTION_ON('parkovani') %}<a href="#parkovani" data-tab="parkovani">Parkování</a>{% endif %}{% if SECTION_ON('knihovna') %}<a href="#knihovna" data-tab="knihovna">Knihovna</a>{% endif %}</nav>
+{% if SECTION_ON('usneseni') %}<section class="data-tab" id="usneseni" data-panel="usneseni">
 <h2>Usnesení a hlasování</h2>
 <p>{{ stats.meetings }} jednání rady a zastupitelstva {{ obvod.abbr }} od {{ stats.first_date|d }}, poslední {{ stats.last_date|d }}{% if updated %}, export ze dne {{ updated|d }}{% endif %}. Doplňuje se po zveřejnění každého zápisu. Jak data vznikají a co z nich je odvozené, popisuje <a href="/radnice/usneseni/metodika">metodika</a>.</p>
 <table class="ledger catalog">
@@ -21,8 +21,8 @@
 </table>
 <p>Strojový popis všech tabulek: <a href="/radnice/usneseni/data/datapackage.json">datapackage.json</a> (Frictionless Data Package). Surové výstupy zpracování po jednotlivých jednáních: <a href="/radnice/usneseni/data/extracted.txt">seznam souborů</a>; historie dat je v <a href="https://github.com/xaralis/otevrena-petka/tree/main/data/usneseni">gitu</a>.</p>
 
-</section>
-<section class="data-tab" id="uredni-deska" data-panel="uredni-deska">
+</section>{% endif %}
+{% if SECTION_ON('uredni-deska') %}<section class="data-tab" id="uredni-deska" data-panel="uredni-deska">
 <h2>Úřední deska</h2>
 <p>Oznámení z úřední desky ({{ obvod.label }}) a z desky magistrátu{% if deska.since %}, sejmutá vedeme od {{ deska.since|d }}{% endif %}{% if deska.checked_local %}, naposledy staženo {{ deska.checked_local|d }}{% endif %}. Soubory se tvoří z databáze, takže jsou vždy aktuální. Sloupec <code>is_mo5</code> říká, jestli se oznámení týká obvodu: všechno z desky obvodu a z desky magistrátu to, co obvod výslovně jmenuje.</p>
 <table class="ledger catalog">
@@ -35,8 +35,8 @@
 <p>Původní zdroj jsou otevřená data města ve formátu <a href="{{ deska_source.OFN }}">OFN Úřední deska</a>: {% for b in deska_source.BOARDS %}<a href="{{ b.url }}">{{ b.name|replace('Úřední deska ', 'deska ') }}</a>{{ ' a ' if not loop.last }}{% endfor %} (deska magistrátu je i v <a href="{{ deska_source.NKOD }}">Národním katalogu otevřených dat</a>).</p>
 <p>Co právě visí a týká se {{ obvod.gen }}, můžete odebírat jako <a href="/radnice/uredni-deska/rss.xml">RSS</a>: polidštěné znění tam, kde ho máme, jinak úřední. Jen úřední názvy: <a href="/radnice/uredni-deska/rss.xml?zneni=uredni">RSS v úředním znění</a>. U doručení písemností kanál jméno adresáta nikdy neuvádí.</p>
 
-</section>
-<section class="data-tab" id="blokove-cisteni" data-panel="blokove-cisteni">
+</section>{% endif %}
+{% if SECTION_ON('blokove-cisteni') %}<section class="data-tab" id="blokove-cisteni" data-panel="blokove-cisteni">
 <h2>Blokové čištění ulic</h2>
 <p>Harmonogram blokového čištění Služeb města Pardubic za celé město, v obvodu {{ obvod.abbr }} letos {{ cl_cat.dates }} termínů na {{ cl_cat.places }} místech{% if cl_cat.checked %}, naposledy staženo {{ cl_cat.checked|d }}{% endif %}. Každé místo s termíny, polohou na mapě a obvody, kterými vede; jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>. Poloha je odvozená z textu harmonogramu, závazný je vždy text.</p>
 <table class="ledger catalog">
@@ -52,8 +52,8 @@
 </table>
 <p><b>Přesnost zdroje.</b> Služby města Pardubic zveřejňují harmonogram jen jako tabulku, ve které je každý úsek popsaný slovy („Rokycanova od ul. K Višňovce k ul. K Blahobytu“), bez mapy a bez kódů ulic či adres. Úsek navíc bývá zapsaný pod jinou ulicí, než na které leží: právě tenhle úsek je ve skutečnosti západní strana Benešova náměstí. Polohu proto dohledáváme z textu a některé úseky kreslíme ručně, takže se může stát, že termín u ulice chybí nebo je u jiné. Pomohlo by, kdyby harmonogram u každého úseku uváděl přesné vymezení: kód ulice a krajní adresní místa z RÚIAN, nebo rovnou úsek jako čáru v mapě (GeoJSON).</p>
 
-</section>
-<section class="data-tab" id="podnety" data-panel="podnety">
+</section>{% endif %}
+{% if SECTION_ON('podnety') %}<section class="data-tab" id="podnety" data-panel="podnety">
 <h2>Podněty z Dej Tipu</h2>
 <p>Podněty, které lidé poslali přes aplikaci Dej Tip, za celé město; v obvodu {{ obvod.abbr }} {{ pd_cat.total }} od {{ pd_cat.first|d if pd_cat.first }}{% if pd_cat.checked %}, naposledy staženo {{ pd_cat.checked|d }}{% endif %}. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>. Kategorie, stav podle Dej Tipu, data a poloha; místo jen jako ulice bez čísla domu. Popis od občana má skryté telefony a e-maily, fotka je jen tam, kde ji autor zveřejnil. Poznámky úřadu neukládáme.</p>
 <table class="ledger catalog">
@@ -65,8 +65,8 @@
 </table>
 <p>Původní zdroj: <a href="https://amg.dejtip.eu/pardubice/">mapa Dej Tipu statutárního města Pardubice</a>.</p>
 
-</section>
-<section class="data-tab" id="uzavirky" data-panel="uzavirky">
+</section>{% endif %}
+{% if SECTION_ON('uzavirky') %}<section class="data-tab" id="uzavirky" data-panel="uzavirky">
 <h2>Uzavírky</h2>
 <p>Uzavírky a omezení dopravy z <a href="https://dopravniinfo.gov.cz">Národního dopravního informačního centra</a> ŘSD za celé město, platné teď i ohlášené dopředu. Obnovuje se každých 10 minut. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>.</p>
 <table class="ledger catalog">
@@ -78,8 +78,8 @@
 </table>
 <p>Neplatí pro ně CC BY jako pro zbytek portálu, ale <a href="https://dopravniinfo.gov.cz">podmínky použití digitalizovaných informací o silničním provozu</a> ŘSD: kdo data použije dál, smí je nabízet jen jako součást vlastní služby, u textu beze změny uvede „Zdrojem digitalizovaných informací o silničním provozu je NDIC.“ a ŘSD neodpovídá za jejich úplnost, přesnost ani za škody z jejich použití.</p>
 
-</section>
-<section class="data-tab" id="odpady" data-panel="odpady">
+</section>{% endif %}
+{% if SECTION_ON('odpady') %}<section class="data-tab" id="odpady" data-panel="odpady">
 <h2>Odpady</h2>
 <p>Přistavování velkoobjemových kontejnerů na objemný odpad, svoz směsného odpadu podle ulic a sběrné dvory s otevírací dobou za celé město, podle <a href="https://smp-pce.cz/odpady">Služeb města Pardubic</a>. Harmonogram kontejnerů SmP zveřejňuje jen jako sken, přepsali jsme ho ručně; seznam dvorů čteme každý den. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>.</p>
 <table class="ledger catalog">
@@ -96,8 +96,8 @@
   </tbody>
 </table>
 
-</section>
-<section class="data-tab" id="mista" data-panel="mista">
+</section>{% endif %}
+{% if SECTION_ON('mista') %}<section class="data-tab" id="mista" data-panel="mista">
 <h2>Místa</h2>
 <p>Místa z <a href="https://www.openstreetmap.org/">OpenStreetMap</a> za celé město: obchody s potravinami, bankomaty, lékárny, kde se najíst a napít, památky, veřejná WC, pošty, stojany na kola, kontejnery na tříděný odpad, městské sběrné dvory a soukromé výkupny{% if mi_cat.total %}, dnes {{ '{:,}'.format(mi_cat.total).replace(',', ' ') }} míst{% endif %}{% if mi_cat.built_at %}, sestaveno {{ mi_cat.built_at|d }}{% endif %}. Obnovuje se jednou denně. Každé místo má název, co to je, adresu, polohu, otevírací dobu tak, jak ji píše OpenStreetMap, a obvod, ve kterém leží; kontejner a sběrný dvůr i druhy odpadu, stojan počet míst. Soubor stahuje celý aplikace Pardubice do kapsy, takže se nikam neposílá, kde zrovna jste.</p>
 <table class="ledger catalog">
@@ -109,8 +109,8 @@
 </table>
 <p>Licence <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>, © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, ne CC BY jako zbytek portálu: kdo data použije, uvede OpenStreetMap a odvozenou databázi sdílí pod stejnou licencí. Chybějící nebo špatné místo opravte přímo v OpenStreetMap, sem se dostane do druhého dne.</p>
 
-</section>
-<section class="data-tab" id="parkovani" data-panel="parkovani">
+</section>{% endif %}
+{% if SECTION_ON('parkovani') %}<section class="data-tab" id="parkovani" data-panel="parkovani">
 <h2>Parkování</h2>
 <p>Parkoviště celého města s čidly správce (<a href="https://pardubice.chytrejsiparking.cz/">ChytřejšíParking</a>, DPMP){% if pk_cat.lots %}, dnes {{ pk_cat.lots }}{% endif %}, s cenou podle <a href="https://pardubice.eu/parkovani">nařízení města</a> a SMS kódem DPMP; automaty, hranice zón, lokalit a placených úseků ulic. Parkoviště stahujeme jednou denně, volná místa každou minutu a každých 5 minut je ukládáme do historie. Ceník, SMS kódy, automaty, zóny, lokality a úseky udržujeme ručně: každý soubor nese zdroj a datum, kdy jsme ho naposledy ověřili{% if pk_cat.checked %} (ceník {{ pk_cat.checked.tariffs }}, SMS kódy {{ pk_cat.checked.smsCodes }}){% endif %}. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>; zóny, lokality, ceník a SMS kódy jsou pravidla celého města a přijdou vždy celé.</p>
 <table class="ledger catalog">
@@ -126,8 +126,8 @@
 </table>
 <p>Rozhraní ChytřejšíParkingu je neoficiální, bez dokumentace a licence; obsazenost ani parkoviště nejsou úřední údaje. Platí ceník na automatu a značení na místě. Popis formátu: <a href="https://github.com/xaralis/otevrena-petka/blob/main/docs/parkovani.md">docs/parkovani.md</a>.</p>
 
-</section>
-<section class="data-tab" id="knihovna" data-panel="knihovna">
+</section>{% endif %}
+{% if SECTION_ON('knihovna') %}<section class="data-tab" id="knihovna" data-panel="knihovna">
 <h2>Knihovna</h2>
 <p>Měsíční statistika <a href="https://www.pardubice.eu/knihovna-mo5">Knihovny MO Pardubice V</a>{% if kn_cat.first %} od roku {{ kn_cat.first }}{% endif %}{% if kn_cat.meta.through %}, poslední měsíc {{ kn_cat.meta.through[5:]|int }}/{{ kn_cat.meta.through[:4] }}{% endif %}. Čísla nám posílá knihovna, přepisujeme je beze změny; doplníme je, až pošle další. Prázdná hodnota (<code>null</code>) znamená, že knihovna to číslo v tom měsíci nevedla. Stránka: <a href="/radnice/knihovna">Knihovna</a>.</p>
 <table class="ledger catalog">
@@ -138,7 +138,7 @@
   </tbody>
 </table>
 
-</section>
+</section>{% endif %}
 <h2>Ve výstavbě</h2>
 <p>{% for s in SECTIONS if s.status == 'planned' %}<a class="soon" href="{{ s.path }}">{{ s.title|lower if not loop.first else s.title }}</a>{{ ', ' if not loop.last }}{% endfor %}. Data k nim přibudou sem.</p>
 
