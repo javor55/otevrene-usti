@@ -1,0 +1,70 @@
+# Portál na jednom stroji, bez Kubernetes: databáze, web (s API, MCP a /admin) a plánovač úloh.
+#
+#   cp .env.example .env                     # heslo databáze, klíče; doplnit
+#   mkdir -p konfigurace && cp config/priklady/usti.yaml konfigurace/portal.yaml
+#   docker compose up -d --build
+#   docker compose exec web petka scheduler --plan      # co kdy poběží
+#
+# Konfigurace je v ./konfigurace/portal.yaml (edituje se i v /admin, pokud je v .env ADMIN_TOKEN;
+# historie verzí jde do ./konfigurace/historie). Po změně konfigurace:
+#   docker compose restart web scheduler
+# Návod: docs/PROVOZ.md.
+
+x-app: &app
+  build: .
+  image: otevrene-mesto:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://app:${DB_PASSWORD:?doplňte DB_PASSWORD v .env}@db:5432/app
+    PETKA_CONFIG: /konfigurace/portal.yaml
+    DATA_DIR: /data
+  volumes:
+    - data:/data
+    - ./konfigurace:/konfigurace
+  depends_on:
+    db: {condition: service_healthy}
+    bootstrap: {condition: service_completed_successfully}
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?doplňte DB_PASSWORD v .env}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, app, -d, app]
+      interval: 5s
+      retries: 20
+
+  # Jednou při každém startu: datový svazek z obrazu, migrace a načtení dat sekcí (`petka bootstrap`).
+  # Běží jako root jen kvůli vlastníkovi svazků; samotný bootstrap běží jako uživatel aplikace.
+  bootstrap:
+    <<: *app
+    restart: "no"
+    user: "0:0"
+    command: [sh, -c, "chown -R 65534:65534 /data /konfigurace && exec setpriv --reuid 65534 --regid 65534 --clear-groups petka bootstrap"]
+    depends_on:
+      db: {condition: service_healthy}
+
+  web:
+    <<: *app
+    command: [petka, serve, --port, "8080"]
+    ports: ["${PORT:-8080}:8080"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/robots.txt', timeout=5)"]
+      interval: 30s
+      start_period: 30s
+
+  # Úlohy sekcí a zdroje s `rozvrh` podle rozvrhu (petka.beh.scheduler); místo CronJobů v deploy/.
+  scheduler:
+    <<: *app
+    command: [petka, scheduler]
+    stop_grace_period: 30s
+
+volumes:
+  db:
+  data:

@@ -46,6 +46,10 @@ sekce:
   podnety: {zapnuto: false}
   knihovna: {zapnuto: false}
 
+# Plánované úlohy (docs/PROVOZ.md): jiný rozvrh nebo vypnutí; `petka scheduler --plan` je vypíše.
+# ulohy:
+#   deska: {rozvrh: "7 6-22 * * *"}
+
 # Zdroje dat bez programování (docs/ZDROJE.md). Ústí zatím nemá ověřený strojově čitelný
 # zdroj (docs/ZDROJE-USTI.md); vzor, až se adresa najde:
 zdroje: []

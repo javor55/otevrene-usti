@@ -541,6 +541,12 @@
             "favicon": "icons/favicon.svg",
             "barva": "#0b5cad"
           }
+        },
+        "casove_pasmo": {
+          "default": "Europe/Prague",
+          "description": "Časové pásmo rozvrhů úloh a zdrojů (IANA).",
+          "title": "Casove Pasmo",
+          "type": "string"
         }
       },
       "required": [
@@ -572,19 +578,6 @@
           "default": null,
           "description": "Adaptér zdroje dat (viz docs/PLAN-UNIVERZALNI.md).",
           "title": "Adapter"
-        },
-        "rozvrh": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Cron rozvrh stahování, např. „7 * * * *“.",
-          "title": "Rozvrh"
         }
       },
       "title": "Sekce",
@@ -662,6 +655,33 @@
         "format"
       ],
       "title": "Stahovani",
+      "type": "object"
+    },
+    "Uloha": {
+      "additionalProperties": false,
+      "description": "A scheduled task's settings (petka.beh.ulohy); a missing task runs on its default schedule.",
+      "properties": {
+        "zapnuto": {
+          "default": true,
+          "description": "Vypnutá úloha neběží a hlídač ji nepostrádá.",
+          "title": "Zapnuto",
+          "type": "boolean"
+        },
+        "rozvrh": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Jiný rozvrh než výchozí (cron, místní čas), např. „15 6 * * *“.",
+          "title": "Rozvrh"
+        }
+      },
+      "title": "Uloha",
       "type": "object"
     },
     "Uzemi": {
@@ -774,7 +794,7 @@
             }
           ],
           "default": null,
-          "description": "Cron rozvrh stahování, např. „17 * * * *“.",
+          "description": "Kdy stahovat (cron, místní čas), např. „17 * * * *“; bez rozvrhu jen ručně (`petka zdroj stahnout`).",
           "title": "Rozvrh"
         },
         "stahovani": {
@@ -928,6 +948,14 @@
       },
       "description": "Sekce podle slugu; chybějící sekce je zapnutá s výchozím nastavením.",
       "title": "Sekce",
+      "type": "object"
+    },
+    "ulohy": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Uloha"
+      },
+      "description": "Plánované úlohy podle jména (`petka scheduler --plan`): vypnutí nebo jiný rozvrh.",
+      "title": "Ulohy",
       "type": "object"
     },
     "zdroje": {

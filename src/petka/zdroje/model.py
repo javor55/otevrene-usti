@@ -6,7 +6,7 @@ the common record (`mapovani`). Pure models: no I/O, imported by petka.config.
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _ID = r"^[a-z][a-z0-9_-]{0,47}$"
 
@@ -56,7 +56,8 @@ class Zdroj(_Model):
     nazev: str = Field(description="Název pro lidi, např. „Úřední deska ÚMO Střekov“.")
     druh: str = Field(pattern=_ID, description="Druh záznamů: oznameni, smlouva, akce, uzavirka…")
     zapnuto: bool = True
-    rozvrh: str | None = Field(None, description="Cron rozvrh stahování, např. „17 * * * *“.")
+    rozvrh: str | None = Field(None, description="Kdy stahovat (cron, místní čas), např. „17 * * * *“; "
+                                                 "bez rozvrhu jen ručně (`petka zdroj stahnout`).")
     stahovani: Stahovani
     mapovani: Mapovani = Mapovani()
     jednotky: list[str] = Field(default_factory=list,
@@ -70,6 +71,12 @@ class Zdroj(_Model):
                              description="Když zdroj vrátí méně než tento podíl minulého počtu, neuloží se (výpadek).")
     po_zmizeni: Literal["sejmout", "ponechat"] = Field(
         "sejmout", description="Co se záznamem, který ze zdroje zmizel: označit jako sejmutý, nebo nechat.")
+
+    @field_validator("rozvrh")
+    @classmethod
+    def _cron(cls, v):
+        from ..beh.cron import check
+        return check(v)
 
     @model_validator(mode="after")
     def _mapping_needed(self):

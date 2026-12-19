@@ -57,6 +57,17 @@ class Portal(_Model):
     uvodni_stranka: str = Field("ulice", description="Sekce, která dělá úvodní stránku (musí mít `front`).")
     priklad_ulice: str = Field("Masarykova", description="Ulice do nápovědy hledání („Napište ulici, třeba …“).")
     znacka: Znacka = Znacka()
+    casove_pasmo: str = Field("Europe/Prague", description="Časové pásmo rozvrhů úloh a zdrojů (IANA).")
+
+    @field_validator("casove_pasmo")
+    @classmethod
+    def _tz(cls, v):
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(f"neznámé časové pásmo {v!r}") from None
+        return v
 
 
 class Obvod(_Model):
@@ -146,7 +157,18 @@ class Sekce(BaseModel):
     model_config = ConfigDict(extra="allow", frozen=True)
     zapnuto: bool = True
     adapter: str | None = Field(None, description="Adaptér zdroje dat (viz docs/PLAN-UNIVERZALNI.md).")
-    rozvrh: str | None = Field(None, description="Cron rozvrh stahování, např. „7 * * * *“.")
+
+
+class Uloha(_Model):
+    """A scheduled task's settings (petka.beh.ulohy); a missing task runs on its default schedule."""
+    zapnuto: bool = Field(True, description="Vypnutá úloha neběží a hlídač ji nepostrádá.")
+    rozvrh: str | None = Field(None, description="Jiný rozvrh než výchozí (cron, místní čas), např. „15 6 * * *“.")
+
+    @field_validator("rozvrh")
+    @classmethod
+    def _cron(cls, v):
+        from .beh.cron import check
+        return check(v)
 
 
 class Config(_Model):
@@ -155,6 +177,8 @@ class Config(_Model):
     organy: list[Organ] = Field(default_factory=list)
     sekce: dict[str, Sekce] = Field(default_factory=dict,
                                     description="Sekce podle slugu; chybějící sekce je zapnutá s výchozím nastavením.")
+    ulohy: dict[str, Uloha] = Field(default_factory=dict,
+                                    description="Plánované úlohy podle jména (`petka scheduler --plan`): vypnutí nebo jiný rozvrh.")
     zdroje: list[Zdroj] = Field(default_factory=list,
                                 description="Zdroje dat bez programování: odkud, v jakém formátu, jak na záznamy (ADR 0004).")
 

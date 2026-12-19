@@ -74,12 +74,13 @@ def test_base_is_cluster_neutral():
 
 def test_every_task_runs_through_beh_and_is_registered():
     """One way for all: each CronJob but the watchdog is `usneseni beh <its own name>`, and the
-    registry (petka/beh/ulohy.py: gap, notification rule) knows exactly these tasks."""
+    registry (petka/beh/ulohy.py: gap, notification rule) knows exactly these tasks, besides the
+    configured sources (`zdroj-<id>`), which `petka scheduler --jen-zdroje` runs."""
     from petka.beh.ulohy import BY_NAME
     jobs = {n: cj for n, cj in _cronjobs().items() if n != "hlidac"}
     for name, cj in jobs.items():
         assert _raw_command(cj) == f"beh {name}", name
         env = {e["name"] for e in cj["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["env"]}
         assert {"DATABASE_URL", "SENTRY_DSN", "NTFY_URL"} <= env, name
-    assert set(jobs) == set(BY_NAME)
+    assert set(jobs) == {n for n in BY_NAME if not n.startswith("zdroj-")}
     assert _raw_command(_cronjobs()["hlidac"]) == "hlidac"

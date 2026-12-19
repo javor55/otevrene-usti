@@ -234,13 +234,13 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 | F1 | Jádro konfigurace | `petka.config`, území, obvody, orgány, schéma, vzory, ADR 0003 | 3–4 dny | **hotovo** |
 | F2 | Značka, texty, mapa | šablony, meta, patička, ikony, bbox z RÚIAN, výřez pmtiles | 2–3 dny | **hotovo** kromě výřezu mapy Ústí a ilustrace na úvodní stránce |
 | F3 | Sekce a navigace z konfigurace | zapínání sekcí, `nav.py` z konfigurace, MCP jen zapnuté, texty obvod/město | 2 dny | **hotovo** (vlastní pořadí menu z konfigurace zatím ne) |
-| F4 | **Model záznamů a konektory (A)** | tabulka záznamů, API, mapa, export, MCP; konektory JSON/CSV/XML/RSS/XLSX/HTML/GeoJSON, profily OFN; geokódování z RÚIAN; obecné sekce seznam/mapa/kalendář | 2–3 týdny | **jádro hotové**: záznamy, JSON/GeoJSON/CSV/XML/RSS/OFN deska, API, MCP, `petka zdroj` ([návod](ZDROJE.md)). Zbývá: XLSX, HTML, geokódování, obvod z polohy, plánovač, obecné sekce, export |
+| F4 | **Model záznamů a konektory (A)** | tabulka záznamů, API, mapa, export, MCP; konektory JSON/CSV/XML/RSS/XLSX/HTML/GeoJSON, profily OFN; geokódování z RÚIAN; obecné sekce seznam/mapa/kalendář | 2–3 týdny | **jádro hotové**: záznamy, JSON/GeoJSON/CSV/XML/RSS/OFN deska, API, MCP, `petka zdroj` ([návod](ZDROJE.md)). Zbývá: XLSX, HTML, geokódování, obvod z polohy, obecné sekce, export |
 | F5 | **Pluginy (C) a vyčištění jádra** | rozhraní pluginu, přesun pardubických zdrojů do `petka-pardubice`, specializované sekce zapisují záznamy | 1–2 týdny | |
 | F6 | **AI vrstva (B)** | konfigurace `ai` (profily, strop, vypnutí), AI extrakce se schématem z konfigurace, semafor obecně, prompty jako šablony s názvem portálu a území | 1–2 týdny | |
 | F7 | Usnesení univerzálně | jednotka u jednání, orgány z konfigurace, scraper odkazů podle vzoru, ladění parsování pro Ústí | 1 týden | |
 | F8 | **Hledání a novinky** | jednotný index a hledání, Co je nového, Můj přehled pro obvody/druhy, e-mailový souhrn, týdenní shrnutí od AI | 2 týdny | |
 | F9 | Administrace | editor, schéma, historie, Vyzkoušet zdroj, přehled úloh, fronta ke schválení, přihlášení | 1,5–2 týdny | **základ hotový**: `/admin` (token), editor s kontrolou při psaní, uložení s historií, Vyzkoušet zdroj, stav zdrojů. Zbývá: editor s napovídáním (CodeMirror + schéma), restart z adminu, fronta ke schválení, spuštění úlohy |
-| F10 | Provoz | `petka scheduler`, docker-compose, generování k8s, výřez mapy | 3–4 dny | |
+| F10 | Provoz | `petka scheduler`, docker-compose, generování k8s, výřez mapy | 3–4 dny | **hotovo kromě generování k8s a výřezu mapy**: `petka scheduler` (úlohy sekcí, zdroje s `rozvrh`, hlídač; `ulohy:` v konfiguraci), `docker-compose.yml`, Deployment `zdroje` pro Kubernetes, [docs/PROVOZ.md](PROVOZ.md) |
 | F11 | Spuštění Ústí | `config/usti.yaml`, zdroje podle F0, data, nasazení | 1–2 týdny | |
 | F12 | Dokumentace | „Jak spustit portál pro další město“, katalog formátů a pluginů, popis konfigurace ze schématu | 2 dny | |
 

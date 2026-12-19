@@ -12,3 +12,4 @@ kind: Kustomization
 resources:
   - cronjobs.yaml
   - parkovani-obsazenost.yaml
+  - zdroje.yaml

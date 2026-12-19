@@ -56,7 +56,13 @@ petka config validate config/portal.yaml   # je konfigurace v pořádku?
 petka zdroj seznam                         # nastavené zdroje
 petka zdroj vyzkouset akce-mesta           # stáhne a ukáže prvních 5 záznamů, nic neuloží
 petka zdroj stahnout akce-mesta            # stáhne a uloží (bez id: všechny zapnuté)
+petka scheduler --plan                     # kdy poběží (zdroj s rozvrhem je úloha zdroj-<id>)
 ```
+
+Podle `rozvrh` zdroj stahuje plánovač `petka scheduler` (v docker-compose služba `scheduler`,
+v Kubernetes Deployment `zdroje`), každý běh jako `petka beh zdroj-<id>`: zapíše se do přehledu
+běhů, chyba jde do GlitchTipu a ntfy a hlídač ohlásí zdroj, který dlouho neproběhl. Zdroj bez
+`rozvrh` se stahuje jen ručně. Jiný rozvrh nebo vypnutí bez úpravy zdroje: `ulohy:` ([provoz](PROVOZ.md)).
 
 ## 4. Co se děje při stahování
 

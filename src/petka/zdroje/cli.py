@@ -30,16 +30,23 @@ def run(a) -> int:
         print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
         return 1 if out["chyba"] else 0
     from .. import db
+    from ..beh import current
     todo = [jobs.podle_id(i) for i in a.id] if a.id else [z for z in jobs.zdroje() if z.zapnuto]
-    failed = 0
+    failed, done = 0, []
+    db.migrate()
     with db.connect() as conn:
         for z in todo:
             try:
                 r = jobs.stahnout(z, conn, force=a.force)
                 log.info("%s: %s", z.id, r)
+                done.append(f"{z.id}: beze změny" if r.nezmeneno else
+                            f"{z.id}: {r.pocet} záznamů, nové {r.nove}, změněné {r.zmenene}, sejmuté {r.sejmute}")
             except Exception as e:
                 failed += 1
                 log.error("%s: %s", z.id, e)
+                current().chyba(f"{z.id}: {e}")     # under `petka beh`: in the run's record and alert
+    if done and not failed:
+        current().souhrn("; ".join(done))
     return 1 if failed else 0
 
 

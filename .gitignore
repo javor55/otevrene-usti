@@ -13,3 +13,7 @@ data/uredni_deska/drafts/
 # administrace: historie verzí konfigurace a vlastní konfigurace portálu
 config/historie/
 config/portal.yaml
+
+# docker-compose: tajné hodnoty a konfigurace instance
+.env
+/konfigurace/

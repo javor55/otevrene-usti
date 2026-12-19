@@ -67,6 +67,11 @@ běh se zapíše do tabulky `beh`, chyby jdou do GlitchTipu a notifikace do ntfy
 ukazuje příkaz, který `beh` nakonec spustí. Hlídač každých 15 minut ověří, že každá úloha
 doběhla v čase daném její `mezera`, jinak jednou nahlásí „neproběhlo“, a pošle heartbeat do Uptime Kuma.
 
+Zdroje z konfigurace (`zdroje:` s `rozvrh`, [návod](ZDROJE.md)) nemají CronJob: jejich seznam je
+v konfiguraci, ne v `deploy/`. Spouští je plánovač `scheduler --jen-zdroje`
+([`deploy/zdroje.yaml`](../deploy/zdroje.yaml)), každý jako `beh zdroj-<id>`. Bez Kubernetes
+(docker-compose) spouští `petka scheduler` všechny úlohy i zdroje sám ([provoz](PROVOZ.md)).
+
 Obsazenost parkovišť (`parkovani-obsazenost --smycka`) neběží podle rozvrhu, ale jako Deployment
 s jednou replikou: volná místa každých 60 s, vzorek historie každých 5 minut. Zálohu databáze
 (`db-backup`, denně 2:30) vede homelab spolu s Postgresem, s daty Pětky nesouvisí.

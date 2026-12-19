@@ -12,6 +12,17 @@ Web, otevřená data, REST API a MCP server pro AI asistenty.
 Cíl je univerzální portál, který jde jen konfigurací nasadit pro další města (s obvody i bez nich).
 Plán práce: [docs/PLAN-UNIVERZALNI.md](docs/PLAN-UNIVERZALNI.md).
 
+## Spuštění přes docker-compose
+
+```bash
+cp .env.example .env                                     # doplnit DB_PASSWORD (a ADMIN_TOKEN)
+mkdir -p konfigurace && cp config/priklady/usti.yaml konfigurace/portal.yaml
+docker compose up -d --build                             # web na http://localhost:8080
+```
+
+Databáze, web a plánovač úloh (`petka scheduler`) v jedné sestavě, bez Kubernetes. Podrobně
+(konfigurace, rozvrhy, zálohy): [docs/PROVOZ.md](docs/PROVOZ.md).
+
 ## Lokální běh
 
 ```bash
@@ -19,7 +30,7 @@ uv sync
 createdb usneseni          # Postgres s rozšířením pgvector
 uv run petka config validate config/priklady/usti.yaml
 PETKA_CONFIG=config/priklady/usti.yaml uv run petka serve --port 8099
-uv run pytest
+uv run pytest              # s databází: TEST_DATABASE_URL=postgresql://…
 ```
 
 Portál se nastavuje jedním souborem YAML ([ADR 0003](docs/adr/0003-konfigurace-uzemi-a-sekci.md)).

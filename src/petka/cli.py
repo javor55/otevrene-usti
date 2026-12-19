@@ -47,6 +47,16 @@ def hlidac(a) -> int:
     return watchdog.main(a)
 
 
+def scheduler(a) -> int:
+    from .beh import scheduler as sch
+    return sch.main(a)
+
+
+def _scheduler_args(p) -> None:
+    from .beh import scheduler as sch
+    sch._args(p)
+
+
 def config_cmd(a) -> int:
     from . import config
     if a.akce == "schema":
@@ -63,6 +73,9 @@ def config_cmd(a) -> int:
     print(f"OK {a.soubor or config.path()}: {c.portal.nazev}, {u.obec.nazev}, "
           f"obvodů {len(u.obvody)}, webů {len(u.weby) or 1}, orgánů {len(c.organy)}, "
           f"vypnuté sekce: {', '.join(k for k, s in c.sekce.items() if not s.zapnuto) or 'žádné'}")
+    from .beh.ulohy import nezname
+    for name in nezname(c):
+        print(f"  pozor: ulohy.{name} není žádná úloha (překlep, nebo zdroj bez rozvrhu?)", file=sys.stderr)
     return 0
 
 
@@ -78,6 +91,8 @@ PORTAL = [
     Command("beh", "run a scheduled task: record the run, notify, report errors to GlitchTip (petka.beh)",
             beh, _beh_args),
     Command("hlidac", "check that every scheduled task ran; heartbeat to Uptime Kuma", hlidac),
+    Command("scheduler", "run the scheduled tasks and sources on their schedules (without Kubernetes; petka.beh.scheduler)",
+            scheduler, _scheduler_args),
 ]
 
 

@@ -167,3 +167,36 @@ def test_a_delivery_taken_down_loses_its_addressee():
         row = conn.execute("SELECT titulek, url, stav, atributy FROM zaznamy WHERE zdroj = 'test'").fetchone()
         assert row["titulek"] == jobs.REDACTED_TITLE and row["url"] is None and row["stav"] == "sejmuto"
         assert "dokumenty" not in row["atributy"] and "cislo_jednaci" not in row["atributy"]
+
+
+def test_download_command_tells_the_run_what_happened(monkeypatch):
+    """Under `petka beh zdroj-<id>` the run records the counts, or the source's error itself
+    (not just „exit code 1“)."""
+    import argparse
+    import contextlib
+
+    from petka import beh, db
+    from petka.zdroje import cli, jobs
+
+    monkeypatch.setattr(db, "migrate", lambda: None)
+    monkeypatch.setattr(db, "connect", lambda: contextlib.nullcontext(object()))
+    z = type("Z", (), {"id": "deska", "zapnuto": True})()
+    monkeypatch.setattr(jobs, "podle_id", lambda i: z)
+    a = argparse.Namespace(akce="stahnout", id=["deska"], force=False)
+
+    def run_with(result):
+        monkeypatch.setattr(jobs, "stahnout", result)
+        b = beh.Beh("zdroj-deska")
+        token = beh._current.set(b)
+        try:
+            return cli.run(a), b
+        finally:
+            beh._current.reset(token)
+
+    code, b = run_with(lambda *x, **k: jobs.Vysledek("deska", 12, nove=2))
+    assert code == 0 and b._souhrn == "deska: 12 záznamů, nové 2, změněné 0, sejmuté 0" and not b.chyby
+
+    def boom(*x, **k):
+        raise jobs.Vypadek("deska: 3 záznamů proti 40 minule")
+    code, b = run_with(boom)
+    assert code == 1 and b.chyby == ["deska: deska: 3 záznamů proti 40 minule"]
