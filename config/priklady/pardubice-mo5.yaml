@@ -1,0 +1,31 @@
+# Konfigurace původního portálu Otevřená Pětka (MO Pardubice V).
+# Slouží jako regresní test: s ní se portál chová stejně jako upstream.
+# Popis polí: `petka config schema`, plán: docs/PLAN-UNIVERZALNI.md
+portal:
+  nazev: Otevřená Pětka
+  zkratka: Pětka
+  url: https://otevrenapetka.cz
+  popis: >-
+    Co se děje v městském obvodě Pardubice V, srozumitelně a s odkazem na zdroj.
+  provozovatel: >-
+    Projekt Filipa Vařechy, starosty městského obvodu Pardubice V, s cílem předat portál
+    do správy statutárního města Pardubice.
+  zdroj_dat: "Otevřená Pětka (otevrenapetka.cz), zdroj: Statutární město Pardubice"
+
+uzemi:
+  obec: {id: pardubice, nazev: Pardubice, ruian: 555134, ico: "00274046"}
+  obvody:
+    - {id: mo1, nazev: Městský obvod Pardubice I,    zkratka: MO Pardubice I,    ruian_momc: 574716, parametry: {deska_district_id: 1}}
+    - {id: mo2, nazev: Městský obvod Pardubice II,   zkratka: MO Pardubice II,   ruian_momc: 555126, parametry: {deska_district_id: 2}}
+    - {id: mo3, nazev: Městský obvod Pardubice III,  zkratka: MO Pardubice III,  ruian_momc: 557064, parametry: {deska_district_id: 3}}
+    - {id: mo4, nazev: Městský obvod Pardubice IV,   zkratka: MO Pardubice IV,   ruian_momc: 555096, parametry: {deska_district_id: 4}}
+    - {id: mo5, nazev: Městský obvod Pardubice V,    zkratka: MO Pardubice V,    ruian_momc: 557072, parametry: {deska_district_id: 5, gordic: "05274046"}}
+    - {id: mo6, nazev: Městský obvod Pardubice VI,   zkratka: MO Pardubice VI,   ruian_momc: 555100, parametry: {deska_district_id: 6}}
+    - {id: mo7, nazev: Městský obvod Pardubice VII,  zkratka: MO Pardubice VII,  ruian_momc: 555118, parametry: {deska_district_id: 7}}
+    - {id: mo8, nazev: Městský obvod Pardubice VIII, zkratka: MO Pardubice VIII, ruian_momc: 575020, parametry: {deska_district_id: 8}}
+  weby:
+    - {jednotka: mo5, domeny: [otevrenapetka.cz, localhost, 127.0.0.1]}
+
+organy:
+  - {id: zmo, nazev: Zastupitelstvo městského obvodu Pardubice V, jednotka: mo5, mandatu: 15}
+  - {id: rmo, nazev: Rada městského obvodu Pardubice V,           jednotka: mo5, mandatu: 5}

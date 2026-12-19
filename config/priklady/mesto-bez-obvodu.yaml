@@ -1,0 +1,13 @@
+# Vzor: město bez městských obvodů. Stačí obec; filtr `?obvod=` ani přepínač obvodu se neukazují.
+portal:
+  nazev: Otevřený Děčín
+  zkratka: Děčín
+  url: https://example.org
+  popis: Otevřená data města.
+
+uzemi:
+  obec: {id: decin, nazev: Děčín, ruian: 562335}
+
+organy:
+  - {id: zm, nazev: Zastupitelstvo města, jednotka: decin, mandatu: 27}   # příklad, ověřit
+  - {id: rm, nazev: Rada města,           jednotka: decin, mandatu: 9}    # příklad, ověřit

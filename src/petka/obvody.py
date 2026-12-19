@@ -1,62 +1,83 @@
-"""The obvody: the town's eight městské obvody, the ones the portal serves, which one a request
-is for (ADR 0001), and the `?obvod=` filter of data sources (ADR 0002).
+"""The obvody: the town's městské obvody, the units the portal's webs are about, which one a
+request is for (ADR 0001), and the `?obvod=` filter of data sources (ADR 0002).
 
-One deployment serves every obvod; the obvod comes from the request's host. Today it serves
-only MO Pardubice V, and every unknown host falls back to it. The obvod's id is the same string
-as the rozpočet's unit and the id of the obvod's úřední deska board.
+Everything here comes from the configuration (petka.config, ADR 0003): `uzemi.obvody` is the
+town's division (empty for a town without obvody), `uzemi.weby` the webs one deployment serves
+and their hosts. An unknown host gets the first web. A web may be about one obvod (the original
+Otevřená Pětka) or about the whole town.
 
-Pages show the host's obvod. Data sources (API, exports) cover the whole town by default and
-take `?obvod=mo1,mo5` (`ObvodParam`); every record they give carries its `obvody`.
+Pages show the host's unit. Data sources (API, exports) cover the whole town by default and
+take `?obvod=a,b` (`ObvodParam`); every record they give carries its `obvody`.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
-from typing import Annotated
+from dataclasses import dataclass, field
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Query
+
+from . import config as _config
 
 
 @dataclass(frozen=True)
 class TownObvod:
-    id: str                 # "mo1" … "mo8"
+    id: str                 # "mo1", "nestemice"
     name: str               # "Městský obvod Pardubice I"
     abbr: str               # "MO Pardubice I"
     momc: int               # RÚIAN code of the městský obvod
 
 
-_ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII")
-_MOMC = (574716, 555126, 557064, 555096, 557072, 555100, 555118, 575020)    # RÚIAN (ČÚZK), obec 555134
-
-# Every obvod of the town, served by the portal or not: what data sources filter by.
-TOWN = [TownObvod(f"mo{i}", f"Městský obvod Pardubice {r}", f"MO Pardubice {r}", m)
-        for i, (r, m) in enumerate(zip(_ROMAN, _MOMC, strict=True), 1)]
-TOWN_BY_ID = {o.id: o for o in TOWN}
-
-
 @dataclass(frozen=True)
 class Obvod:
+    """A unit a web is about: one obvod, or the whole town (then `momc` is None)."""
     id: str                 # "mo5": rozpočet unit, úřední deska board id
     name: str               # "Městský obvod Pardubice V"
     abbr: str               # "MO Pardubice V", how texts name it
-    brand: str              # "Otevřená Pětka", the portal's name for this obvod
+    brand: str              # "Otevřená Pětka", the portal's name for this web
     hosts: tuple[str, ...]  # hosts that serve it
-    gordic: str             # IČO-like code of the unit in the city's rozklikávací rozpočet (GORDIC)
-    district_id: int        # district_id of its board in the city's úřední deska feed
-    momc: int               # RÚIAN code of the městský obvod (Dej Tip calls it CS_MUNICODE)
+    gordic: str | None = None       # code of the unit in the city's rozklikávací rozpočet (GORDIC)
+    district_id: int | None = None  # district_id of its board in the city's úřední deska feed
+    momc: int | None = None         # RÚIAN code of the městský obvod; None for the whole town
+    params: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
+
+    @property
+    def whole_town(self) -> bool:
+        return self.momc is None
 
 
-MO5 = Obvod("mo5", "Městský obvod Pardubice V", "MO Pardubice V", "Otevřená Pětka",
-            ("otevrenapetka.cz", "localhost", "127.0.0.1"), "05274046", 5, 557072)
+def _build(cfg: _config.Config):
+    u = cfg.uzemi
+    town = [TownObvod(o.id, o.nazev, o.zkratka, o.ruian_momc) for o in u.obvody]
+    by_cfg = {o.id: o for o in u.obvody}
+    webs = u.weby or [_config.Web(jednotka=u.obec.id)]
+    served = []
+    for w in webs:
+        params = dict(w.parametry)
+        if w.jednotka in by_cfg:
+            o = by_cfg[w.jednotka]
+            params = {**o.parametry, **params}
+            served.append(Obvod(o.id, o.nazev, o.zkratka, w.nazev or cfg.portal.nazev, tuple(w.domeny),
+                                params.get("gordic"), params.get("deska_district_id"), o.ruian_momc, params))
+        else:
+            served.append(Obvod(u.obec.id, u.obec.nazev, u.obec.nazev, w.nazev or cfg.portal.nazev,
+                                tuple(w.domeny), params.get("gordic"), params.get("deska_district_id"), None, params))
+    return town, served
 
-OBVODY = [MO5]
+
+CONFIG = _config.get()
+TOWN_NAME = CONFIG.uzemi.obec.nazev
+
+# Every obvod of the town, served by a web or not: what data sources filter by.
+TOWN, OBVODY = _build(CONFIG)
+TOWN_BY_ID = {o.id: o for o in TOWN}
 BY_ID = {o.id: o for o in OBVODY}
-DEFAULT = MO5
+DEFAULT = OBVODY[0]
 _BY_HOST = {h: o for o in OBVODY for h in o.hosts}
 
 
 def from_host(host: str | None) -> Obvod:
-    """The obvod a request is for, from its Host header (port and a leading www. ignored);
-    an unknown host gets the default obvod."""
+    """The unit a request is for, from its Host header (port and a leading www. ignored);
+    an unknown host gets the default web's unit."""
     h = (host or "").strip().lower().rsplit(":", 1)[0] if not (host or "").startswith("[") else ""
     h = h.removeprefix("www.")
     return _BY_HOST.get(h, DEFAULT)
@@ -111,8 +132,11 @@ def parse(value: str | None) -> ObvodFilter:
     asked = {x.strip().lower() for x in (value or "").split(",") if x.strip()}
     unknown = sorted(asked - TOWN_BY_ID.keys())
     if unknown:
+        if not TOWN:
+            raise ValueError(f"Neznámý obvod: {', '.join(unknown)}. {TOWN_NAME} nemá městské obvody, "
+                             "parametr vynechte.")
         raise ValueError(f"Neznámý obvod: {', '.join(unknown)}. Platné jsou {', '.join(TOWN_BY_ID)} "
-                         "(Pardubice I–VIII), víc jich oddělte čárkou; bez parametru celé město.")
+                         f"({TOWN_NAME}), víc jich oddělte čárkou; bez parametru celé město.")
     return ObvodFilter(tuple(i for i in TOWN_BY_ID if i in asked))
 
 
@@ -122,11 +146,13 @@ def share_ids(shares: dict[str, float] | None, min_share: float) -> list[str]:
     return sorted(k for k, v in (shares or {}).items() if v >= min_share)
 
 
-OBVOD_DOC = ("Jen záznamy z těchto obvodů města: id oddělená čárkou, např. `mo5` nebo `mo1,mo5` "
-             "(mo1–mo8 = Pardubice I–VIII). Bez parametru celé město. Každý záznam má pole `obvody`.")
+_EXAMPLES = [o.id for o in TOWN[:2]] or ["…"]
+OBVOD_DOC = (f"Jen záznamy z těchto obvodů města: id oddělená čárkou, např. `{_EXAMPLES[0]}` nebo "
+             f"`{','.join(_EXAMPLES)}` ({', '.join(f'{o.id} = {o.abbr}' for o in TOWN) or 'město nemá obvody'}). "
+             "Bez parametru celé město. Každý záznam má pole `obvody`.")
 
 
-def obvod_filter(obvod: str | None = Query(None, description=OBVOD_DOC, examples=["mo5", "mo1,mo5"])) -> ObvodFilter:
+def obvod_filter(obvod: str | None = Query(None, description=OBVOD_DOC, examples=[_EXAMPLES[0], ",".join(_EXAMPLES)])) -> ObvodFilter:
     """FastAPI dependency: the `?obvod=` filter of a data source; an unknown id is a 422."""
     try:
         return parse(obvod)

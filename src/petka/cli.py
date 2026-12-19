@@ -47,7 +47,32 @@ def hlidac(a) -> int:
     return watchdog.main(a)
 
 
+def config_cmd(a) -> int:
+    from . import config
+    if a.akce == "schema":
+        print(config.schema_json())
+        return 0
+    try:
+        c = config.load(a.soubor)
+    except config.ConfigError as e:
+        print(f"{e.path}: neplatná konfigurace", file=sys.stderr)
+        for loc, msg in e.errors:
+            print(f"  {loc or '(celek)'}: {msg}", file=sys.stderr)
+        return 1
+    u = c.uzemi
+    print(f"OK {a.soubor or config.path()}: {c.portal.nazev}, {u.obec.nazev}, "
+          f"obvodů {len(u.obvody)}, webů {len(u.weby) or 1}, orgánů {len(c.organy)}, "
+          f"vypnuté sekce: {', '.join(k for k, s in c.sekce.items() if not s.zapnuto) or 'žádné'}")
+    return 0
+
+
+def _config_args(p) -> None:
+    p.add_argument("akce", choices=["validate", "schema"], help="validate: zkontroluje soubor, schema: vypíše JSON Schema")
+    p.add_argument("soubor", nargs="?", help="cesta ke konfiguraci (výchozí: PETKA_CONFIG nebo config/portal.yaml)")
+
+
 PORTAL = [
+    Command("config", "check the configuration file or print its JSON Schema (petka.config)", config_cmd, _config_args),
     Command("bootstrap", "init container: seed volume from image, load changes", bootstrap),
     Command("serve", "run the web app, API and MCP server", serve, _serve_args),
     Command("beh", "run a scheduled task: record the run, notify, report errors to GlitchTip (petka.beh)",

@@ -21,7 +21,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .. import db, nav, obvody
+from .. import config, db, nav, obvody
 from ..mcp_server import mcp
 from ..sections import BY_SLUG, REGISTRY, SECTIONS
 from . import og
@@ -215,7 +215,7 @@ def apple_touch_icon():
 @app.get("/site.webmanifest", include_in_schema=False)
 def manifest(request: Request):
     return JSONResponse({
-        "name": request.state.obvod.brand, "short_name": "Pětka", "lang": "cs", "start_url": "/",
+        "name": request.state.obvod.brand, "short_name": config.get().portal.zkratka, "lang": "cs", "start_url": "/",
         "display": "standalone",       # added to the home screen it opens as an app: iPhones send notifications only then "background_color": "#ffffff", "theme_color": "#de091c",
         "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"}],

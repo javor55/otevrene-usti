@@ -5,7 +5,11 @@ pages that fall back don't make the suite take minutes; tests that need the data
 themselves ("no local database")."""
 
 import os
+from pathlib import Path
 from urllib.parse import quote
+
+# the suite checks the original portal's behaviour: its configuration, whatever config/portal.yaml says
+os.environ["PETKA_CONFIG"] = str(Path(__file__).resolve().parents[1] / "config" / "priklady" / "pardubice-mo5.yaml")
 
 SCHEMA = "petka_test"
 _base = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL", "postgresql:///usneseni")

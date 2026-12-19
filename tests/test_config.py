@@ -1,0 +1,74 @@
+"""The configuration (ADR 0003): the example files are valid, mistakes are reported in words,
+and the territory model covers a town with obvody, without them, and the original portal."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from petka import config, obvody
+
+EXAMPLES = sorted((Path(__file__).resolve().parents[1] / "config" / "priklady").glob("*.yaml"))
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)
+def test_examples_are_valid(path):
+    c = config.load(path)
+    assert c.portal.nazev and c.uzemi.obec.ruian > 0
+
+
+def test_suite_runs_with_the_original_portal():
+    assert config.get().portal.nazev == "Otevřená Pětka"
+    assert [o.id for o in obvody.TOWN] == [f"mo{i}" for i in range(1, 9)]
+
+
+def test_errors_are_listed_with_their_place():
+    text = """
+portal: {nazev: X, zkratka: X, url: https://x}
+uzemi:
+  obec: {id: x, nazev: X, ruian: 1}
+  obvody: [{id: a, nazev: A, zkratka: A, ruian_momc: "nope"}]
+organy: [{id: zm, nazev: Z, jednotka: neznama, mandatu: 0}]
+"""
+    with pytest.raises(config.ConfigError) as e:
+        config.parse(text)
+    where = [loc for loc, _ in e.value.errors]
+    assert "uzemi.obvody.0.ruian_momc" in where and "organy.0.mandatu" in where
+
+
+def test_unknown_units_are_refused():
+    base = "portal: {nazev: X, zkratka: X, url: https://x}\nuzemi:\n  obec: {id: x, nazev: X, ruian: 1}\n"
+    with pytest.raises(config.ConfigError, match="neznámá jednotka 'y'"):
+        config.parse(base + "  weby: [{jednotka: y}]\n")
+    with pytest.raises(config.ConfigError, match="orgán zm"):
+        config.parse(base + "organy: [{id: zm, nazev: Z, jednotka: y, mandatu: 3}]\n")
+    with pytest.raises(config.ConfigError, match="neplatný YAML"):
+        config.parse("portal: [")
+
+
+def test_environment_variables_are_expanded(monkeypatch):
+    monkeypatch.setenv("PORTAL_URL", "https://example.org")
+    c = config.parse("portal: {nazev: X, zkratka: X, url: '${PORTAL_URL}'}\nuzemi: {obec: {id: x, nazev: X, ruian: 1}}\n")
+    assert c.portal.url == "https://example.org"
+
+
+def test_town_without_obvody():
+    c = config.load(next(p for p in EXAMPLES if p.stem == "mesto-bez-obvodu"))
+    town, served = obvody._build(c)
+    assert town == [] and len(served) == 1
+    web = served[0]
+    assert web.whole_town and web.id == c.uzemi.obec.id and web.brand == c.portal.nazev
+
+
+def test_usti_one_web_for_the_whole_town():
+    c = config.load(next(p for p in EXAMPLES if p.stem == "usti"))
+    town, served = obvody._build(c)
+    assert [o.id for o in town] == ["mesto", "nestemice", "terasa", "strekov"]
+    assert served[0].whole_town and "otevreneusti.cz" in served[0].hosts
+    assert not c.sekce_zapnuta("parkovani") and c.sekce_zapnuta("usneseni")
+
+
+def test_schema_describes_the_file():
+    s = config.schema()
+    assert set(s["required"]) == {"portal", "uzemi"}
+    json.dumps(s)          # serialisable for the editor

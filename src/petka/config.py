@@ -1,0 +1,204 @@
+"""The portal's configuration: which territory it serves, how it is called, which bodies vote and
+which sections run (docs/PLAN-UNIVERZALNI.md, ADR 0003).
+
+One deployment serves one territory (a town, with or without městské obvody), described by one
+YAML file. The file is found as:
+
+  1. `PETKA_CONFIG` (a path), else
+  2. `config/portal.yaml` in the repository, else
+  3. `config/priklady/pardubice-mo5.yaml`, the configuration of the original portal.
+
+The models below are the single source of truth: `petka config schema` writes their JSON Schema
+(for the web editor and for editors with YAML language servers), `petka config validate` checks a
+file. Secrets never belong here; a string `${NAME}` is replaced by the environment variable NAME.
+"""
+
+import json
+import os
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PATHS = (ROOT / "config" / "portal.yaml", ROOT / "config" / "priklady" / "pardubice-mo5.yaml")
+
+_ID = r"^[a-z][a-z0-9_-]{0,31}$"
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Znacka(_Model):
+    logo: str = Field("icons/brand-inv.svg", description="Logo v hlavičce, cesta ve static/.")
+    favicon: str = Field("icons/favicon.svg", description="Ikona webu, cesta ve static/.")
+    barva: str = Field("#0b5cad", pattern=r"^#[0-9a-fA-F]{6}$", description="Hlavní barva (hex).")
+
+
+class Portal(_Model):
+    nazev: str = Field(description="Název portálu, např. „Otevřené Ústí“.")
+    zkratka: str = Field(description="Krátký název (ikona na ploše telefonu, PWA), např. „Ústí“.")
+    url: str = Field(description="Veřejná adresa portálu (kanonické odkazy, feedy, MCP).")
+    popis: str = Field("", description="Popis webu do meta description a na úvod.")
+    provozovatel: str = Field("", description="Kdo portál provozuje: text v patičce.")
+    zdroj_dat: str = Field("", description="Jak citovat data, např. „zdroj: Statutární město Ústí nad Labem“.")
+    znacka: Znacka = Znacka()
+
+
+class Obvod(_Model):
+    id: str = Field(pattern=_ID, description="Krátké id obvodu: v URL, API (`?obvod=`) a datech.")
+    nazev: str = Field(description="Úplný název, např. „Městský obvod Pardubice V“.")
+    zkratka: str = Field(description="Jak ho jmenují texty, např. „MO Pardubice V“.")
+    ruian_momc: int = Field(description="Kód MOMC v RÚIAN (ČÚZK).")
+    ico: str | None = Field(None, description="IČO obvodu, pokud má vlastní úřad.")
+    parametry: dict[str, Any] = Field(default_factory=dict,
+                                      description="Parametry adaptérů zdrojů pro tento obvod (např. id desky).")
+
+
+class Obec(_Model):
+    id: str = Field(pattern=_ID, description="Krátké id obce.")
+    nazev: str = Field(description="Název obce, např. „Ústí nad Labem“.")
+    ruian: int = Field(description="Kód obce v RÚIAN (ČÚZK).")
+    ico: str | None = Field(None, description="IČO obce (registr smluv, Monitor státní pokladny).")
+
+
+class Web(_Model):
+    """One web the deployment answers: its hosts and which unit its pages are about."""
+    jednotka: str = Field(description="Id obvodu (nebo obce), o kterém web je.")
+    nazev: str | None = Field(None, description="Název portálu pro tento web; jinak portal.nazev.")
+    domeny: list[str] = Field(default_factory=list, description="Domény webu (bez www.).")
+    parametry: dict[str, Any] = Field(default_factory=dict)
+
+
+class Uzemi(_Model):
+    obec: Obec
+    obvody: list[Obvod] = Field(default_factory=list,
+                                description="Městské obvody nebo části. Prázdné = město bez obvodů.")
+    weby: list[Web] = Field(default_factory=list,
+                            description="Weby nasazení; první je výchozí. Prázdné = jeden web o celé obci.")
+
+    @model_validator(mode="after")
+    def _ids(self):
+        ids = [o.id for o in self.obvody]
+        if len(set(ids)) != len(ids):
+            raise ValueError("id obvodů se opakují")
+        if self.obec.id in ids:
+            raise ValueError("id obce se nesmí shodovat s id obvodu")
+        known = set(ids) | {self.obec.id}
+        for w in self.weby:
+            if w.jednotka not in known:
+                raise ValueError(f"web: neznámá jednotka {w.jednotka!r} (známé: {', '.join(sorted(known))})")
+        hosts = [h for w in self.weby for h in w.domeny]
+        if len(set(hosts)) != len(hosts):
+            raise ValueError("doména je u dvou webů")
+        return self
+
+
+class Organ(_Model):
+    id: str = Field(pattern=_ID, description="Id orgánu, např. zm, rm, zmo, rmo.")
+    nazev: str
+    jednotka: str = Field(description="Id obce nebo obvodu, jehož je orgán.")
+    mandatu: int = Field(gt=0, description="Počet členů; kvorum je nadpoloviční většina.")
+
+
+class Sekce(BaseModel):
+    """A section's switch and its source settings. Which keys a section reads is the section's
+    business (they get validated by its adapter); unknown keys are allowed here."""
+    model_config = ConfigDict(extra="allow", frozen=True)
+    zapnuto: bool = True
+    adapter: str | None = Field(None, description="Adaptér zdroje dat (viz docs/PLAN-UNIVERZALNI.md).")
+    rozvrh: str | None = Field(None, description="Cron rozvrh stahování, např. „7 * * * *“.")
+
+
+class Config(_Model):
+    portal: Portal
+    uzemi: Uzemi
+    organy: list[Organ] = Field(default_factory=list)
+    sekce: dict[str, Sekce] = Field(default_factory=dict,
+                                    description="Sekce podle slugu; chybějící sekce je zapnutá s výchozím nastavením.")
+
+    @field_validator("sekce", mode="before")
+    @classmethod
+    def _none_is_default(cls, v):
+        return {k: (s if s is not None else {}) for k, s in (v or {}).items()}
+
+    @model_validator(mode="after")
+    def _organy(self):
+        known = {self.uzemi.obec.id} | {o.id for o in self.uzemi.obvody}
+        for o in self.organy:
+            if o.jednotka not in known:
+                raise ValueError(f"orgán {o.id}: neznámá jednotka {o.jednotka!r}")
+        return self
+
+    def sekce_zapnuta(self, slug: str) -> bool:
+        s = self.sekce.get(slug)
+        return s is None or s.zapnuto
+
+
+_ENV = re.compile(r"\$\{([A-Z0-9_]+)\}")
+
+
+def _expand(value):
+    if isinstance(value, str):
+        return _ENV.sub(lambda m: os.environ.get(m.group(1), ""), value)
+    if isinstance(value, dict):
+        return {k: _expand(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_expand(v) for v in value]
+    return value
+
+
+class ConfigError(ValueError):
+    """An invalid configuration: `errors` are (location, message) pairs, readable for people."""
+
+    def __init__(self, path: str, errors: list[tuple[str, str]]):
+        self.path, self.errors = path, errors
+        super().__init__(f"{path}: " + "; ".join(f"{loc}: {msg}" if loc else msg for loc, msg in errors))
+
+
+def parse(text: str, path: str = "<text>") -> Config:
+    """A configuration from YAML text; raises ConfigError listing every problem."""
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise ConfigError(path, [("", f"neplatný YAML: {e}")]) from None
+    if not isinstance(data, dict):
+        raise ConfigError(path, [("", "konfigurace musí být mapa (klíč: hodnota)")])
+    try:
+        return Config.model_validate(_expand(data))
+    except ValidationError as e:
+        raise ConfigError(path, [(".".join(str(p) for p in err["loc"]), err["msg"]) for err in e.errors()]) from None
+
+
+def path() -> Path:
+    """The file the configuration is read from."""
+    if os.environ.get("PETKA_CONFIG"):
+        return Path(os.environ["PETKA_CONFIG"])
+    return next((p for p in DEFAULT_PATHS if p.exists()), DEFAULT_PATHS[-1])
+
+
+def load(p: str | Path | None = None) -> Config:
+    p = Path(p) if p else path()
+    return parse(p.read_text(encoding="utf-8"), str(p))
+
+
+@lru_cache(maxsize=1)
+def get() -> Config:
+    """The configuration of this process, read once."""
+    return load()
+
+
+def schema() -> dict:
+    """JSON Schema of the configuration file."""
+    s = Config.model_json_schema()
+    s["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    s["title"] = "Konfigurace portálu otevřených dat"
+    return s
+
+
+def schema_json() -> str:
+    return json.dumps(schema(), ensure_ascii=False, indent=2)

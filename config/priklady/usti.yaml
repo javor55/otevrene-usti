@@ -1,0 +1,33 @@
+# Otevřené Ústí: Ústí nad Labem se čtyřmi městskými obvody, jeden web pro celé město.
+# Kódy a IČO: docs/ZDROJE-USTI.md. Popis polí: `petka config schema`.
+portal:
+  nazev: Otevřené Ústí
+  zkratka: Ústí
+  url: https://otevreneusti.cz
+  popis: >-
+    Co se děje v Ústí nad Labem, srozumitelně a s odkazem na zdroj: usnesení, úřední deska,
+    rozpočet a smlouvy. Otevřená data, API a MCP. Nezávislý projekt, nejde o web úřadu.
+  provozovatel: Nezávislý projekt; nejde o oficiální web města.
+  zdroj_dat: "Otevřené Ústí, zdroj: Statutární město Ústí nad Labem"
+
+uzemi:
+  obec: {id: usti, nazev: Ústí nad Labem, ruian: 554804, ico: "00081531"}
+  obvody:
+    - {id: mesto,     nazev: Městský obvod Ústí nad Labem-město,          zkratka: ÚMO Ústí nad Labem-město,  ruian_momc: 567892}
+    - {id: nestemice, nazev: Městský obvod Ústí nad Labem-Neštěmice,      zkratka: ÚMO Neštěmice,             ruian_momc: 502081}
+    - {id: terasa,    nazev: Městský obvod Ústí nad Labem-Severní Terasa, zkratka: ÚMO Severní Terasa,        ruian_momc: 501298, ico: "06216137"}
+    - {id: strekov,   nazev: Městský obvod Ústí nad Labem-Střekov,        zkratka: ÚMO Střekov,               ruian_momc: 502316}
+  weby:
+    - {jednotka: usti, domeny: [otevreneusti.cz, localhost, 127.0.0.1]}
+
+organy:
+  - {id: zm, nazev: Zastupitelstvo města Ústí nad Labem, jednotka: usti, mandatu: 37}
+  - {id: rm, nazev: Rada města Ústí nad Labem,           jednotka: usti, mandatu: 9}   # ověřit
+
+sekce:
+  # Pardubické zdroje, v Ústí zatím bez náhrady (docs/ZDROJE-USTI.md).
+  parkovani: {zapnuto: false}
+  cisteni: {zapnuto: false}
+  odpady: {zapnuto: false}
+  podnety: {zapnuto: false}
+  knihovna: {zapnuto: false}

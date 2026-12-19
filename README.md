@@ -17,9 +17,17 @@ Plán práce: [docs/PLAN-UNIVERZALNI.md](docs/PLAN-UNIVERZALNI.md).
 ```bash
 uv sync
 createdb usneseni          # Postgres s rozšířením pgvector
-uv run petka serve --port 8099
+uv run petka config validate config/priklady/usti.yaml
+PETKA_CONFIG=config/priklady/usti.yaml uv run petka serve --port 8099
 uv run pytest
 ```
+
+Portál se nastavuje jedním souborem YAML ([ADR 0003](docs/adr/0003-konfigurace-uzemi-a-sekci.md)).
+Vzory v [config/priklady/](config/priklady/): Ústí (město s obvody), město bez obvodů a původní
+Pardubice V. Popis všech polí je v [config/schema.json](config/schema.json) (`petka config schema`).
+
+Na Windows: `PYTHONUTF8=1` a virtuální prostředí na krátké cestě (`UV_PROJECT_ENVIRONMENT`),
+jinak se nenačte knihovna Postgresu.
 
 Podrobnosti k jednotlivým příkazům a sekcím zatím popisuje [původní README](docs/UPSTREAM-README.md).
 

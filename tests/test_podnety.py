@@ -14,7 +14,7 @@ from petka import db, obvody
 from petka.podnety import jobs, queries, source, web
 from petka.web.app import app
 
-MO5 = obvody.MO5.momc
+MO5 = obvody.BY_ID["mo5"].momc
 COMMENT = "Nemám rád souseda, volejte 777 123 456 nebo pis.mi@example.cz"
 PHOTO = "http://www.dejtip.eu/_fotoobce/0000-abc.jpeg"
 SECRETS = ("12.11.2026 10:00:00¦jan.urednik@example.cz¦předáno TS",

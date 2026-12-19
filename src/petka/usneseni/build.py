@@ -17,12 +17,13 @@ import datetime as dt
 import re
 from dataclasses import asdict, dataclass, field
 
+from .. import config
 from . import members as reg
 from .parse import counts_in_raw, normalize_number, number_lines, resolution_numbers_in_text
 from .text import clean_block, fold, slug, ws
 
 OPTIONS = ("pro", "proti", "zdrzel", "nehlasoval")
-SEATS = {"zmo": 15, "rmo": 5}
+SEATS = {o.id: o.mandatu for o in config.get().organy}   # body id -> members (configuration)
 
 
 @dataclass

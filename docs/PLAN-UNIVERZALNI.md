@@ -200,7 +200,13 @@ souběžně s F4/F5, jakmile je hotová F1.
 
 ---
 
-## 5. Nejbližší kroky
+## 5. Stav
+
+- F0 průzkum zdrojů Ústí: první kolo hotové, [ZDROJE-USTI.md](ZDROJE-USTI.md).
+- F1 jádro konfigurace: hotové (`petka.config`, `obvody.py` z konfigurace, vzory, schéma, ADR 0003).
+  Zbývá z F1: sekce zatím nečtou `zapnuto` (přesunuto do F3).
+
+## 6. Nejbližší kroky
 
 1. F0: průzkum zdrojů Ústí (lze hned, bez kódu).
 2. F1: modely konfigurace a `pardubice-mo5.yaml`, `obvody.py` na konfiguraci, ADR 0003

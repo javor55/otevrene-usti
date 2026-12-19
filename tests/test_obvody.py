@@ -11,15 +11,15 @@ from petka.web.app import app
 
 
 def test_from_host():
-    assert obvody.from_host("otevrenapetka.cz") is obvody.MO5
-    assert obvody.from_host("www.otevrenapetka.cz:443") is obvody.MO5
-    assert obvody.from_host("127.0.0.1:8080") is obvody.MO5
+    assert obvody.from_host("otevrenapetka.cz") is obvody.BY_ID["mo5"]
+    assert obvody.from_host("www.otevrenapetka.cz:443") is obvody.BY_ID["mo5"]
+    assert obvody.from_host("127.0.0.1:8080") is obvody.BY_ID["mo5"]
     assert obvody.from_host("neznamy.example") is obvody.DEFAULT
     assert obvody.from_host(None) is obvody.DEFAULT and obvody.from_host("[::1]:80") is obvody.DEFAULT
 
 
 def test_mo5_record_matches_what_the_sections_used():
-    o = obvody.MO5
+    o = obvody.BY_ID["mo5"]
     assert (o.id, o.gordic, o.district_id, o.momc) == ("mo5", "05274046", 5, 557072)
     b = source.BY_ID["mo5"]
     assert (b.name, b.url, b.page) == ("Úřední deska MO Pardubice V",

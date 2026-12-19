@@ -1,0 +1,352 @@
+{
+  "$defs": {
+    "Obec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Krátké id obce.",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "nazev": {
+          "description": "Název obce, např. „Ústí nad Labem“.",
+          "title": "Nazev",
+          "type": "string"
+        },
+        "ruian": {
+          "description": "Kód obce v RÚIAN (ČÚZK).",
+          "title": "Ruian",
+          "type": "integer"
+        },
+        "ico": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "IČO obce (registr smluv, Monitor státní pokladny).",
+          "title": "Ico"
+        }
+      },
+      "required": [
+        "id",
+        "nazev",
+        "ruian"
+      ],
+      "title": "Obec",
+      "type": "object"
+    },
+    "Obvod": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Krátké id obvodu: v URL, API (`?obvod=`) a datech.",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "nazev": {
+          "description": "Úplný název, např. „Městský obvod Pardubice V“.",
+          "title": "Nazev",
+          "type": "string"
+        },
+        "zkratka": {
+          "description": "Jak ho jmenují texty, např. „MO Pardubice V“.",
+          "title": "Zkratka",
+          "type": "string"
+        },
+        "ruian_momc": {
+          "description": "Kód MOMC v RÚIAN (ČÚZK).",
+          "title": "Ruian Momc",
+          "type": "integer"
+        },
+        "ico": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "IČO obvodu, pokud má vlastní úřad.",
+          "title": "Ico"
+        },
+        "parametry": {
+          "additionalProperties": true,
+          "description": "Parametry adaptérů zdrojů pro tento obvod (např. id desky).",
+          "title": "Parametry",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "nazev",
+        "zkratka",
+        "ruian_momc"
+      ],
+      "title": "Obvod",
+      "type": "object"
+    },
+    "Organ": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Id orgánu, např. zm, rm, zmo, rmo.",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "nazev": {
+          "title": "Nazev",
+          "type": "string"
+        },
+        "jednotka": {
+          "description": "Id obce nebo obvodu, jehož je orgán.",
+          "title": "Jednotka",
+          "type": "string"
+        },
+        "mandatu": {
+          "description": "Počet členů; kvorum je nadpoloviční většina.",
+          "exclusiveMinimum": 0,
+          "title": "Mandatu",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "nazev",
+        "jednotka",
+        "mandatu"
+      ],
+      "title": "Organ",
+      "type": "object"
+    },
+    "Portal": {
+      "additionalProperties": false,
+      "properties": {
+        "nazev": {
+          "description": "Název portálu, např. „Otevřené Ústí“.",
+          "title": "Nazev",
+          "type": "string"
+        },
+        "zkratka": {
+          "description": "Krátký název (ikona na ploše telefonu, PWA), např. „Ústí“.",
+          "title": "Zkratka",
+          "type": "string"
+        },
+        "url": {
+          "description": "Veřejná adresa portálu (kanonické odkazy, feedy, MCP).",
+          "title": "Url",
+          "type": "string"
+        },
+        "popis": {
+          "default": "",
+          "description": "Popis webu do meta description a na úvod.",
+          "title": "Popis",
+          "type": "string"
+        },
+        "provozovatel": {
+          "default": "",
+          "description": "Kdo portál provozuje: text v patičce.",
+          "title": "Provozovatel",
+          "type": "string"
+        },
+        "zdroj_dat": {
+          "default": "",
+          "description": "Jak citovat data, např. „zdroj: Statutární město Ústí nad Labem“.",
+          "title": "Zdroj Dat",
+          "type": "string"
+        },
+        "znacka": {
+          "$ref": "#/$defs/Znacka",
+          "default": {
+            "logo": "icons/brand-inv.svg",
+            "favicon": "icons/favicon.svg",
+            "barva": "#0b5cad"
+          }
+        }
+      },
+      "required": [
+        "nazev",
+        "zkratka",
+        "url"
+      ],
+      "title": "Portal",
+      "type": "object"
+    },
+    "Sekce": {
+      "additionalProperties": true,
+      "description": "A section's switch and its source settings. Which keys a section reads is the section's\nbusiness (they get validated by its adapter); unknown keys are allowed here.",
+      "properties": {
+        "zapnuto": {
+          "default": true,
+          "title": "Zapnuto",
+          "type": "boolean"
+        },
+        "adapter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Adaptér zdroje dat (viz docs/PLAN-UNIVERZALNI.md).",
+          "title": "Adapter"
+        },
+        "rozvrh": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cron rozvrh stahování, např. „7 * * * *“.",
+          "title": "Rozvrh"
+        }
+      },
+      "title": "Sekce",
+      "type": "object"
+    },
+    "Uzemi": {
+      "additionalProperties": false,
+      "properties": {
+        "obec": {
+          "$ref": "#/$defs/Obec"
+        },
+        "obvody": {
+          "description": "Městské obvody nebo části. Prázdné = město bez obvodů.",
+          "items": {
+            "$ref": "#/$defs/Obvod"
+          },
+          "title": "Obvody",
+          "type": "array"
+        },
+        "weby": {
+          "description": "Weby nasazení; první je výchozí. Prázdné = jeden web o celé obci.",
+          "items": {
+            "$ref": "#/$defs/Web"
+          },
+          "title": "Weby",
+          "type": "array"
+        }
+      },
+      "required": [
+        "obec"
+      ],
+      "title": "Uzemi",
+      "type": "object"
+    },
+    "Web": {
+      "additionalProperties": false,
+      "description": "One web the deployment answers: its hosts and which unit its pages are about.",
+      "properties": {
+        "jednotka": {
+          "description": "Id obvodu (nebo obce), o kterém web je.",
+          "title": "Jednotka",
+          "type": "string"
+        },
+        "nazev": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Název portálu pro tento web; jinak portal.nazev.",
+          "title": "Nazev"
+        },
+        "domeny": {
+          "description": "Domény webu (bez www.).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Domeny",
+          "type": "array"
+        },
+        "parametry": {
+          "additionalProperties": true,
+          "title": "Parametry",
+          "type": "object"
+        }
+      },
+      "required": [
+        "jednotka"
+      ],
+      "title": "Web",
+      "type": "object"
+    },
+    "Znacka": {
+      "additionalProperties": false,
+      "properties": {
+        "logo": {
+          "default": "icons/brand-inv.svg",
+          "description": "Logo v hlavičce, cesta ve static/.",
+          "title": "Logo",
+          "type": "string"
+        },
+        "favicon": {
+          "default": "icons/favicon.svg",
+          "description": "Ikona webu, cesta ve static/.",
+          "title": "Favicon",
+          "type": "string"
+        },
+        "barva": {
+          "default": "#0b5cad",
+          "description": "Hlavní barva (hex).",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Barva",
+          "type": "string"
+        }
+      },
+      "title": "Znacka",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "portal": {
+      "$ref": "#/$defs/Portal"
+    },
+    "uzemi": {
+      "$ref": "#/$defs/Uzemi"
+    },
+    "organy": {
+      "items": {
+        "$ref": "#/$defs/Organ"
+      },
+      "title": "Organy",
+      "type": "array"
+    },
+    "sekce": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Sekce"
+      },
+      "description": "Sekce podle slugu; chybějící sekce je zapnutá s výchozím nastavením.",
+      "title": "Sekce",
+      "type": "object"
+    }
+  },
+  "required": [
+    "portal",
+    "uzemi"
+  ],
+  "title": "Konfigurace portálu otevřených dat",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
