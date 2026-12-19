@@ -9,6 +9,7 @@ from .knihovna.section import SECTION as KNIHOVNA
 from .mista.section import SECTION as MISTA
 from .podnety.section import SECTION as PODNETY
 from .rozpocet.section import SECTION as ROZPOCET
+from . import config
 from .section import Section
 from .parkovani.section import SECTION as PARKOVANI
 from .ulice.section import SECTION as ULICE
@@ -29,9 +30,26 @@ SMLOUVY = Section(
              ("Hlídač státu", "https://www.hlidacstatu.cz/")],
 )
 
-REGISTRY: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, PODNETY, CISTENI, ULICE, MISTA, ODPADY, PARKOVANI, KNIHOVNA]
+# Every section the code has; which of them run is the configuration's `sekce` (ADR 0003).
+ALL: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, PODNETY, CISTENI, ULICE, MISTA, ODPADY, PARKOVANI, KNIHOVNA]
+ALL_BY_SLUG = {s.slug: s for s in ALL}
+
+_cfg = config.get()
+_unknown = sorted(set(_cfg.sekce) - ALL_BY_SLUG.keys())
+if _unknown:
+    raise config.ConfigError(str(config.path()), [(f"sekce.{k}", f"neznámá sekce; známé jsou {', '.join(ALL_BY_SLUG)}")
+                                                  for k in _unknown])
+
+# The sections that run: routers, MCP tools, commands, jobs. A switched-off section is only
+# metadata (templates may still name it, ALL_BY_SLUG).
+REGISTRY: list[Section] = [s for s in ALL if _cfg.sekce_zapnuta(s.slug)]
 
 SECTIONS = [s for s in REGISTRY if s.listed]    # what the portal's pages show
 BY_SLUG = {s.slug: s for s in REGISTRY}
 
-__all__ = ["Section", "REGISTRY", "SECTIONS", "BY_SLUG"]
+
+def enabled(slug: str) -> bool:
+    return slug in BY_SLUG
+
+
+__all__ = ["Section", "ALL", "ALL_BY_SLUG", "REGISTRY", "SECTIONS", "BY_SLUG", "enabled"]

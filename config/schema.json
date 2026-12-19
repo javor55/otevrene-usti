@@ -366,6 +366,12 @@
           "title": "Repozitar",
           "type": "string"
         },
+        "uvodni_stranka": {
+          "default": "ulice",
+          "description": "Sekce, která dělá úvodní stránku (musí mít `front`).",
+          "title": "Uvodni Stranka",
+          "type": "string"
+        },
         "priklad_ulice": {
           "default": "Masarykova",
           "description": "Ulice do nápovědy hledání („Napište ulici, třeba …“).",

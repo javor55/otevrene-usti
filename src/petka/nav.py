@@ -13,7 +13,7 @@ one (MOVED, applied by petka.web.app), feeds and calendars are served at both.
 
 from dataclasses import dataclass, field
 
-from .sections import BY_SLUG
+from .sections import ALL_BY_SLUG, BY_SLUG
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,14 @@ class Item:
     slug: str | None = None     # the section it stands for
     planned: bool = False       # no page yet even though the section has code
     was: str | None = None      # the page's URL before 13. 11. 2026 (redirected to href)
+    needs: str | None = None    # the section a page without a slug of its own belongs to
+
+    @property
+    def on(self) -> bool:
+        """Whether the configuration runs the section behind the page (a page of a switched-off
+        section is not in the menu)."""
+        s = self.slug or self.needs
+        return s is None or s not in ALL_BY_SLUG or s in BY_SLUG
 
     @property
     def soon(self) -> bool:
@@ -51,7 +59,7 @@ GROUPS = [
         Item("Usnesení", "/radnice/usneseni", "Co se rozhodlo a kdo jak hlasoval?", "usneseni",
              was="/usneseni"),
         Item("Zastupitelé", "/radnice/zastupitele", "Kdo obvod vede a jak hlasuje?",
-             was="/usneseni/clenove"),
+             was="/usneseni/clenove", needs="usneseni"),
         Item("Knihovna", "/radnice/knihovna", "Kolik lidí chodí do knihovny a co si půjčují?", "knihovna"),
     ]),
     Group("Finance", "/finance", [
@@ -59,7 +67,7 @@ GROUPS = [
         Item("Smlouvy", "/finance/smlouvy", "Kdo pro obvod pracuje a za kolik?", "smlouvy", was="/smlouvy"),
     ]),
     Group("Veřejný prostor", "/verejny-prostor", [
-        Item("Ulice", "/verejny-prostor/ulice", "Co se děje v mé ulici?", was="/ulice"),
+        Item("Ulice", "/verejny-prostor/ulice", "Co se děje v mé ulici?", was="/ulice", needs="ulice"),
         Item("Blokové čištění ulic", "/verejny-prostor/blokove-cisteni", "Kdy proběhne čištění mojí ulice?",
              "blokove-cisteni", was="/blokove-cisteni"),
         Item("Uzavírky", "/verejny-prostor/uzavirky", "Kde se teď nedá projet?", "uzavirky", was="/uzavirky"),
@@ -134,5 +142,8 @@ def section_tabs(path: str) -> list[tuple[str, str, bool]]:
     return []
 
 
-SHOWN = [g for g in GROUPS if not g.hidden]   # the areas in the header and the phone menu
+# the areas in the header and the phone menu: only pages of sections that run, no empty area
+for _g in GROUPS:          # (after PATHS and MOVED: a switched-off page's old URLs still redirect)
+    _g.items[:] = [i for i in _g.items if i.on]
+SHOWN = [g for g in GROUPS if not g.hidden and g.items]
 TEMPLATE_GLOBALS = {"NAV": SHOWN, "NAV_MINE": MINE, "NAV_UTIL": UTIL, "nav_current": current, "section_tabs": section_tabs}

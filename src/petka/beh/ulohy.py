@@ -30,7 +30,7 @@ class Uloha:
         return self.hlasit == "vzdy" or (self.hlasit == "pozornost" and pozornost)
 
 
-ULOHY = [
+VSECHNY = [
     Uloha("update", ["update"], "Usnesení a hlasování", D + 2 * H, "pozornost"),
     Uloha("deska", ["deska-update"], "Úřední deska (stažení)", 3 * H),
     # overnight 18:23 → 7:23 is the longest gap
@@ -47,4 +47,15 @@ ULOHY = [
     Uloha("muj-prehled-push", ["muj-prehled-push"], "Můj přehled – upozornění", 12 * H),
 ]
 
+
+
+def _provided() -> set[str]:
+    """The commands the sections the configuration runs provide (petka.cli)."""
+    from ..cli import commands
+    return {c.name for c in commands()}
+
+
+# The tasks of sections that run: a switched-off section's task is neither run nor missed.
+_have = _provided()
+ULOHY = [u for u in VSECHNY if u.prikaz[0] in _have]
 BY_NAME = {u.name: u for u in ULOHY}

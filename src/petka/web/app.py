@@ -168,7 +168,9 @@ async def server_error(request: Request, exc: Exception):
 # --- portal pages -------------------------------------------------------------------------
 
 # The front page: a street search and what is going on in the obvod (petka.ulice)
-FRONT_PAGE = "ulice"
+FRONT_PAGE = config.get().portal.uvodni_stranka
+if FRONT_PAGE not in BY_SLUG or not BY_SLUG[FRONT_PAGE].front:     # switched off: the first section that can
+    FRONT_PAGE = next(s.slug for s in REGISTRY if s.front)
 app.add_api_route("/", BY_SLUG[FRONT_PAGE].front(), response_class=HTMLResponse, include_in_schema=False)
 
 

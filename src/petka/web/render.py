@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
 from .. import config, nav, obvody
-from ..sections import BY_SLUG, REGISTRY, SECTIONS
+from ..sections import ALL, ALL_BY_SLUG, SECTIONS, enabled
 
 HERE = Path(__file__).parent
 
@@ -59,12 +59,12 @@ tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        PUBLIC_URL=os.environ.get("PUBLIC_URL", CFG.portal.url).rstrip("/"),
                        PORTAL=CFG.portal, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN, MAP=CFG.uzemi.mapa,
                        ORGANY={o.id: o for o in CFG.organy}, BRAND=_brand,
-                       SECTIONS=SECTIONS, SECTION=BY_SLUG, SITE_NAME=SITE_NAME,
+                       SECTIONS=SECTIONS, SECTION=ALL_BY_SLUG, SECTION_ON=enabled, SITE_NAME=SITE_NAME,
                        obvod=obvody.DEFAULT)
 tpl.env.globals.update(nav.TEMPLATE_GLOBALS)
 tpl.env.filters["d"] = _date
 
-for _s in REGISTRY:
+for _s in ALL:                  # a switched-off section's macros and filters may still be named
     if _s.template:
         _globals, _filters = _s.template()
         tpl.env.globals.update(_globals)

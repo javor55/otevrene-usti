@@ -232,8 +232,8 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 |---|---|---|---|---|
 | F0 | Průzkum zdrojů Ústí | `docs/ZDROJE-USTI.md` | 1–2 dny | první kolo hotové |
 | F1 | Jádro konfigurace | `petka.config`, území, obvody, orgány, schéma, vzory, ADR 0003 | 3–4 dny | **hotovo** |
-| F2 | Značka, texty, mapa | šablony, meta, patička, ikony, bbox z RÚIAN, výřez pmtiles | 2–3 dny | |
-| F3 | Sekce a navigace z konfigurace | zapínání sekcí, `nav.py` z konfigurace, MCP jen zapnuté, texty obvod/město | 2 dny | |
+| F2 | Značka, texty, mapa | šablony, meta, patička, ikony, bbox z RÚIAN, výřez pmtiles | 2–3 dny | **hotovo** kromě výřezu mapy Ústí a ilustrace na úvodní stránce |
+| F3 | Sekce a navigace z konfigurace | zapínání sekcí, `nav.py` z konfigurace, MCP jen zapnuté, texty obvod/město | 2 dny | **hotovo** (vlastní pořadí menu z konfigurace zatím ne) |
 | F4 | **Model záznamů a konektory (A)** | tabulka záznamů, API, mapa, export, MCP; konektory JSON/CSV/XML/RSS/XLSX/HTML/GeoJSON, profily OFN; geokódování z RÚIAN; obecné sekce seznam/mapa/kalendář | 2–3 týdny | |
 | F5 | **Pluginy (C) a vyčištění jádra** | rozhraní pluginu, přesun pardubických zdrojů do `petka-pardubice`, specializované sekce zapisují záznamy | 1–2 týdny | |
 | F6 | **AI vrstva (B)** | konfigurace `ai` (profily, strop, vypnutí), AI extrakce se schématem z konfigurace, semafor obecně, prompty jako šablony s názvem portálu a území | 1–2 týdny | |
@@ -272,7 +272,18 @@ reálný po F4, tedy zhruba za 5–6 týdnů.
 
 ---
 
-## 11. Nejbližší kroky
+## 11. Otevřené úkoly z F2/F3
+
+- **Mapový podklad Ústí** (`src/petka/web/static/map/usti.pmtiles`): výřez z buildu Protomaps
+  nástrojem [go-pmtiles](https://github.com/protomaps/go-pmtiles), obálka `uzemi.mapa.max`:
+  `pmtiles extract https://build.protomaps.com/<datum>.pmtiles usti.pmtiles --bbox=13.90,50.55,14.19,50.75 --maxzoom=15`
+  (ověřit `--maxzoom` podle `pmtiles show pardubice.pmtiles`).
+- **Ilustrace na úvodní stránce** (`ulice/home.html`, Wolkerova na Dukle) je kreslená pro Pardubice:
+  pro jiné město nahradit nebo skrýt podle konfigurace.
+- Texty sekcí, které jsou jen pardubické (čištění, odpady, parkování, knihovna, podněty), zůstávají;
+  přesunou se s pluginem `petka-pardubice` (F5).
+
+## 12. Nejbližší kroky
 
 1. F2 a F3: značka, texty a sekce z konfigurace (aby instance Ústí vypadala jako Ústí).
 2. F4: model záznamů a první konektory; jako první zdroje Ústí registr smluv, Monitor státní

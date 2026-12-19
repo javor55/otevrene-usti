@@ -52,6 +52,7 @@ class Portal(_Model):
                                   description="Odstavce „o projektu“ na úvodní stránce (smí obsahovat <b>, <a>).")
     repozitar: str = Field("https://github.com/javor55/otevrene-usti",
                            description="Zdrojový kód (patička, hlášení chyb: <repozitar>/issues/new).")
+    uvodni_stranka: str = Field("ulice", description="Sekce, která dělá úvodní stránku (musí mít `front`).")
     priklad_ulice: str = Field("Masarykova", description="Ulice do nápovědy hledání („Napište ulici, třeba …“).")
     znacka: Znacka = Znacka()
 
