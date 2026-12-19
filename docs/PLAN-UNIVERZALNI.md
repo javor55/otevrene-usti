@@ -1,214 +1,280 @@
 # Plán: univerzální a konfigurovatelný portál
 
 Cíl: jeden kód, který jde nasadit pro libovolné město (s obvody i bez nich, později kraj)
-**jen změnou konfiguračního souboru**, a konfiguraci jde upravovat ve webovém editoru
-(jako Frigate). Ústí nad Labem je první instance, Pardubice MO V druhá (kontrola, že nic
-nerozbijeme).
+**jen konfigurací**, do kterého jde **přidat libovolný zdroj dat** (API, soubor, web, PDF)
+bez programování, a konfiguraci jde upravovat ve webovém editoru (jako Frigate).
 
-Stav analýzy: 19. 12. 2026, commit upstreamu `42a34ce`.
+- **Žádné město není v kódu.** Ústí nad Labem je první instance; Pardubice MO V jsou jen jeden
+  z příkladů konfigurace (a regresní test, že přestavba nic nerozbila).
+- Co je specifické pro jedno město (nedokumentované API parkování, xlsx harmonogramu…), je
+  **plugin** vedle jádra, ne součást jádra.
+
+Stav analýzy: 19. 12. 2026, commit upstreamu `42a34ce`. Rozhodnutí: ADR 0003 (konfigurace
+území), ADR 0004 (univerzální zdroje).
 
 ---
 
 ## 1. Co je dnes napevno (analýza)
 
-Kód má asi 19 tisíc řádků Pythonu, 13 sekcí a 26 migrací. Architektura je dobrý základ: sekce
-jsou oddělené (`section.py`, registr v `sections.py`) a ADR 0001 už počítá s „obvodem jako
-parametrem“. Konkrétně Pardubic se ale týká hodně míst:
+Kód má asi 19 tisíc řádků Pythonu, 13 sekcí a 26 migrací. Sekce jsou oddělené (`section.py`,
+registr v `sections.py`), ale každá je napsaná pro jeden konkrétní zdroj Pardubic:
 
 | Oblast | Kde | Rozsah |
 |---|---|---|
-| Území a obvody | `obvody.py`: 8 obvodů Pardubic (RÚIAN kódy, názvy, římské číslice), jediný obsluhovaný `MO5`, `?obvod=` validuje proti `mo1–mo8`, chybová hláška „Pardubice I–VIII“ | 1 soubor, 23 importů, 14 použití `TOWN` |
+| Území a obvody | `obvody.py` (8 obvodů Pardubic, jen MO V) | **hotovo v F1**: z konfigurace |
 | `"mo5"` natvrdo | `jobs.py`, `uredni_deska/*`, `cisteni/*` | 18 výskytů v 9 souborech |
-| Adresy zdrojů | konstanty `FEED`, `BASE`, `LANDING`, `PAGE`, `URL`, `CITY` v `*/source.py` (pardubice.eu, smp-pce.cz, dejtip, chytrejsiparking, rozpocet.pardubice.eu) | ~20 konstant |
-| Geografie | `BBOX`/`TOWN_BBOX` v `usneseni/geo.py`, `cisteni/ruian.py`; Overpass oblast `name=Pardubice` v `mista/osm.py`; mapa `pardubice.pmtiles` (10 MB) | 4 místa + mapový podklad |
-| Orgány a hlasování | `usneseni/build.py`: `SEATS = {"zmo": 15, "rmo": 5}`, kvorum z toho; orgány jen `zmo`/`rmo`; `config/usneseni/members.yaml` | jádro sekce Usnesení |
-| Texty a značka | „Pardubic…“, „Pětka“ v 68 Python souborech (288×) a 38 šablonách (121×): popisky, patička s autorem, meta description, MCP instrukce | rozsáhlé, ale mechanické |
-| LLM prompty | `uredni_deska/digest.py` („Jsi redaktor portálu Otevřená Pětka…“), `usneseni/parse.py`, `enrich.py`, `score.py` | 5–6 promptů |
-| Navigace | `nav.py`: skupiny a položky natvrdo, otázky typu „Kolik obvod utrácí“ | 1 soubor |
-| Datový model | usnesení (`meetings`, `resolutions`, `votes`…) nemá sloupec území, předpokládá jeden obvod; deska má `notice_boards` (dobře), podněty/čištění/místa mají `obvod`/`obvody` s id `moN` | 3–4 migrace navíc |
-| Provoz | CronJoby v `deploy/` pro k3s, rozvrhy jsou v YAML a v `docs/DATA-SOURCES.md` (hlídané testem) | nasazení jen pro Kubernetes |
-| Testy | 36 testovacích souborů, fixtures z Pardubic | musí dál procházet s konfigurací Pardubic |
-
-Závěr: přestavba je proveditelná, protože hranice sekcí jsou čisté. Většina práce je
-mechanické vytažení konstant do konfigurace; jádrem je **nový model území** a **oddělení
-sekce (co se ukazuje) od adaptéru zdroje (odkud se to bere)**.
+| Adresy zdrojů | konstanty v `*/source.py` (pardubice.eu, smp-pce.cz, dejtip, chytrejsiparking, GORDIC) | ~20 konstant |
+| Geografie | `BBOX` v `usneseni/geo.py`, `cisteni/ruian.py`; Overpass `name=Pardubice`; `pardubice.pmtiles` | 4 místa + mapa |
+| Orgány a hlasování | `SEATS` v `usneseni/build.py` | **hotovo v F1**: z `organy` |
+| Texty a značka | „Pardubic…“, „Pětka“ v 68 Python souborech (288×) a 38 šablonách (121×) | mechanické |
+| LLM prompty | `uredni_deska/digest.py`, `score.py`, `usneseni/parse.py`, `enrich.py` | 5–6 promptů |
+| Navigace | `nav.py` natvrdo | 1 soubor |
+| Datový model | každá sekce vlastní tabulky; usnesení bez sloupce území | viz kap. 3 |
+| Hledání | jen usnesení (fulltext + embeddingy), ostatní sekce zvlášť nebo vůbec | viz kap. 4 |
+| Provoz | CronJoby pro k3s natvrdo | viz kap. 6 |
 
 ---
 
-## 2. Cílová architektura
+## 2. Konfigurace (hotovo v F1)
 
-### 2.1 Jedna instance = jedno území, popsané konfigurací
+Jedno nasazení = jedno území popsané jedním YAML souborem (`petka.config`, ADR 0003):
+`portal` (název, značka, texty), `uzemi` (obec, volitelně obvody, weby a domény), `organy`
+(mandáty → kvorum), `sekce`, a nově `zdroje`, `hledani`, `novinky`, `ai`. Tajné hodnoty
+jen jako `${PROMENNA}`. Vzory v `config/priklady/`, schéma `config/schema.json`.
 
-- Jedno nasazení obsluhuje jedno území (město, nebo kraj). Kopie pro další město =
-  **nový konfigurační soubor**, ne nový fork kódu.
-- Území je strom **územních jednotek**: `kraj → obec → obvod / část`. Město bez obvodů má
-  jednu jednotku, město s obvody jednotku města a pod ní obvody.
-- Id jednotek jsou volná (z konfigurace), např. `mesto`, `nestemice`, místo pevných `mo1–mo8`.
-- Obvod pro stránky se určuje jako dnes z domény (ADR 0001); nově volitelně i z cesty
-  (`/nestemice/...`), aby jedna doména zvládla všechny obvody. `?obvod=` validuje proti
-  jednotkám z konfigurace. Bez obvodů se filtr ani přepínač obvodu neukazuje.
+---
 
-### 2.2 Sekce × adaptér
+## 3. Univerzální zdroje dat (jádro přestavby)
 
-```
-Sekce (UI, API, MCP, DB)      Adaptér zdroje (stahování, parsování)
-uredni_deska           ←──    ofn-json            (obecný, OFN Úřední deska)
-usneseni               ←──    pdf-llm + scraper   (obecný; scraper = vzor odkazů na stránce)
-rozpocet               ←──    statnipokladna      (obecný, Monitor SP)  | gordic (Pardubice)
-smlouvy                ←──    registr-smluv       (obecný, podle IČO)
-mista                  ←──    overpass            (obecný, oblast z RÚIAN kódu obce)
-ulice / obvody         ←──    ruian               (obecný)
-uzavirky               ←──    ndic                (obecný, filtr podle polygonu území)
-podnety                ←──    dejtip              (více měst, parametr `city`)
-cisteni / odpady       ←──    smp-xlsx …          (specifické pro Pardubice)
-parkovani              ←──    chytrejsiparking    (specifické)
-```
+### 3.1 Společný model: zdroj → záznam
 
-- Adaptér je třída se jménem, Pydantic modelem svých parametrů a metodou `fetch()`.
-  Registr adaptérů funguje jako registr sekcí.
-- Sekce v konfiguraci říká, jestli je zapnutá, který adaptér používá, s jakými parametry,
-  pro které jednotky a v jakém rozvrhu.
-- Pardubické adaptéry zůstávají v kódu (nic se nemaže), jen se zapínají konfigurací.
-  Díky tomu půjde dál přebírat změny z upstreamu.
+Každý zdroj, ať je to API, CSV nebo PDF, vyrábí **záznamy** v jedné společné tabulce.
+Záznam je cokoli, co se stalo nebo platí na nějakém místě a v nějakém čase:
 
-### 2.3 Konfigurační soubor
+| Pole | Význam |
+|---|---|
+| `zdroj`, `klic` | id zdroje z konfigurace a id záznamu ve zdroji (upsert, nic se neduplikuje) |
+| `druh` | např. oznameni, usneseni, smlouva, uzavirka, podnet, akce, misto |
+| `titulek`, `text`, `url` | co to je, plný text, odkaz na originál (vždy) |
+| `od`, `do`, `zverejneno` | platnost / termín a kdy se objevilo |
+| `misto` | geometrie (bod, linie, plocha) z dat zdroje nebo geokódováním adresy (RÚIAN) |
+| `jednotky` | obvody, do kterých patří (dopočítá se z místa, nebo je dané zdrojem) |
+| `atributy` | jsonb: všechno ostatní, co zdroj má (částka, dodavatel, stav…) |
+| `odvozeno` | jsonb: co doplnila AI (shrnutí, kategorie, místa) – vždy označené |
+| `stav` | aktivní / sejmuté / zrušené; nic se nemaže, jen označí |
 
-YAML (čitelnější na ruční úpravy než JSON; editor umí obojí). Tajné hodnoty (API klíče,
-tokeny) zůstávají v proměnných prostředí a konfigurace se na ně jen odkazuje (`${ANTHROPIC_API_KEY}`).
+Na záznamy se automaticky napojí **všechno ostatní**: hledání (kap. 4), novinky a Můj přehled
+(kap. 5), mapa, REST API (`/api/v1/zaznamy?zdroj=…&druh=…&obvod=…`), MCP nástroj, otevřená
+data (CSV/JSON/GeoJSON s `datapackage.json`). Nový zdroj = nová data všude, bez kódu.
 
-Náčrt pro Ústí (kódy jsou k ověření v RÚIAN):
+Specializované sekce s vlastní logikou (usnesení s hlasováním, rozpočet, parkování s
+obsazeností) si vlastní tabulky ponechají, ale **navíc** zapisují své položky jako záznamy,
+aby byly v hledání a novinkách.
+
+### 3.2 Tři úrovně zdrojů
+
+**A. Deklarativní konektor (bez kódu, jen konfigurace)** – pokrývá většinu zdrojů:
 
 ```yaml
-portal:
-  nazev: Otevřené Ústí
-  zkratka: Ústí
-  url: https://otevreneusti.cz
-  popis: Co se děje v Ústí nad Labem, srozumitelně a s odkazem na zdroj.
-  provozovatel: "…"            # patička: kdo projekt dělá
-  znacka: { logo: icons/brand.svg, barva: "#0b5cad" }
-
-uzemi:
-  obec: { id: usti, nazev: Ústí nad Labem, ruian: 554804, ico: "00081531" }   # ověřit
-  obvody:                       # prázdné nebo vynechané = město bez obvodů
-    - { id: mesto,     nazev: Ústí nad Labem-město,  ruian_momc: 0 }   # doplnit z RÚIAN
-    - { id: nestemice, nazev: Ústí nad Labem-Neštěmice, ruian_momc: 0 }
-    - { id: terasa,    nazev: Ústí nad Labem-Severní Terasa, ruian_momc: 0 }
-    - { id: strekov,   nazev: Ústí nad Labem-Střekov, ruian_momc: 0 }
-  domeny: { otevreneusti.cz: usti, localhost: usti }
-  mapa: { pmtiles: map/usti.pmtiles }        # bbox se spočítá z polygonu obce
-
-organy:
-  - { id: zm, nazev: Zastupitelstvo města, jednotka: usti, mandatu: 37 }   # ověřit
-  - { id: rm, nazev: Rada města, jednotka: usti, mandatu: 11 }
-
-sekce:
-  uredni_deska:
-    zapnuto: true
+zdroje:
+  - id: deska-strekov
+    nazev: Úřední deska ÚMO Střekov
+    druh: oznameni
     rozvrh: "7 * * * *"
-    desky:
-      - { id: mm, jednotka: usti, adapter: ofn-json, url: "https://…", stranka: "https://…" }
-  usneseni:
-    zapnuto: true
-    adapter: pdf-llm
-    zdroje:
-      - { organ: zm, stranka: "https://…", vzor_odkazu: "usneseni.*\\.pdf" }
-  mista:    { zapnuto: true, adapter: overpass }
-  smlouvy:  { zapnuto: true, adapter: registr-smluv }
-  rozpocet: { zapnuto: false }
-  parkovani: { zapnuto: false }
-
-navigace:                       # volitelné; bez ní se menu sestaví ze zapnutých sekcí
-  - { skupina: Radnice, polozky: [uredni_deska, usneseni, zastupitele] }
+    stahovani:
+      url: https://example.org/uredni-deska.json
+      format: ofn-uredni-deska        # json | csv | xml | rss | xlsx | html | ofn-*
+      hlavicky: {Authorization: "Bearer ${STREKOV_TOKEN}"}   # tajné jen z prostředí
+      strankovani: {parametr: page, max: 20}                 # volitelně
+    mapovani:                          # u formátů ofn-* není potřeba, zná ho formát
+      polozky: "$.informace[*]"        # JSONPath / XPath / CSS selektor podle formátu
+      klic: "$.iri"
+      titulek: "$.název.cs"
+      url: "$.url"
+      zverejneno: "$.vyvěšení.datum"
+      do: "$.relevantní_do.datum"
+    jednotky: [strekov]                # pevně, nebo `z_mista: true`
+    geokodovani: {pole: titulek}       # najít ulice/adresy v textu (RÚIAN)
 ```
 
-Varianta **bez obvodů** se liší jen tím, že `obvody` chybí. Varianta **Pardubice MO V**
-(`config/priklady/pardubice-mo5.yaml`) popisuje dnešní stav a slouží jako regresní test.
+Podporované formáty: JSON (JSONPath), CSV, XML (XPath), RSS/Atom, XLSX, HTML (CSS selektory),
+GeoJSON a hotové profily otevřených formálních norem (OFN Úřední deska, Smlouvy, Události…).
+Konektor řeší podmíněné stahování (ETag), limity a ochranu proti „poloprázdné odpovědi“
+(jako dnes Místa: méně než 70 % minula → neuložit a nahlásit).
 
-### 2.4 Administrace: webový editor konfigurace (jako Frigate)
+**B. AI extrakce (bez kódu, schéma v konfiguraci)** – pro zdroje, které nejsou strukturované
+(PDF, odstavce na webu, skeny):
 
-- Stránka `/admin/config`: editor kódu (Monaco nebo CodeMirror 6, servírovaný z vlastního
-  serveru, protože projekt nic nenačítá od třetích stran) se zvýrazněním YAML.
-- **JSON Schema** se generuje z Pydantic modelů konfigurace (`petka config schema`). Editor
-  z něj nabízí doplňování, popisky polí a podtrhává chyby už při psaní (monaco-yaml /
-  codemirror-json-schema).
-- Tlačítka **Uložit** (validace, zápis, nic se nerestartuje), **Uložit a použít** (validace,
-  zápis, znovunačtení konfigurace za běhu) a **Zahodit**. Neplatná konfigurace se nikdy
-  neuloží, server vrátí seznam chyb s řádky.
-- **Historie verzí**: každé uložení jde do tabulky `config_versions` (kdo, kdy, diff),
-  s možností vrátit předchozí verzi.
-- **Přihlášení**: heslo nebo token z proměnné `ADMIN_TOKEN`, session cookie jen pro `/admin`
-  (zbytek webu zůstává bez cookies). Alternativně admin vypnout a nechat ho za reverzní proxy.
-- Doplňkové stránky v adminu: stav úloh (kdy naposledy běžely, chyby; tabulka `beh` už existuje)
-  a tlačítko „spustit teď“ u každé úlohy.
-- Kde konfigurace leží: soubor na zapisovatelném svazku (`CONFIG_PATH`, výchozí
-  `config/portal.yaml`). Kubernetes ConfigMap je jen pro čtení, proto PVC, nebo varianta
-  „konfigurace v DB, soubor jen jako výchozí stav“ (rozhodnout v F6).
+```yaml
+  - id: zapisy-komise-dopravy
+    druh: usneseni
+    stahovani: {url: https://…/komise.html, format: odkazy, vzor: "zapis.*\\.pdf"}
+    ai_extrakce:
+      model: levny                     # profil z části `ai`
+      pokyn: Z každého zápisu vypiš přijatá usnesení komise.
+      pole:
+        titulek: {typ: text, popis: Krátký název usnesení}
+        text:    {typ: text, popis: Doslovné znění, nepřepisuj}
+        datum:   {typ: datum}
+        mista:   {typ: seznam, popis: Ulice a adresy, kterých se týká}
+      kontrola: semafor                # druhé volání porovná výsledek se zdrojem (jako karty desky)
+```
 
-### 2.5 Provoz bez Kubernetes
+Výsledek je vždy `odvozeno` a s odkazem na originál; doslovné texty se vyřezávají ze zdroje,
+AI je nepřepisuje (princip z dnešních usnesení).
 
-Nová instance pro jiné město nemá mít povinně k3s. Přidat:
-- `docker-compose.yml`: web, Postgres s pgvectorem, volitelně embeddingy,
-- `petka scheduler`: proces, který spouští úlohy podle `rozvrh` z konfigurace. CronJoby
-  v `deploy/` se pak z konfigurace generují (`petka deploy k8s`), místo aby se psaly ručně.
+**C. Python plugin (kód, když nic z toho nestačí)** – nedokumentovaná API, složitá logika:
 
----
+- Balíček s entry pointem `petka.zdroje` (nebo složka `pluginy/`), třída s Pydantic modelem
+  parametrů a metodou `fetch()`, která vrací záznamy. V konfiguraci `typ: plugin:jmeno`.
+- **Všechno pardubické se přesune do pluginu `petka-pardubice`**: Dej Tip, ChytřejšíParking,
+  harmonogramy Služeb města Pardubic, GORDIC. Jádro pak neobsahuje nic městského.
 
-## 3. Fáze
+### 3.3 Obecné sekce z konfigurace
 
-Každá fáze končí zelenými testy s konfigurací Pardubic a funkční instancí. Odhady jsou
-hrubé, pro jednoho vývojáře s pomocí Claude.
+Stránku nad záznamy jde vytvořit bez kódu:
 
-| # | Fáze | Obsah | Odhad |
-|---|---|---|---|
-| F0 | Průzkum zdrojů Ústí | Pro každou sekci zjistit, co Ústí a obvody zveřejňují: deska OFN (NKOD), zápisy a usnesení (formát PDF, jmenovité hlasování?), rozpočet v Monitoru SP, registr smluv, podněty. Výstup: `docs/ZDROJE-USTI.md` s rozhodnutím, které sekce zapnout. Dá se dělat souběžně s F1. | 1–2 dny |
-| F1 | Jádro konfigurace | Pydantic modely (`portal`, `uzemi`, `organy`, `sekce`), načítání a validace, `petka config validate`/`schema`, globální `get_config()`. `obvody.py` přepsat na čtení z konfigurace (volná id, 0..n obvodů, ADR 0003). `config/priklady/pardubice-mo5.yaml`, testy beze změny chování. | 3–4 dny |
-| F2 | Značka, texty, mapa | Šablony a meta texty z konfigurace (`SITE_NAME` už existuje), patička, ikony; `mapa.pmtiles`; bbox z polygonu obce (RÚIAN) místo konstant; skript na výřez pmtiles pro nové město. | 2–3 dny |
-| F3 | Sekce a navigace z konfigurace | Zapnutí/vypnutí sekcí, `nav.py` z konfigurace (nebo automaticky), úvodní stránka, `/data`, MCP nástroje jen ze zapnutých sekcí, texty „obvod/město“ podle typu území. | 2 dny |
-| F4 | Vrstva adaptérů | Rozhraní adaptéru a registr; přesun konstant ze `source.py` do parametrů. Obecné adaptéry: `ofn-json`, `overpass`, `ruian`, `ndic`, `pdf-llm` (scraper odkazů podle vzoru). Pardubické adaptéry jen obalit. | 4–6 dnů |
-| F5 | Datový model a usnesení | Migrace: jednotka u jednání/usnesení, orgány z konfigurace (`mandatu` → kvorum), id obvodů ze konfigurace u podnětů/čištění/míst. LLM prompty jako šablony s názvem portálu a území. | 3–4 dny |
-| F6 | Administrace | `/admin/config` s editorem a schématem, přihlášení, historie verzí, znovunačtení za běhu, stav úloh a ruční spuštění. | 4–5 dnů |
-| F7 | Provoz | `petka scheduler`, `docker-compose.yml`, generování k8s CronJobů z konfigurace, `.env.example`. | 2 dny |
-| F8 | Spuštění Ústí | `config/usti.yaml`, mapa, nové adaptéry podle F0 (`registr-smluv`, `statnipokladna` pro rozpočet), naplnění dat, nasazení. | 1–2 týdny podle zdrojů |
-| F9 | Dokumentace | „Jak spustit portál pro další město“ krok za krokem; popis konfigurace generovaný ze schématu. | 1 den |
+```yaml
+sekce:
+  akce-mesta:
+    typ: seznam            # seznam | mapa | kalendar | tabulka
+    nazev: Akce ve městě
+    otazka: Co se ve městě chystá?
+    zdroje: [kalendar-akci, kultura-usti]
+    filtry: [obvod, mesic]
+    menu: {skupina: Město}
+```
 
-Celkem zhruba **5–7 týdnů** práce; první viditelný výsledek pro Ústí (deska, místa, mapa,
-smlouvy) je reálný po F1–F4 a části F8, tedy asi za 3 týdny.
+Specializované sekce (usnesení, rozpočet, parkování…) zůstávají jako kód a zapínají se
+`typ: usneseni` atd.
 
-Pořadí F1 → F2/F3 → F4 → F5 je pevné (vše stojí na modelu konfigurace). F6 a F7 jdou dělat
-souběžně s F4/F5, jakmile je hotová F1.
+### 3.4 Administrace zdrojů
 
----
-
-## 4. Rizika a rozhodnutí
-
-1. **Vztah k upstreamu.** Přestavba se dotkne skoro každého souboru, takže pozdější přebírání
-   změn z `xaralis/otevrena-petka` bude čím dál těžší. Upstream přitom sám míří k víc obvodům
-   (ADR 0001, projekt Otevřené Pardubice). **Doporučení:** ozvat se autorovi a nabídnout
-   konfigurační vrstvu (F1, F4) jako příspěvek upstreamu. Pokud nebude zájem, upstream bereme
-   jako zdroj inspirace, ne jako větev ke slučování.
-2. **Hranice konfigurace.** Konfigurace zvládne adresy, parametry, zapnutí a texty. Zdroj
-   s vlastním formátem (xlsx harmonogramu, nestandardní PDF) potřebuje adaptér v kódu.
-   Admin tedy nikdy nebude „přidej libovolný web“, ale „vyber adaptér a vyplň parametry“.
-3. **Usnesení jsou nejcitlivější.** Parsování zápisů přes LLM je laděné na formát MO V
-   (jmenovité hlasy jen menšiny, dopočet ostatních). Ústí může mít jiný formát; počítat
-   s laděním promptů a s ruční kontrolou prvních jednání.
-4. **Kraj** (stovky obcí, různé zdroje) až po stabilizaci města; model území s ním počítá.
-5. **Jeden web pro všechny obvody, nebo web pro každý obvod?** U Ústí doporučuji jeden web pro
-   celé město s přepínačem obvodu (cesta `/nestemice/...`), ne subdomény.
-6. **Licence a značka.** Kód MIT (zachovat copyright upstreamu), pardubická data CC BY se
-   v instanci Ústí nepoužijí. Značku „Pětka“ a patičku s autorem upstreamu odstranit (F2).
+Webový editor konfigurace (kap. 7) dostane u každého zdroje tlačítko **„Vyzkoušet“**:
+stáhne zdroj a ukáže prvních 20 záznamů tak, jak by se uložily (a chyby mapování), **dřív
+než se uloží**. Bez toho by „libovolný zdroj“ byl jen pokus-omyl. K tomu přehled zdrojů:
+kdy naposledy běžel, kolik záznamů, chyby, tlačítko „spustit teď“.
 
 ---
 
-## 5. Stav
+## 4. Hledání přes celý web
 
-- F0 průzkum zdrojů Ústí: první kolo hotové, [ZDROJE-USTI.md](ZDROJE-USTI.md).
-- F1 jádro konfigurace: hotové (`petka.config`, `obvody.py` z konfigurace, vzory, schéma, ADR 0003).
-  Zbývá z F1: sekce zatím nečtou `zapnuto` (přesunuto do F3).
+- Jeden index nad všemi záznamy (a usneseními): fulltext bez diakritiky s prefixy (jako dnes)
+  + embeddingy (bge-m3 nebo jiný model z konfigurace), spojené metodou RRF.
+- Jedno pole na webu: výsledky seskupené podle druhu, filtry obvod / druh / zdroj / období.
+- API `/api/v1/hledat` a MCP nástroj `hledej` nad vším.
+- Embeddingy volitelné: bez nich hledání funguje jen podle slov (menší nasazení nepotřebují
+  vlastní server s modelem).
 
-## 6. Nejbližší kroky
+```yaml
+hledani:
+  embeddingy: {zapnuto: true, url: "${EMBED_URL}", model: bge-m3}
+```
 
-1. F0: průzkum zdrojů Ústí (lze hned, bez kódu).
-2. F1: modely konfigurace a `pardubice-mo5.yaml`, `obvody.py` na konfiguraci, ADR 0003
-   „Konfigurace území a sekcí“.
-3. Rozhodnout bod 1 v rizicích (kontakt s upstreamem) dřív, než začne F4.
+## 5. Novinky
+
+- **Co je nového**: stránka a RSS se vším novým ve městě (nebo v obvodu), z libovolných zdrojů.
+- **Můj přehled** (dnes jen podle ulic): sledování ulic, obvodů, druhů a zdrojů; RSS a
+  upozornění v prohlížeči (Web Push už existuje).
+- **E-mailový souhrn** (volitelně): denně / týdně, odběr s potvrzením, odhlášení jedním klikem.
+- **Týdenní shrnutí od AI** „Tento týden v Ústí“: z nových záznamů vybere důležité a napíše
+  krátký článek s odkazy na zdroje; stejná kontrola semaforem jako karty úřední desky,
+  nejisté čeká na člověka.
+
+```yaml
+novinky:
+  souhrn_tydne: {zapnuto: true, den: patek, model: kvalitni, schvaluje: clovek}
+  email: {zapnuto: false, smtp: "${SMTP_URL}"}
+```
+
+## 6. AI jako nastavitelná služba
+
+```yaml
+ai:
+  backend: api                   # api | claude-cli | vypnuto
+  klic: "${ANTHROPIC_API_KEY}"
+  modely:                        # profily, na které se odkazují zdroje a úlohy
+    kvalitni: claude-opus-5-5
+    levny: claude-haiku-5-5
+  rozpocet_mesicne_usd: 50       # strop; po jeho dosažení se AI úlohy odloží
+  ulohy:
+    karty_desky: {model: kvalitni, automaticky_zverejnit: spolehlive}
+    shrnuti_usneseni: {model: levny}
+```
+
+Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hledání jedou dál).
+
+---
+
+## 7. Administrace: editor konfigurace (jako Frigate)
+
+- `/admin/config`: editor YAML (Monaco nebo CodeMirror 6 ze vlastního serveru) s napovídáním a
+  kontrolou podle `config/schema.json` už při psaní.
+- Uložit (validace, zápis) / Uložit a použít (znovunačtení za běhu) / Zahodit. Neplatná
+  konfigurace se neuloží, chyby s místem v souboru.
+- Historie verzí v DB, návrat k předchozí.
+- „Vyzkoušet zdroj“, přehled zdrojů a úloh, ruční spuštění (kap. 3.4).
+- Fronta ke schválení: karty desky a týdenní shrnutí, které AI nepustila sama.
+- Přihlášení tokenem z `ADMIN_TOKEN`, cookie jen pro `/admin`.
+
+## 8. Provoz
+
+- `docker-compose.yml`: web, Postgres s pgvectorem, volitelně server embeddingů.
+- `petka scheduler`: spouští zdroje a úlohy podle `rozvrh` z konfigurace; CronJoby pro k3s se
+  z konfigurace generují (`petka deploy k8s`).
+- Výřez mapy pro nové město: `petka mapa vyrez` (bbox z polygonu obce v RÚIAN).
+
+---
+
+## 9. Fáze
+
+| # | Fáze | Obsah | Odhad | Stav |
+|---|---|---|---|---|
+| F0 | Průzkum zdrojů Ústí | `docs/ZDROJE-USTI.md` | 1–2 dny | první kolo hotové |
+| F1 | Jádro konfigurace | `petka.config`, území, obvody, orgány, schéma, vzory, ADR 0003 | 3–4 dny | **hotovo** |
+| F2 | Značka, texty, mapa | šablony, meta, patička, ikony, bbox z RÚIAN, výřez pmtiles | 2–3 dny | |
+| F3 | Sekce a navigace z konfigurace | zapínání sekcí, `nav.py` z konfigurace, MCP jen zapnuté, texty obvod/město | 2 dny | |
+| F4 | **Model záznamů a konektory (A)** | tabulka záznamů, API, mapa, export, MCP; konektory JSON/CSV/XML/RSS/XLSX/HTML/GeoJSON, profily OFN; geokódování z RÚIAN; obecné sekce seznam/mapa/kalendář | 2–3 týdny | |
+| F5 | **Pluginy (C) a vyčištění jádra** | rozhraní pluginu, přesun pardubických zdrojů do `petka-pardubice`, specializované sekce zapisují záznamy | 1–2 týdny | |
+| F6 | **AI vrstva (B)** | konfigurace `ai` (profily, strop, vypnutí), AI extrakce se schématem z konfigurace, semafor obecně, prompty jako šablony s názvem portálu a území | 1–2 týdny | |
+| F7 | Usnesení univerzálně | jednotka u jednání, orgány z konfigurace, scraper odkazů podle vzoru, ladění parsování pro Ústí | 1 týden | |
+| F8 | **Hledání a novinky** | jednotný index a hledání, Co je nového, Můj přehled pro obvody/druhy, e-mailový souhrn, týdenní shrnutí od AI | 2 týdny | |
+| F9 | Administrace | editor, schéma, historie, Vyzkoušet zdroj, přehled úloh, fronta ke schválení, přihlášení | 1,5–2 týdny | |
+| F10 | Provoz | `petka scheduler`, docker-compose, generování k8s, výřez mapy | 3–4 dny | |
+| F11 | Spuštění Ústí | `config/usti.yaml`, zdroje podle F0, data, nasazení | 1–2 týdny | |
+| F12 | Dokumentace | „Jak spustit portál pro další město“, katalog formátů a pluginů, popis konfigurace ze schématu | 2 dny | |
+
+Celkem zhruba **3–4 měsíce** práce jednoho vývojáře s pomocí Claude (rozšíření o libovolné
+zdroje, hledání a novinky plán zhruba zdvojnásobilo).
+
+**Pořadí:** F1 → F2/F3 → F4 → (F5, F6, F7 souběžně) → F8. F9 a F10 jdou souběžně od F4.
+První viditelný výsledek pro Ústí (deska, smlouvy, rozpočet, mapa přes obecné konektory) je
+reálný po F4, tedy zhruba za 5–6 týdnů.
+
+---
+
+## 10. Rizika a rozhodnutí
+
+1. **Vztah k upstreamu.** Přestavba (hlavně F4, F5) mění skoro celý kód; přebírat změny z
+   `xaralis/otevrena-petka` bude čím dál těžší. Doporučení: nabídnout autorovi konfigurační
+   vrstvu a model záznamů jako příspěvek. Jinak upstream jen jako inspirace.
+2. **„Libovolný zdroj“ má hranici.** Deklarativní konektor zvládne strukturovaná data, AI
+   extrakce nestrukturované texty; nedokumentovaná nebo hodně zvláštní API pořád potřebují
+   plugin. Admin nikdy nebude „vlož odkaz na libovolný web a ono to pochopí“.
+3. **AI a správnost.** Vše od AI je `odvozeno`, s odkazem na originál, doslovné texty se
+   vyřezávají ze zdroje, nejisté výsledky schvaluje člověk. Strop nákladů v konfiguraci.
+4. **Licence zdrojů.** U každého zdroje v konfiguraci `licence` a `citace`; bez licence se
+   záznamy neexportují jako otevřená data (jen zobrazují s odkazem).
+5. **Osobní údaje.** Konektor má seznam polí, která se nikdy neukládají (`neukladat: [...]`);
+   úřední deska nadále skrývá adresáty doručení.
+6. **Kraj** až po stabilizaci města; model území s ním počítá.
+7. **Jeden web pro všechny obvody** (cesta `/nestemice/...`) místo subdomén.
+
+---
+
+## 11. Nejbližší kroky
+
+1. F2 a F3: značka, texty a sekce z konfigurace (aby instance Ústí vypadala jako Ústí).
+2. F4: model záznamů a první konektory; jako první zdroje Ústí registr smluv, Monitor státní
+   pokladny a desky obvodů.
+3. Rozhodnout bod 1 v rizicích (kontakt s upstreamem) dřív, než začne F5.
