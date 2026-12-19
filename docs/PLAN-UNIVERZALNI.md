@@ -238,7 +238,7 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 | F5 | **Pluginy (C) a vyčištění jádra** | rozhraní pluginu, přesun pardubických zdrojů do `petka-pardubice`, specializované sekce zapisují záznamy | 1–2 týdny | |
 | F6 | **AI vrstva (B)** | konfigurace `ai` (profily, strop, vypnutí), AI extrakce se schématem z konfigurace, semafor obecně, prompty jako šablony s názvem portálu a území | 1–2 týdny | |
 | F7 | Usnesení univerzálně | jednotka u jednání, orgány z konfigurace, scraper odkazů podle vzoru, ladění parsování pro Ústí | 1 týden | |
-| F8 | **Hledání a novinky** | jednotný index a hledání, Co je nového, Můj přehled pro obvody/druhy, e-mailový souhrn, týdenní shrnutí od AI | 2 týdny | |
+| F8 | **Hledání a novinky** | jednotný index a hledání, Co je nového, Můj přehled pro obvody/druhy, e-mailový souhrn, týdenní shrnutí od AI | 2 týdny | **začato**: `/novinky` a `/novinky.rss` ze všech zdrojů ([ZLEPSENI.md](ZLEPSENI.md)) |
 | F9 | Administrace | editor, schéma, historie, Vyzkoušet zdroj, přehled úloh, fronta ke schválení, přihlášení | 1,5–2 týdny | **základ hotový**: `/admin` (token), editor s kontrolou při psaní, uložení s historií, Vyzkoušet zdroj, stav zdrojů. Zbývá: editor s napovídáním (CodeMirror + schéma), restart z adminu, fronta ke schválení, spuštění úlohy |
 | F10 | Provoz | `petka scheduler`, docker-compose, generování k8s, výřez mapy | 3–4 dny | **hotovo kromě generování k8s a výřezu mapy**: `petka scheduler` (úlohy sekcí, zdroje s `rozvrh`, hlídač; `ulohy:` v konfiguraci), `docker-compose.yml`, Deployment `zdroje` pro Kubernetes, [docs/PROVOZ.md](PROVOZ.md) |
 | F11 | Spuštění Ústí | `config/usti.yaml`, zdroje podle F0, data, nasazení | 1–2 týdny | |

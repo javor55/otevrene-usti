@@ -108,6 +108,9 @@ for _g in GROUPS:
 # a page of its own in the top row, beside the areas: the reader's own streets
 MINE = Item("Můj přehled", "/muj-prehled", "Co je nového ve vašich ulicích? Upozornění, kalendář, RSS",
             was="/zapojte-se/upozorneni")
+# everything new from every source in one list (docs/ZLEPSENI.md, 2); only with sources to show
+NEWS = Item("Novinky", "/novinky", "Co je nového ve městě? Všechny zdroje na jednom místě, i jako RSS",
+            needs="zdroje")
 UTIL = Item("Data a API", "/data", "Stáhnout data, API a MCP pro AI asistenty")
 SOON = {i.href for g in GROUPS for i in g.items if i.soon}   # served by the planned-section page
 PATHS = {i.slug: i.href for g in GROUPS for i in g.items if i.slug}   # section slug -> its page
@@ -167,4 +170,9 @@ def section_tabs(path: str) -> list[tuple[str, str, bool]]:
 for _g in GROUPS:          # (after PATHS and MOVED: a switched-off page's old URLs still redirect)
     _g.items[:] = [i for i in _g.items if i.on]
 SHOWN = [g for g in GROUPS if not g.hidden and g.items]
-TEMPLATE_GLOBALS = {"NAV": SHOWN, "NAV_MINE": MINE, "NAV_UTIL": UTIL, "nav_current": current, "section_tabs": section_tabs}
+def _news_shown() -> bool:
+    from . import config
+    return NEWS.on and any(z.zapnuto for z in config.get().zdroje)
+
+
+TEMPLATE_GLOBALS = {"NAV": SHOWN, "NAV_NEWS": NEWS if _news_shown() else None, "NAV_MINE": MINE, "NAV_UTIL": UTIL, "nav_current": current, "section_tabs": section_tabs}

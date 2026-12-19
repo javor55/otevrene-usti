@@ -3,8 +3,8 @@
 import datetime as dt
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import config
 from ..obvody import ObvodParam
@@ -58,3 +58,74 @@ def zaznamy_geojson(obvod: ObvodParam, q: str | None = None, zdroj: Zdroj = None
     feats = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [r["lon"], r["lat"]]},
               "properties": {k: v for k, v in _json(r).items() if k not in ("lat", "lon")}} for r in rows]
     return JSONResponse({"type": "FeatureCollection", "features": feats}, media_type="application/geo+json")
+
+
+# --- Co je nového: one list of what is new in every source (docs/ZLEPSENI.md, 2) ------------
+
+pages = APIRouter(include_in_schema=False)
+NOVINKY_DNY = 14          # how far back the page reaches
+NOVINKY_MAX = 300
+
+
+def novinky(obvod, dnes: dt.date | None = None) -> list[dict]:
+    """The records first seen or published in the last NOVINKY_DNY days, newest first, each with
+    the name of its source and the page of the own section that shows it (if any)."""
+    dnes = dnes or dt.date.today()
+    rows = queries.hledat("", None, None, obvod, True, dnes - dt.timedelta(days=NOVINKY_DNY), NOVINKY_MAX, 0)
+    cfg = config.get()
+    names = {z.id: z.nazev for z in cfg.zdroje}
+    from ..nav import PATHS
+    # the own section that shows a source (the first that names it, else one showing all sources)
+    shows = {}
+    for slug, s in cfg.sekce.items():
+        if s.typ and s.zapnuto:
+            for z in (s.zdroje or names):
+                shows.setdefault(z, PATHS.get(slug))
+    return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"]), "sekce_url": shows.get(r["zdroj"])} for r in rows]
+
+
+@pages.get("/novinky", response_class=HTMLResponse)
+def novinky_page(request: Request, obvod: ObvodParam):
+    from itertools import groupby
+
+    from ..web.render import tpl
+    try:
+        rows, chyba = novinky(obvod), None
+    except Exception:          # no database: say so instead of an error page
+        rows, chyba = [], "Novinky se teď nepodařilo načíst."
+    day = lambda r: (r["zverejneno"] or r["prvni"]).date() if hasattr(r["zverejneno"] or r["prvni"], "date") \
+        else (r["zverejneno"] or r["prvni"])
+    dny = [(d, list(g)) for d, g in groupby(rows, key=day)]
+    return tpl.TemplateResponse(request, "zdroje/novinky.html", {
+        "dny": dny, "chyba": chyba, "obvod_filtr": obvod, "pocet": len(rows), "dni": NOVINKY_DNY,
+        "zdroje": [z for z in config.get().zdroje if z.zapnuto]})
+
+
+@pages.get("/novinky.rss")
+def novinky_rss(request: Request, obvod: ObvodParam):
+    """RSS 2.0 of the same list (for a reader, or a town's newsletter tool)."""
+    from email.utils import format_datetime
+    from xml.sax.saxutils import escape
+    from ..web.render import tpl
+    base = tpl.env.globals["PUBLIC_URL"]
+    cfg = config.get()
+    items = []
+    for r in novinky(obvod):
+        when = r["zverejneno"] or r["prvni"]
+        if not isinstance(when, dt.datetime):
+            when = dt.datetime.combine(when, dt.time(8), dt.UTC)
+        link = r["url"] or (base + r["sekce_url"] if r["sekce_url"] else base + "/novinky")
+        items.append(f"""<item><title>{escape(r["titulek"] or "Bez názvu")}</title><link>{escape(link)}</link>"""
+                     f"""<guid isPermaLink="false">{escape(base + "/zaznam/" + r["zdroj"] + "/" + r["klic"])}</guid>"""
+                     f"""<description>{escape((r["text"] or "")[:500])}</description><category>{escape(r["zdroj_nazev"])}</category>"""
+                     f"""<pubDate>{format_datetime(when)}</pubDate></item>""")
+    self_url = base + request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    body = f"""<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<title>{escape(cfg.portal.nazev)} – co je nového</title><link>{base}/novinky</link>
+<atom:link href="{escape(self_url)}" rel="self" type="application/rss+xml"/>
+<description>{escape(f"Co je nového {cfg.uzemi.obec.v or cfg.uzemi.obec.nazev}: všechny zdroje portálu {cfg.portal.nazev} na jednom místě.")}</description>
+<language>cs</language>
+{chr(10).join(items)}
+</channel></rss>"""
+    return Response(body, media_type="application/rss+xml; charset=utf-8")

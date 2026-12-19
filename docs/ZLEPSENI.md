@@ -1,0 +1,27 @@
+# Zlepšení navíc
+
+Co přibylo nad rámec [plánu](PLAN-UNIVERZALNI.md), a proč. Cíl portálu: **konfigurovatelný web,
+na kterém lidé najdou čitelně všechno důležité od města**. Každé zlepšení musí k tomu cíli vést
+a mít tu jasný důvod.
+
+## 1. Stránky webu pro celé město nepadají (19. 12. 2026)
+
+**Co:** s konfigurací, kde web patří celému městu (Ústí), padala úvodní stránka, `/data` a
+Uzavírky (chyba 500). Filtr obvodu nově chápe id města jako „celé město“, katalog dat ukazuje
+jen zapnuté sekce, úvodní stránka bere počet zastupitelů z konfigurace (dřív pevně 15).
+
+**Proč:** byla to chyba, kterou by lidé v Ústí uviděli jako první. Test
+`test_usti_pages_render_for_the_whole_town` projde všechny stránky z menu proti databázi.
+
+## 2. Stránka „Co je nového“ a RSS (19. 12. 2026)
+
+**Co:** `/novinky` ukáže po dnech všechno, co se za posledních 14 dní objevilo v kterémkoli
+zdroji, s filtrem obvodu. Stejný seznam je jako RSS (`/novinky.rss`, i s `?obvod=`). Odkaz
+„Novinky“ je v hlavičce, jakmile je v konfiguraci aspoň jeden zapnutý zdroj.
+
+**Proč:** člověk, který chce vědět, co se ve městě děje, nemá obcházet jednotlivé sekce. Jedna
+stránka a jeden kanál RSS (čtečka, e-mailový nástroj, zpravodaj obce) pokryje všechny zdroje,
+i ty, které přibudou jen konfigurací. Je to první část F8 (hledání a novinky).
+
+**Zatím ne:** záznamy specializovaných sekcí (usnesení, úřední deska s kartami) mají vlastní
+tabulky; do Novinek přibudou, až budou zapisovat i obecné záznamy (F5).

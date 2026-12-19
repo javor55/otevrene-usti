@@ -1,0 +1,45 @@
+{#- Co je nového (petka.zdroje.web.novinky_page): what every source brought in the last days,
+    by day, newest first; the obvod filter and an RSS feed of the same list. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% block title %}Co je nového{% endblock %}
+{% block description %}Co je nového {{ TOWN.v }}: všechny zdroje portálu {{ SITE_NAME }} na jednom místě, po dnech, i jako RSS.{% endblock %}
+{% block head %}<link rel="alternate" type="application/rss+xml" title="{{ SITE_NAME }} – co je nového" href="/novinky.rss{% if not obvod_filtr.whole_town %}?obvod={{ obvod_filtr.ids|join(',') }}{% endif %}">{% endblock %}
+{% block hero %}{{ band('Co je nového', 'Všechno, co se za posledních ' ~ dni ~ ' dní objevilo ve zdrojích města, na jednom místě.') }}{% endblock %}
+{% block main %}
+<div class="prose wide">
+{% if TOWN_OBVODY|length > 1 %}
+<nav class="switch" aria-label="Obvod" style="margin:0 0 1.5rem">
+  <a href="/novinky"{% if obvod_filtr.whole_town %} aria-current="true"{% endif %}>Celé město</a>
+  {% for o in TOWN_OBVODY %}<a href="/novinky?obvod={{ o.id }}"{% if o.id in obvod_filtr.ids %} aria-current="true"{% endif %}>{{ o.abbr }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+{% if chyba %}<p role="alert">{{ chyba }}</p>
+{% elif not dny %}<p>Za posledních {{ dni }} dní nic nového. Zdroje se kontrolují podle svého rozvrhu.</p>
+{% else %}
+{% for d, rows in dny %}
+<h2>{{ d|d }}</h2>
+<ol class="rows notices">
+  {% for r in rows %}
+  <li class="row">
+    <div class="row-no"><span class="notice-board">{{ r.zdroj_nazev }}</span></div>
+    <div class="row-body">
+      <h3>{% if r.url %}<a href="{{ r.url }}">{{ r.titulek or 'Bez názvu' }}</a>{% else %}{{ r.titulek or 'Bez názvu' }}{% endif %}</h3>
+      {% if r.text %}<p>{{ r.text|truncate(240) }}</p>{% endif %}
+      <p class="row-meta">
+        {%- if r.plati_od or r.plati_do %}{% if r.plati_od %}od {{ r.plati_od|d }}{% endif %}{% if r.plati_do and r.plati_do.year < 2100 %} do {{ r.plati_do|d }}{% endif %} · {% endif %}
+        {%- if r.adresa %}{{ r.adresa }} · {% endif %}
+        {%- if r.sekce_url %}<a href="{{ r.sekce_url }}">další v sekci</a>{% else %}<a href="/api/v1/zaznamy?zdroj={{ r.zdroj }}">data zdroje</a>{% endif %}</p>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endfor %}
+{% endif %}
+
+<p class="row-meta">Odebírat: <a href="/novinky.rss{% if not obvod_filtr.whole_town %}?obvod={{ obvod_filtr.ids|join(',') }}{% endif %}">RSS</a>
+ · Zdroje: {% for z in zdroje %}{% if z.stranka %}<a href="{{ z.stranka }}">{{ z.nazev }}</a>{% else %}{{ z.nazev }}{% endif %}{{ ", " if not loop.last }}{% endfor %}.
+ Závazné jsou vždy původní dokumenty, na které záznamy odkazují.</p>
+</div>
+{% endblock %}

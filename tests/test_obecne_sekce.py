@@ -77,7 +77,9 @@ out = {
 }
 if ok:
     out.update(page1=rows("/mesto/akce"), page2=rows("/mesto/akce?strana=2"), search=rows("/mesto/akce?q=koncert+12"),
-               nestemice=rows("/mesto/akce?obvod=nestemice"), strekov=rows("/mesto/akce?obvod=strekov&strana=2"))
+               nestemice=rows("/mesto/akce?obvod=nestemice"), strekov=rows("/mesto/akce?obvod=strekov&strana=2"),
+               novinky=rows("/novinky"), novinky_nestemice=rows("/novinky?obvod=nestemice"),
+               rss=t.get("/novinky.rss").text.count("<item>"), v_hlavicce='href="/novinky"' in t.get("/").text)
 print(json.dumps(out))
 """
 
@@ -100,3 +102,6 @@ def test_own_section_is_a_page_of_its_area(tmp_path):
     assert (r["page1"], r["page2"], r["search"]) == (30, 5, 1)
     assert r["nestemice"] == 18          # the records for the whole town
     assert r["strekov"] == 5             # all 35 concern Střekov: 30 + 5
+    # Co je nového: the last 14 days of every source (days 0…14), in the header, also as RSS
+    assert (r["novinky"], r["novinky_nestemice"], r["rss"]) == (15, 8, 15)
+    assert r["v_hlavicce"]

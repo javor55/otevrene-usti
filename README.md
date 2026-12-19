@@ -10,7 +10,8 @@ Web, otevřená data, REST API a MCP server pro AI asistenty.
 > Nejde o oficiální web města; závazné jsou vždy původní dokumenty.
 
 Cíl je univerzální portál, který jde jen konfigurací nasadit pro další města (s obvody i bez nich).
-Plán práce: [docs/PLAN-UNIVERZALNI.md](docs/PLAN-UNIVERZALNI.md).
+Plán práce: [docs/PLAN-UNIVERZALNI.md](docs/PLAN-UNIVERZALNI.md), zlepšení navíc s důvody:
+[docs/ZLEPSENI.md](docs/ZLEPSENI.md).
 
 ## Spuštění přes docker-compose
 
