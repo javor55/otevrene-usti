@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 _ID = r"^[a-z][a-z0-9_-]{0,47}$"
 
-Format = Literal["json", "geojson", "csv", "xml", "rss", "html", "ofn-uredni-deska"]
+Format = Literal["json", "geojson", "csv", "xlsx", "xml", "rss", "html", "ofn-uredni-deska"]
 FORMATY: tuple[str, ...] = Format.__args__
 
 
@@ -26,13 +26,15 @@ class Stahovani(_Model):
     kodovani: str | None = Field(None, description="Kódování textu (CSV), výchozí podle odpovědi / utf-8.")
     oddelovac: str = Field(",", min_length=1, max_length=1, description="Oddělovač sloupců CSV.")
     timeout: float = Field(60, gt=0, le=600, description="Kolik sekund čekat na odpověď.")
+    list: str | None = Field(None, description="XLSX: název listu; výchozí první list.")
+    radek_hlavicky: int = Field(1, ge=1, le=100, description="XLSX: řádek s názvy sloupců (nad ním bývá nadpis).")
 
 
 class Mapovani(_Model):
     """Where each field of a record is in an item of the source.
 
     A path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,
-    `properties.name`); CSV – the column's header; XML / RSS – a child element's tag
+    `properties.name`); CSV and XLSX – the column's header; XML / RSS – a child element's tag
     (`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector
     inside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the
     item itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:

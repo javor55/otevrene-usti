@@ -68,3 +68,11 @@ skončí chybou a záznamy zůstanou; selektory se kontrolují už při uložen�
 webovou stránku, bez JSON nebo RSS. Bez tohoto formátu by na každý takový zdroj byl potřeba kód.
 Plán počítal s HTML konektorem ve F4; AI extrakce (F6) zůstává pro PDF a nestrukturované texty.
 Návod a příklad: [ZDROJE.md](ZDROJE.md), kap. 2.
+
+## 6. Zdroje v tabulkách Excelu (formát `xlsx`) (19. 12. 2026)
+
+**Co:** formát `xlsx`: řádky zvoleného listu pod řádkem s hlavičkou (`stahovani.list`,
+`radek_hlavicky`), sloupce podle názvů jako u CSV, prázdné řádky se přeskočí.
+
+**Proč:** obce zveřejňují rozpočty, seznamy smluv, dotací a investic často jen jako sešit Excelu
+s nadpisem nad tabulkou. Plán ho měl ve F4; knihovna (openpyxl) už v projektu byla.

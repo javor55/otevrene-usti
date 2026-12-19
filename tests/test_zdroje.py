@@ -247,3 +247,36 @@ def test_html_source_needs_valid_selectors():
         Zdroj(**base, mapovani={"titulek": "a"})
     with pytest.raises(ValidationError, match="neplatný CSS selektor"):
         Zdroj(**base, mapovani={"polozky": "tr", "titulek": "a[", "url": "a@href"})
+
+
+def test_xlsx_sheet_under_its_header_row():
+    """A workbook (docs/ZDROJE.md: xlsx): the chosen sheet, columns named by the header row (a
+    title above it is skipped), dates and numbers as they are, empty rows skipped."""
+    import datetime as dt
+    import io
+
+    import openpyxl
+
+    from petka.zdroje.formaty import FormatError, records
+    from petka.zdroje.model import Zdroj
+    wb = openpyxl.Workbook()
+    wb.active.title = "Úvod"
+    ws = wb.create_sheet("Smlouvy")
+    ws.append(["Smlouvy města 2026"])
+    ws.append(["Číslo", "Předmět", "Dodavatel", "Částka", "Uzavřeno"])
+    ws.append(["S-1", "Oprava chodníku Masarykova", "Stavby s.r.o.", 1250000.5, dt.date(2026, 3, 2)])
+    ws.append([None, None, None, None, None])
+    ws.append(["S-2", "Zimní údržba", "Služby a.s.", 480000, dt.date(2026, 11, 20)])
+    buf = io.BytesIO()
+    wb.save(buf)
+    z = Zdroj(id="smlouvy", nazev="Smlouvy", druh="smlouva",
+              stahovani={"url": "https://example.org/smlouvy.xlsx", "format": "xlsx", "list": "Smlouvy", "radek_hlavicky": 2},
+              mapovani={"klic": "Číslo", "titulek": "Předmět", "zverejneno": "Uzavřeno",
+                        "atributy": {"dodavatel": "Dodavatel", "castka": "Částka"}})
+    a, b = records(buf.getvalue(), z)
+    assert (a.klic, a.titulek, a.zverejneno) == ("S-1", "Oprava chodníku Masarykova", dt.datetime(2026, 3, 2))
+    assert a.atributy == {"dodavatel": "Stavby s.r.o.", "castka": 1250000.5} and b.klic == "S-2"
+    with pytest.raises(FormatError, match="není list"):
+        records(buf.getvalue(), z.model_copy(update={"stahovani": z.stahovani.model_copy(update={"list": "Jiný"})}))
+    with pytest.raises(FormatError, match="xlsx"):
+        records(b"<html>chyba</html>", z)

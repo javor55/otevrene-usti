@@ -42,6 +42,7 @@ zdroje:
 | `json` | `a.b[*]` (celý dokument / seznam) | tečky a indexy: `nazev.cs`, `prilohy[0].url` |
 | `geojson` | `features[*]` | `properties.nazev`; poloha bodu se vezme sama z `geometry` |
 | `csv` | každý řádek | název sloupce v hlavičce; `stahovani.oddelovac`, `kodovani` (např. `;`, `cp1250`) |
+| `xlsx` | každý řádek pod hlavičkou | název sloupce; `stahovani.list` (výchozí první list), `radek_hlavicky` (výchozí 1, když je nad tabulkou nadpis) |
 | `xml` | `./*` | ElementTree cesta: `nazev`, `a/b`, `@atribut`, `odkaz/@href` |
 | `rss` | `.//item` nebo `.//entry` (Atom) | `title`, `link`, `pubDate`, `guid`; u Atomu `link/@href`, `updated`, `id` |
 | `html` | **povinně** CSS selektor položky: `table.deska tr[data-id]`, `ul.akce > li` | CSS selektor v položce: `h3 a` (text), `a@href` (atribut), `@data-id` (atribut položky), `.` (text položky); odkazy se doplní na úplné adresy |

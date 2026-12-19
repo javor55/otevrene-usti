@@ -121,6 +121,8 @@ def items(body: bytes, z: Zdroj, encoding: str | None = None) -> list[Any]:
         if fmt == "csv":
             text = body.decode(z.stahovani.kodovani or encoding or "utf-8-sig")
             return list(csv.DictReader(io.StringIO(text), delimiter=z.stahovani.oddelovac))
+        if fmt == "xlsx":
+            return _xlsx(body, z)
         if fmt in ("xml", "rss"):
             root = ET.fromstring(body)
             if fmt == "rss":
@@ -145,6 +147,29 @@ def items(body: bytes, z: Zdroj, encoding: str | None = None) -> list[Any]:
     except (ValueError, ET.ParseError, UnicodeDecodeError) as e:
         raise FormatError(f"{z.id}: dokument není platný {fmt}: {e}") from None
     raise FormatError(f"{z.id}: neznámý formát {fmt}")
+
+
+def _xlsx(body: bytes, z: Zdroj) -> list[dict]:
+    """Rows of a sheet under its header row as {column header: value}; empty rows skipped."""
+    import zipfile
+
+    import openpyxl
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=True)
+    except (zipfile.BadZipFile, KeyError, OSError) as e:
+        raise ValueError(f"není to sešit XLSX ({e})") from None
+    if z.stahovani.list and z.stahovani.list not in wb.sheetnames:
+        raise FormatError(f"{z.id}: v sešitu není list „{z.stahovani.list}“ (jsou: {', '.join(wb.sheetnames)})")
+    ws = wb[z.stahovani.list] if z.stahovani.list else wb.worksheets[0]
+    rows = ws.iter_rows(min_row=z.stahovani.radek_hlavicky, values_only=True)
+    header = [str(h).strip() if h is not None else f"sloupec{i + 1}" for i, h in enumerate(next(rows, ()))]
+    out = []
+    for row in rows:
+        if all(v in (None, "") for v in row):
+            continue
+        out.append({h: (v.isoformat() if isinstance(v, (dt.date, dt.datetime)) else v) for h, v in zip(header, row)})
+    wb.close()
+    return out
 
 
 # --- records ----------------------------------------------------------------------------------
