@@ -49,6 +49,15 @@ class Obvod:
     def whole_town(self) -> bool:
         return self.momc is None
 
+    @property
+    def koho(self) -> str:
+        """`label` in the 2. pád: „městského obvodu Pardubice V“, „města Ústí nad Labem“."""
+        for a, b in (("městský obvod ", "městského obvodu "), ("městská část ", "městské části "),
+                     ("město ", "města "), ("obec ", "obce ")):
+            if self.label.startswith(a):
+                return b + self.label[len(a):]
+        return self.label
+
 
 def _build(cfg: _config.Config):
     u = cfg.uzemi

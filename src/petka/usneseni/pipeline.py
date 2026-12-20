@@ -34,7 +34,7 @@ def pdf_text(pdf: bytes) -> str:
 
 
 def fetch(only: str | None = None, force: bool = False) -> list[str]:
-    """Index pardubice.eu, download new/changed PDFs, extract text. Returns changed ids."""
+    """Index the organs' pages, download new/changed PDFs, extract text. Returns changed ids."""
     known = {d["url"]: d for d in store.sources()}
     changed = []
     with scrape.client() as http:

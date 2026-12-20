@@ -2,31 +2,35 @@
 
 import os
 
+from .. import config, obvody
 from . import queries, source
 
-PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+PUBLIC_URL = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 
-INSTRUCTIONS = """\
-Sekce Úřední deska: oznámení z oficiálních úředních desek, stažená z otevřených dat města
-(OFN Úřední deska na pardubice.eu) – deska městského obvodu Pardubice V a deska Magistrátu
-města Pardubic.
+_UNIT = obvody.DEFAULT
+_DEFAULT = ("na webu celého města všechno, parametr nic nemění" if _UNIT.whole_town else
+            f"vše z desky obvodu ({_UNIT.abbr}) a oznámení z ostatních desek, která obvod nebo jeho ulici "
+            "výslovně jmenují. Pro celé město nastav `jen_mo5: false`")
+
+INSTRUCTIONS = f"""\
+Sekce Úřední deska: oznámení z oficiálních úředních desek ({", ".join(b.name for b in source.BOARDS)}),
+stažená z jejich webů a otevřených dat.
 
 Při odpovědích:
-- Závazný je dokument na pardubice.eu (`url`, `prilohy`); my jen přebíráme název a data.
+- Závazný je dokument na webu desky (`url`, `prilohy`); my jen přebíráme název a data.
 - `vyveseno` = den vyvěšení, `relevantni_do` = do kdy má oznámení na desce viset.
   `sejmuto` = kdy jsme zjistili, že z desky zmizelo (nejpozději tehdy bylo sejmuto).
 - `druh` odvozujeme z názvu, není to údaj města.
-- Výchozí výběr (`jen_mo5`) = vše z desky obvodu a oznámení magistrátu, která obvod
-  výslovně jmenují. Pro celé město nastav `jen_mo5: false`.
+- Výchozí výběr (`jen_mo5`, název z původního portálu) = {_DEFAULT}.
 """
 
 
 def uredni_deska_hledej(dotaz: str = "", jen_mo5: bool = True, sejmute: bool = False,
                         druh: str | None = None, limit: int = 10, offset: int = 0) -> dict:
-    """Oznámení z úřední desky MO Pardubice V a magistrátu, nejnovější první.
+    """Oznámení z úředních desek, nejnovější první.
 
     dotaz: slova z názvu, čísla jednacího nebo odboru (bez diakritiky, stačí začátek slova);
-      prázdný = všechna podle filtrů. jen_mo5: jen to, co se týká obvodu Pardubice V (výchozí).
+      prázdný = všechna podle filtrů. jen_mo5: jen to, co se týká obvodu webu (výchozí; na webu celého města vše).
     sejmute: místo právě vyvěšených ukáže sejmutá (archiv od doby, kdy desku sledujeme).
     druh (odvozený z názvu): doruceni, jednani, volby, doprava, energie, dotace, rozpocet,
       poplatky, drazby, zakazky, majetek, prostredi, stavby, predpisy, informace (odpovědi

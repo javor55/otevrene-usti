@@ -4,6 +4,7 @@ import json
 import logging
 import sys
 
+from .. import config
 from ..section import Command
 
 log = logging.getLogger(__name__)
@@ -60,6 +61,7 @@ def auto(a) -> int:
     """Write, check, publish or hold (digest.auto); tells the run (petka.beh) what came out and
     what waits for a person, and with a database at hand (the cluster) loads the cards right away."""
     import os
+
     from ..beh import current
     from . import digest
     report = digest.auto(ids=a.ids or None)
@@ -71,7 +73,7 @@ def auto(a) -> int:
         ([f"připojeno {len(joined)}"] if joined else []) + ([f"chyba {len(err)}"] if err else [])
     b.souhrn(("Nic nového. " if not report else "") + ", ".join(parts) +
              "".join(f"\n✓ {r['id']}: {r.get('headline', '')}" for r in out))
-    url = os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+    url = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
     for r in wait:
         why = "; ".join(r.get("why") or [])[:200]
         b.pozornost(f"{r['id']} {r.get('headline', '')}: {why}", url=PREVIEW.format(url=url, id=r["id"]))

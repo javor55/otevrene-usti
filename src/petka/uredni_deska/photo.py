@@ -14,6 +14,7 @@ import httpx
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from .. import obvody
 from . import source
 
 API = "https://api.panoramax.xyz/api"
@@ -214,7 +215,7 @@ def render(base: Path, marks: list[dict], out_before: Path, out_after: Path, cre
     after.save(out_after, quality=86)
 
 
-PLACEMENT_SYSTEM = """Jsi redaktor portálu Otevřená Pětka. Máš tři pohledy z 360° fotky ulice (pohled-0,
+PLACEMENT_SYSTEM = f"""Jsi redaktor portálu {obvody.DEFAULT.brand}. Máš tři pohledy z 360° fotky ulice (pohled-0,
 pohled-1, pohled-2) a podklady k úpravě dopravního značení: seznam značek a případně oficiální výkres.
 Úkol: vybrat pohled, na kterém je místo změny opravdu vidět, a určit, kde v něm stojí značky, které se
 odstraní, a kam patří nové.
@@ -245,7 +246,7 @@ PLACEMENT_SCHEMA = {
 }
 
 
-ANNOTATE_SYSTEM = """Jsi redaktor portálu Otevřená Pětka. Dostaneš oficiální výkres k úpravě dopravního
+ANNOTATE_SYSTEM = f"""Jsi redaktor portálu {obvody.DEFAULT.brand}. Dostaneš oficiální výkres k úpravě dopravního
 značení a stručný popis změny. Označ na výkresu nejvýš 6 míst, která běžnému čtenáři vysvětlí, co se
 mění: nové nebo rušené značení (přechod, šikmé čáry, stání, sloupky, značky), případně názvy ulic pro
 orientaci. Jen věci, které na výkresu opravdu jsou nakreslené; nic nedomýšlej.

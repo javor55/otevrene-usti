@@ -7,16 +7,21 @@ summaries are ours, and "nothing found" is not proof that something never happen
 
 import os
 from typing import Literal
+from urllib.parse import urlsplit
 
-from .. import db
-from . import embed, queries, search
+from .. import config, db
+from . import embed, organy, queries, search
 from .text import fold
 
-PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+PUBLIC_URL = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
+
+_ORGANS = " a ".join(f"{organy.genitiv(b)} ({organy.zkratka(b)}, {organy.organ(b).mandatu} členů)"
+                     for b in ("zmo", "rmo") if organy.organ(b)) or "zastupitelstva a rady"
+_WEB = next((urlsplit(o.zapisy.stranky[0]).hostname for o in config.get().organy if o.zapisy), "webu města")
 
 INSTRUCTIONS = f"""\
-Sekce Usnesení: databáze usnesení Zastupitelstva (ZMO, 15 členů) a Rady (RMO, 5 členů) městského obvodu
-Pardubice V od roku 2018, vytěžená z PDF zápisů na pardubice.eu.
+Sekce Usnesení: databáze usnesení {_ORGANS}, vytěžená z dokumentů zveřejněných na {_WEB}.
+Orgán je v datech `zmo` (zastupitelstvo) nebo `rmo` (rada), v každém městě.
 
 Při odpovědích:
 - Číslo neznamená, že jde o usnesení. Záznam se `stav: neprijato` je jen hlasování o návrhu,
@@ -62,7 +67,7 @@ def hledej_usneseni(
     limit: int = 10,
     offset: int = 0,
 ) -> dict:
-    """Vyhledá usnesení ZMO/RMO Pardubice V.
+    """Vyhledá usnesení zastupitelstva a rady.
 
     dotaz: přirozený jazyk nebo klíčová slova (prázdný = nejnovější podle filtrů).
     rezim: hybrid (výchozí) spojuje fulltext a sémantické hledání; semantic najde i jinak
@@ -120,7 +125,7 @@ def usneseni_detail(usneseni: str) -> dict:
 
 
 def usneseni_k_mistu(misto: str, jen_platna: bool = True, limit: int = 30) -> dict:
-    """Usnesení týkající se konkrétního místa v MO Pardubice V: ulice ('Jiránkova'), adresy
+    """Usnesení týkající se konkrétního místa: ulice ('Jiránkova'), adresy
     ('Jana Palacha 324') nebo parcely ('2515/14'). Hledá v místech převedených na souřadnice
     podle RÚIAN; obecná místa (Dukla, sídliště) tu nejsou – na ta použijte hledej_usneseni.
     Výsledek je od nejnovějších."""
@@ -183,7 +188,7 @@ def jednani(id: str | None = None, organ: Literal["zmo", "rmo"] | None = None,
 
 
 def clenove(obdobi: str | None = None) -> dict:
-    """Členové ZMO/RMO po volebních obdobích ('2018-2022', '2022-2026', '2026-2030'):
+    """Členové zastupitelstva a rady po volebních obdobích ('2018-2022', '2022-2026', '2026-2030'):
     id, jméno, kandidátka, zda byl zvolen (jinak náhradník), zda byl v radě."""
     return {"clenove": queries.members(obdobi)}
 

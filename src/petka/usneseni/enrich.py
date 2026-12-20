@@ -10,10 +10,11 @@ from functools import cache
 
 import yaml
 
-from .. import llm
+from .. import config, llm
+from . import organy
 from .members import CONFIG
 
-PROMPT_VERSION = "enrich-v1"
+PROMPT_VERSION = "enrich-v2"    # v2: organs and town named from the configuration
 
 
 @cache
@@ -25,13 +26,14 @@ def system() -> str:
     v = vocab()
     topics = "\n".join(f"- {k}: {d}" for k, d in v["topics"].items())
     kinds = "\n".join(f"- {k}: {d}" for k, d in v["kinds"].items())
+    town = config.get().uzemi.obec.nazev
     return f"""\
-Popisuješ usnesení Zastupitelstva (ZMO) a Rady (RMO) městského obvodu Pardubice V pro
+Popisuješ usnesení {organy.vsechny_genitiv().replace(" nebo ", " a ")} pro
 veřejnou vyhledávací databázi. Píšeš věcně, česky, bez hodnocení a bez domýšlení. Co
 v textu není, neuváděj. Česká typografie: pomlčka –, uvozovky „ “, datum 13. 10. 2026.
 
 Pro každé usnesení vrať:
-- title: krátký výstižný název (do 90 znaků), co se rozhodlo, bez „ZMO schvaluje“.
+- title: krátký výstižný název (do 90 znaků), co se rozhodlo, bez „{organy.zkratka("zmo")} schvaluje“.
 - summary: 1–3 věty, co usnesení dělá a čeho/koho se týká (místo, předmět, žadatel –
   právnické osoby jménem, fyzické osoby nikdy). Výsledek hlasování nepiš, ten je zvlášť.
 - keywords: 3–10 klíčových slov / frází v 1. pádě, která by člověk hledal (místa, ulice,
@@ -41,7 +43,7 @@ Pro každé usnesení vrať:
 - kind: jedno id:
 {kinds}
 - places: ulice, lokality, budovy, katastrální území zmíněná v textu.
-- parcels: čísla pozemků ve tvaru z textu („p. p. č. 2568/7, k. ú. Pardubice“).
+- parcels: čísla pozemků ve tvaru z textu („p. p. č. 2568/7, k. ú. {town}“).
 - organizations: právnické osoby, spolky, organizace, úřady (ne fyzické osoby).
 - amounts: částky, jak jsou v textu („351.129,90 Kč vč. DPH“). Nic nesčítej.
 
@@ -86,8 +88,7 @@ def payload(meeting, text_lines: list[str]) -> str:
                       "minutes": "\n".join(l.strip() for l in text_lines[a["line"] - 1:end] if l.strip())})
     res = [{"number": r["number"], "agenda": r["agenda_title"], "text": r["text"]}
            for r in meeting.resolutions]
-    body = "Zastupitelstvo" if meeting.body == "zmo" else "Rada"
-    return (f"{body} MO Pardubice V, {meeting.number}. jednání dne {meeting.date:%-d. %-m. %Y}.\n\n"
+    return (f"{organy.nazev(meeting.body)}, {meeting.number}. jednání dne {meeting.date:%-d. %-m. %Y}.\n\n"
             f"USNESENÍ:\n{json.dumps(res, ensure_ascii=False, indent=1)}\n\n"
             f"BODY PROGRAMU (zápis):\n{json.dumps(items, ensure_ascii=False, indent=1)}")
 

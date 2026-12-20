@@ -27,7 +27,7 @@ KINDS = ("potraviny", "bankomat", "lekarna", "jidlo", "pamatky", "wc", "posta", 
 WASTE = ("papir", "plast", "sklo", "kov", "textil", "elektro", "baterie", "olej", "bio")
 
 OVERPASS = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
-USER_AGENT = "OtevrenaPetka/1 (+https://otevrenapetka.cz/data#mista)"
+USER_AGENT = f"otevrena-petka/1 (+{config.get().portal.url.rstrip('/')}/data#mista)"
 TIMEOUT = 240       # s, longer than the query's own [timeout:180]
 RETRY_ON = {429, 502, 504}
 RETRY_AFTER = (60, 180, 300)   # s before each retry: all of them fit the CronJob's 900 s deadline when

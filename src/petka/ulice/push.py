@@ -18,6 +18,7 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
+from .. import config
 from ..spolecne import slova as cw
 from . import feed
 
@@ -61,7 +62,7 @@ def keys() -> Keys | None:
     pub, priv = os.environ.get("VAPID_PUBLIC_KEY"), os.environ.get("VAPID_PRIVATE_KEY")
     if not pub or not priv:
         return None
-    return Keys(pub, priv, os.environ.get("VAPID_SUBJECT") or os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz"))
+    return Keys(pub, priv, os.environ.get("VAPID_SUBJECT") or os.environ.get("PUBLIC_URL", config.get().portal.url))
 
 
 def save(conn, sub: dict, obvod: str, streets: list[tuple[str, str]], kinds: list[str], src: feed.Sources,

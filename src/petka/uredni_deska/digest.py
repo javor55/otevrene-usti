@@ -25,6 +25,7 @@ from pathlib import Path
 import httpx
 import yaml
 
+from .. import config, obvody
 from .. import llm as llms
 from ..usneseni import geo
 from ..usneseni.store import ROOT
@@ -34,8 +35,8 @@ from .jobs import REDACTED_TITLE
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "deska-v7"
-PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+PROMPT_VERSION = "deska-v8"     # v8: portal, unit and town named from the configuration
+PUBLIC_URL = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 SIGNS = yaml.safe_load((ROOT / "config" / "uredni_deska" / "znacky.yaml").read_text()) \
     if (ROOT / "config" / "uredni_deska" / "znacky.yaml").exists() else {}
 ORTHO_WMS = "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer"
@@ -163,7 +164,11 @@ def pdf_text(paths: list[Path]) -> str:
 
 # --- the plain-language draft (Claude) ---------------------------------------------------------
 
-SYSTEM = f"""Jsi redaktor portálu Otevřená Pětka (otevřená data městského obvodu Pardubice V).
+_UNIT = obvody.DEFAULT
+_TOWN = config.get().uzemi.obec
+_OWN_BOARD = "" if _UNIT.whole_town else ", ne od vyvěšení na desce obvodu"
+
+SYSTEM = f"""Jsi redaktor portálu {_UNIT.brand} (otevřená data {_UNIT.koho}).
 Převádíš oznámení z úřední desky do češtiny pro běžné lidi: co se děje, kde, kdy, koho se to
 týká a co s tím můžou udělat. Píšeš věcně, krátce, bez úředních obratů, paragrafů a zkratek
 (místo „OOP o stanovení místní úpravy provozu“ napiš, co se na ulici změní). Nic si nedomýšlej:
@@ -181,7 +186,7 @@ Pravidla:
   námitky nebo nabídky je nejdůležitější údaj, pokud existuje – dej ji do `action`.
 - Návrhy opatření obecné povahy (místní úprava provozu): „30 dnů ode dne zveřejnění“, kde dnem
   zveřejnění je poslední (15.) den vyvěšení. Počítej od vyvěšení na desce MAGISTRÁTU (ten
-  opatření vydává), ne od vyvěšení na desce obvodu: vyvěšeno 12. 10. → zveřejněno 27. 10. →
+  opatření vydává){_OWN_BOARD}: vyvěšeno 12. 10. → zveřejněno 27. 10. →
   lhůta do 26. 11. Datum vyvěšení na desce magistrátu hledej v dokumentu („vyvěšena na úřední
   desku Magistrátu … dne“); když tam není, vezmi datum vyhotovení (`Datum:` v záhlaví) a v
   `reviewer_notes` napiš, že je potřeba ho ověřit.
@@ -196,9 +201,9 @@ Pravidla:
   a lhůtu („Návrh: … připomínky do 8. 1.“). Když dokument jmenuje to druhé oznámení (číslo
   jednací), napiš ve shrnutí jednou větou, jak spolu souvisí („platí, dokud nezačne platit trvalá
   úprava, o které se teď rozhoduje“).
-- `places`: místa v Pardubicích tak, jak je dokument píše (ulice, ulice + číslo popisné, část
-  obce + č. p.); `parcels`: pozemky („p. p. č. 2515/14, k. ú. Pardubice“). Obecná místa (sídliště
-  Dukla) do `places` nedávej. Když dokument vyjmenovává domy (výpadek elektřiny, uzavírka), dej
+- `places`: místa {_TOWN.v or 'v ' + _TOWN.nazev} tak, jak je dokument píše (ulice, ulice + číslo popisné, část
+  obce + č. p.); `parcels`: pozemky („p. p. č. 2515/14, k. ú. {_TOWN.nazev}“). Obecná místa (celé sídliště
+  nebo čtvrť) do `places` nedávej. Když dokument vyjmenovává domy (výpadek elektřiny, uzavírka), dej
   každou ulici s jejími čísly popisnými („K Dolíčku 4, 16–20, 22“), ne jen název ulice – mapa pak
   ukáže přesně dotčené domy.
 - `drawing`: pokud příloha obsahuje situační výkres, mapku nebo fotku místa, urči soubor, stranu

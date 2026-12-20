@@ -75,7 +75,7 @@ def _job(name):
 
 
 COMMANDS = [
-    Command("fetch", "index pardubice.eu, download new PDFs, extract text", fetch, _fetch_args),
+    Command("fetch", "index the organs' pages (organy[].zapisy), download new PDFs, extract text", fetch, _fetch_args),
     Command("process", "parse + enrich missing meetings through the LLM backend", process, _ids),
     Command("check", "build a meeting from stored results and print issues", check, _ids),
     Command("status", "which meetings have text / parse / enrich", status),

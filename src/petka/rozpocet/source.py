@@ -39,6 +39,7 @@ from pathlib import Path
 import httpx
 import openpyxl
 
+from .. import config
 from ..usneseni.text import fold
 
 BASE = "https://rozpocet.pardubice.eu/gordic/Rozpocet/"
@@ -61,7 +62,7 @@ REPORTS = {
 }
 
 TIMEOUT = httpx.Timeout(120, connect=15)       # the server renders reports slowly
-HEADERS = {"User-Agent": "otevrena-petka (+https://otevrenapetka.cz)"}
+HEADERS = {"User-Agent": f"otevrena-petka (+{config.get().portal.url})"}
 PAUSE = 2.0                                     # seconds between reports; it's the city's server
 XLSX = b"PK\x03\x04"
 CISELNIK = Path(__file__).resolve().parents[3] / "data" / "rozpocet" / "ciselnik.json"

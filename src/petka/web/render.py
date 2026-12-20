@@ -85,11 +85,11 @@ def _ink(hex_color: str) -> str:
 
 def _usn_zdroj() -> dict:
     """Where the minutes come from, for the „Odkud to víme“ lines: `sekce.usneseni.zapisy`
-    ({url, web}) in the configuration, the original portal's page by default."""
-    z = getattr(CFG.sekce.get("usneseni"), "zapisy", None) or {}
-    url = z.get("url", "https://pardubice.eu/zapisy-z-jednani-zmo5")
+    ({url, web}) in the configuration, else the first page of an organ's `zapisy`."""
     from urllib.parse import urlsplit
-    return {"url": url, "web": z.get("web") or urlsplit(url).hostname.removeprefix("www.")}
+    z = getattr(CFG.sekce.get("usneseni"), "zapisy", None) or {}
+    url = z.get("url") or next((o.zapisy.stranky[0] for o in CFG.organy if o.zapisy and o.zapisy.stranky), CFG.portal.url)
+    return {"url": url, "web": z.get("web") or (urlsplit(url).hostname or "").removeprefix("www.")}
 
 
 tpl.env.globals.update(USN_ZDROJ=_usn_zdroj())

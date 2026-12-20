@@ -10,12 +10,13 @@ Vote counts the model returns are re-checked against the raw vote line in `valid
 import re
 
 from .. import llm
+from . import organy
 
-PROMPT_VERSION = "parse-v1"
+PROMPT_VERSION = "parse-v2"     # v2: organs named from the configuration
 
-SYSTEM = """\
+SYSTEM = f"""\
 Jsi pečlivý zapisovatel. Dostaneš text PDF „Usnesení“ nebo „Usnesení a zápis“ z jednání
-Zastupitelstva (ZMO) nebo Rady (RMO) městského obvodu Pardubice V. Každý řádek začíná
+{organy.vsechny_genitiv()}. Každý řádek začíná
 číslem řádku a svislítkem („0042| …“). Vrať strukturu dokumentu podle schématu.
 
 Pravidla:
@@ -31,7 +32,7 @@ Pravidla:
   pořadí bodů), i nepřijaté návrhy a protinávrhy bez čísla usnesení, i hlasování o
   jednotlivých osobách nebo dílčích bodech uvnitř jednoho usnesení.
   - line / last_line: řádky, na kterých je hlasovací zápis (počty a jména), nic víc.
-  - resolution: číslo usnesení ve tvaru „17/2019 Z“ nebo „250/2025 R“, ke kterému hlasování
+  - resolution: číslo usnesení tak, jak ho dokument píše (např. „17/2019 Z“, „250/2025 R“), ke kterému hlasování
     patří; null, pokud hlasování k žádnému číslovanému usnesení nepatří.
   - part: pokud se hlasovalo jen o části usnesení (bod „4.“, „1. a)“, jedna osoba při
     volbě členů komise), krátké označení té části („bod 4“, „Ing. Jiří Janoš – člen
@@ -48,13 +49,13 @@ Pravidla:
   - stated_outcome: „prijato“ / „neprijato“ jen pokud to text u toho hlasování výslovně
     říká („usnesení bylo přijato“, „nebylo přijato“, „nebyl schválen“); jinak null.
     Výsledek NIKDY neodvozuj z toho, že návrh má číslo usnesení.
-- resolutions: každé číslo usnesení „(usnesení č. N/RRRR Z|R)“ právě jednou. first_line a
-  last_line ohraničují znění usnesení (od „Zastupitelstvo/Rada městského obvodu … schvaluje“
+- resolutions: každé číslo usnesení (např. „(usnesení č. N/RRRR Z|R)“) právě jednou. first_line a
+  last_line ohraničují znění usnesení (od „Zastupitelstvo/Rada … schvaluje“
   po poslední řádek znění), bez řádku s číslem a bez řádků Z: (zodpovídá) a T: (termín).
   Hlasovací řádky uvnitř (u dílčích hlasování) do rozsahu patří, odstraní se později.
   responsible / deadline: text za „Z:“ a „T:“, pokud jsou.
 - agenda_items: body programu, jak jsou v dokumentu projednány (číslo a název bodu, řádek
-  nadpisu bodu), včetně Různé/Diskuse. speakers: členové ZMO/RMO, kteří v bodu vystoupili
+  nadpisu bodu), včetně Různé/Diskuse. speakers: členové zastupitelstva nebo rady, kteří v bodu vystoupili
   v diskusi (jen pokud to zápis uvádí).
 - notes: nesrovnalosti, které vidíš (počty nesedí na přítomné, chybí výsledek, číslo
   usnesení se opakuje…). Jinak prázdný seznam.

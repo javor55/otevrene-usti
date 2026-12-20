@@ -67,7 +67,7 @@ def features(cs: list[q.Closure], at: dt.datetime) -> dict:
     return {"type": "FeatureCollection", "attribution": q.ATTRIBUTION, "terms": q.TERMS,
             "note": ("Text (`text`) je převzatý z NDIC beze změny. Místo (`place`), popis omezení (`what`) a umístění "
                      "úseku na ulici (`placed`: street = podle ulice, straight = spojnice konců úseku, point = bod) "
-                     "odvodila Otevřená Pětka; za ně ŘSD neodpovídá. ŘSD neodpovídá ani za úplnost a přesnost "
+                     "odvodil tento portál; za ně ŘSD neodpovídá. ŘSD neodpovídá ani za úplnost a přesnost "
                      "dopravních informací a za škody vzniklé jejich použitím. Kdo data použije dál, řídí se "
                      "podmínkami použití digitalizovaných informací o silničním provozu ŘSD."),
             "features": out}

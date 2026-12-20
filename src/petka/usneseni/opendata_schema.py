@@ -26,7 +26,7 @@ def f(name, type_, desc, *, enum=None, required=False, fmt=None):
 TABLES = {
     "meetings": {
         "title": "Jednání",
-        "description": "Jedno jednání zastupitelstva (ZMO) nebo rady (RMO).",
+        "description": "Jedno jednání zastupitelstva (zmo) nebo rady (rmo).",
         "primaryKey": ["id"],
         "fields": [
             f("id", "string", "Identifikátor jednání: <orgán>-<datum>-<číslo jednání>, např. zmo-2025-12-17-20.", required=True),
@@ -37,7 +37,7 @@ TABLES = {
             f("date", "date", "Datum jednání.", required=True),
             f("place", "string", "Místo konání."),
             f("status", "string", "ok = zpracování prošlo kontrolami; needs_review = čeká na ruční kontrolu.", enum=["ok", "needs_review"]),
-            f("source_url", "string", "URL zdrojového PDF na pardubice.eu.", fmt="uri", required=True),
+            f("source_url", "string", "URL zdrojového dokumentu na webu města.", fmt="uri", required=True),
             f("present", "string", "Přítomní zastupitelé (id oddělená středníkem)."),
             f("excused", "string", "Omluvení zastupitelé (id oddělená středníkem)."),
             f("absent", "string", "Neomluveně nepřítomní zastupitelé (id oddělená středníkem)."),
@@ -102,7 +102,7 @@ TABLES = {
     },
     "ballots": {
         "title": "Hlasy zastupitelů",
-        "description": "Jak hlasoval jednotlivý zastupitel. Zápisy MO V jmenují jen menšinu; ostatní hlasy jsou odvozené.",
+        "description": "Jak hlasoval jednotlivý zastupitel. Zápisy někdy jmenují jen menšinu; ostatní hlasy jsou pak odvozené (provenance).",
         "primaryKey": ["vote_id", "member_id"],
         "foreignKeys": [{"fields": ["vote_id"], "reference": {"resource": "votes", "fields": ["id"]}}],
         "fields": [
@@ -114,7 +114,7 @@ TABLES = {
     },
     "members": {
         "title": "Zastupitelé",
-        "description": "Zastupitelé MO Pardubice V po volebních obdobích, včetně členství v radě, s kandidátní listinou podle volby.cz.",
+        "description": "Zastupitelé po volebních obdobích, včetně členství v radě, s kandidátní listinou podle volby.cz.",
         "fields": [
             f("id", "string", "Identifikátor: jmeno-prijmeni bez diakritiky.", required=True),
             f("name", "string", "Jméno s tituly.", required=True),
@@ -149,7 +149,7 @@ TABLES = {
             f("source_number", "string", "Jeho číslo."),
             f("type", "string", "rusi = ruší/revokuje; meni = mění/doplňuje.", enum=["rusi", "meni"], required=True),
             f("target_number", "string", "Číslo rušeného usnesení.", required=True),
-            f("target_uid", "string", "Rušené usnesení, je-li v databázi (starší než 2018 nejsou)."),
+            f("target_uid", "string", "Rušené usnesení, je-li v databázi (nejstarší jednání v databázi viz meetings)."),
             f("scope", "string", "cele / cast.", enum=["cele", "cast"], required=True),
             f("detail", "string", "Která část (body, části), jak ji uvádí znění."),
             f("effective", "boolean", "Rušící usnesení bylo přijato.", required=True),

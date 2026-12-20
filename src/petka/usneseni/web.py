@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse, Response, RedirectResponse, FileResp
 from ..web.render import tpl
 from . import embed, queries, search, store
 from .enrich import vocab
+from .. import config
 
 pages = APIRouter(prefix="/radnice/usneseni", include_in_schema=False)
 members = APIRouter(prefix="/radnice/zastupitele", include_in_schema=False)
@@ -149,7 +150,7 @@ def feed():
     keep the URLs from before 13. 11. 2026 (/usneseni/…): readers know entries by them."""
     import os
     from xml.sax.saxutils import escape
-    base = os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+    base = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
     hits, _ = search.search("", filters=search.Filters(status="usneseni"), limit=50)
     rows = [h.row for h in hits]
     body_name = {"zmo": "zastupitelstvo", "rmo": "rada"}
@@ -161,8 +162,8 @@ def feed():
     updated = rows[0]["date"].isoformat() if rows else "2018-01-01"
     xml = f"""<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="cs"><id>{base}/usneseni/feed.xml</id>
-<title>Usnesení MO Pardubice V – Otevřená Pětka</title><link rel="self" href="{base}/radnice/usneseni/feed.xml"/>
-<link href="{base}/radnice/usneseni"/><updated>{updated}T00:00:00Z</updated><author><name>Otevřená Pětka</name></author>
+<title>Usnesení – {escape(config.get().portal.nazev)}</title><link rel="self" href="{base}/radnice/usneseni/feed.xml"/>
+<link href="{base}/radnice/usneseni"/><updated>{updated}T00:00:00Z</updated><author><name>{escape(config.get().portal.nazev)}</name></author>
 {entries}</feed>"""
     return Response(xml, media_type="application/atom+xml")
 

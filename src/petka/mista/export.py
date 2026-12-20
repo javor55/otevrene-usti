@@ -4,13 +4,14 @@ the whole town or a filter of obvody and kinds. Pure; petka.mista.queries reads 
 
 import datetime as dt
 
+from .. import config
 from ..obvody import ObvodFilter
 from ..web.etag import weak
 from .osm import KINDS
 
 VERSION = 2
 LICENCE = "© přispěvatelé OpenStreetMap, ODbL 1.0"
-SOURCE = "https://otevrenapetka.cz/data#mista"
+SOURCE = f"{config.get().portal.url.rstrip('/')}/data#mista"
 CONTACT = ("phone", "web", "email")
 
 

@@ -133,3 +133,16 @@ def test_terms_without_a_registry_come_from_the_elections(monkeypatch):
         assert members.term_for(dt.date(2026, 11, 23)).id == "2026-2030"
     finally:
         members.registry.cache_clear()
+
+
+def test_organs_and_unit_are_named_from_the_configuration():
+    """Prompts and pages name the organs and the unit as the configuration does (no fixed town)."""
+    import dataclasses
+
+    from petka import obvody
+    from petka.usneseni import enrich, organy, parse
+    assert organy.zkratka("zmo") == "ZMO" and organy.genitiv("rmo") == "Rady městského obvodu Pardubice V"
+    assert organy.vsechny_genitiv() in parse.SYSTEM
+    assert "bez „ZMO schvaluje“" in enrich.system()
+    town = dataclasses.replace(obvody.DEFAULT, momc=None, label="město Ústí nad Labem")
+    assert obvody.DEFAULT.koho == "městského obvodu Pardubice V" and town.koho == "města Ústí nad Labem"
