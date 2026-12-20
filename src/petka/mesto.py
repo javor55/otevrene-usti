@@ -40,6 +40,10 @@ def _box(e: dict, pad: float = 0.0, nd: int = 3) -> list[float]:
             math.ceil((e["xmax"] + pad) * f) / f, math.ceil((e["ymax"] + pad) * f) / f]
 
 
+def _fmt(b: list[float]) -> str:
+    return "[" + ", ".join(f"{x:.3f}" for x in b) + "]"
+
+
 def find(name_or_code: str) -> list[dict]:
     """Towns of that RÚIAN code, or of that exact name (several towns share a name)."""
     if name_or_code.isdigit():
@@ -59,17 +63,16 @@ def uzemi(kod: int) -> str:
     momc = sorted((f["attributes"] for f in _query(L_MOMC, f"obec={kod}")["features"]), key=lambda a: a["nazev"])
     kus = _query(L_KU, f"obec={kod}", returnCountOnly="true")["count"]
     nazev, oid = obec["nazev"], _id(obec["nazev"])
-    fmt = lambda b: "[" + ", ".join(f"{x:.3f}" for x in b) + "]"      # noqa: E731
     lines = [
-        f"# z RÚIAN (ČÚZK) pro obec {nazev}, kód {kod}: katastrálních území {kus}, "
-        f"městských obvodů {len(momc)}. Doplnit pády, zkratky a IČO; uvod podle chuti.",
+        (f"# z RÚIAN (ČÚZK) pro obec {nazev}, kód {kod}: katastrálních území {kus}, "
+         f"městských obvodů {len(momc)}. Doplnit pády, zkratky a IČO; uvod podle chuti."),
         "uzemi:",
         f"  obec: {{id: {oid}, nazev: {nazev}, ruian: {kod}}}   # doplnit v: „v …“ (6. pád), genitiv: (2. pád), ico:",
         "  mapa:",
         f"    pmtiles: map/{oid}.pmtiles   # výřez mapového podkladu (docs/NOVE-MESTO.md, krok 5)",
-        f"    obec: {fmt(_box(e))}          # obálka obce",
-        f"    uvod: {fmt(uvod)}          # co mapa ukáže po otevření (střed obce)",
-        f"    max:  {fmt(_box(e, 0.03, 2))}            # dál mapu posunout nejde",
+        f"    obec: {_fmt(_box(e))}          # obálka obce",
+        f"    uvod: {_fmt(uvod)}          # co mapa ukáže po otevření (střed obce)",
+        f"    max:  {_fmt(_box(e, 0.03, 2))}            # dál mapu posunout nejde",
         "  ulice_aliasy: {}",
     ]
     if momc:
