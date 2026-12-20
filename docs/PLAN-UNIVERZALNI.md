@@ -27,7 +27,7 @@ registr v `sections.py`), ale každá je napsaná pro jeden konkrétní zdroj Pa
 | Geografie | `BBOX` v `usneseni/geo.py`, `cisteni/ruian.py`; Overpass `name=Pardubice`; `pardubice.pmtiles` | 4 místa + mapa |
 | Orgány a hlasování | `SEATS` v `usneseni/build.py` | **hotovo v F1**: z `organy` |
 | Texty a značka | „Pardubic…“, „Pětka“ v 68 Python souborech (288×) a 38 šablonách (121×) | mechanické |
-| LLM prompty | `uredni_deska/digest.py`, `score.py`, `photo.py`, `usneseni/parse.py`, `enrich.py` | **hotovo**: portál, obvod, obec a orgány z konfigurace (`usneseni/organy.py`, `Obvod.koho`); zbývá geokódování usnesení (`usneseni/geo.py`, katastry Pardubic) a texty sekce Rozpočet |
+| LLM prompty | `uredni_deska/digest.py`, `score.py`, `photo.py`, `usneseni/parse.py`, `enrich.py` | **hotovo**: portál, obvod, obec a orgány z konfigurace (`usneseni/organy.py`, `Obvod.koho`); geokódování z RÚIAN podle kódu obce (`usneseni/geo.py`, ZDROJE.md kap. 9); zbývají texty sekce Rozpočet |
 | Navigace | `nav.py` natvrdo | 1 soubor |
 | Datový model | každá sekce vlastní tabulky; usnesení bez sloupce území | viz kap. 3 |
 | Hledání | jen usnesení (fulltext + embeddingy), ostatní sekce zvlášť nebo vůbec | viz kap. 4 |

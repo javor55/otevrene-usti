@@ -13,6 +13,7 @@ import logging
 from pathlib import Path
 
 from .. import jobs as runner
+from .. import obvody
 from ..jobs import Unit
 from . import osm, where
 
@@ -102,5 +103,5 @@ def update(path: Path | None = None, force: bool = False) -> dict:
         places = where.place_all(osm.split_yards(osm.places_of(data.get("elements") or []), _city_yards()), _obvody())
         return store(conn, places, force)
 
-    return runner.run("mista-update", "místa", lambda conn, client: [Unit(("pardubice",), "pardubice", run)],
+    return runner.run("mista-update", "místa", lambda conn, client: [Unit((obvody.CONFIG.uzemi.obec.id,), obvody.CONFIG.uzemi.obec.id, run)],
                       logger=log, client={"follow_redirects": True})

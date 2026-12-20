@@ -128,6 +128,10 @@ class Uzemi(_Model):
                                 description="Městské obvody nebo části. Prázdné = město bez obvodů.")
     weby: list[Web] = Field(default_factory=list,
                             description="Weby nasazení; první je výchozí. Prázdné = jeden web o celé obci.")
+    ulice_aliasy: dict[str, str] = Field(
+        default_factory=dict,
+        description="Lidové nebo starší názvy ulic v dokumentech → název v RÚIAN, např. „ČSA“: „Čs. armády“ "
+                    "(hledání míst z usnesení a úřední desky na mapě).")
 
     @model_validator(mode="after")
     def _ids(self):

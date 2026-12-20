@@ -14,6 +14,7 @@ import logging
 from pathlib import Path
 
 from .. import jobs as runner
+from .. import obvody
 from ..jobs import Unit
 from . import geo, source
 
@@ -67,5 +68,5 @@ def update(path: Path | None = None) -> dict:
             return {"changed": False, "records": len(records)}
         return {"changed": True, **store(conn, published, records, geo.town(conn), sha)}
 
-    return runner.run("doprava-update", "doprava", lambda conn, client: [Unit(("pardubice",), "pardubice", run)],
+    return runner.run("doprava-update", "doprava", lambda conn, client: [Unit((obvody.CONFIG.uzemi.obec.id,), obvody.CONFIG.uzemi.obec.id, run)],
                       logger=log, client={"timeout": source.TIMEOUT, "follow_redirects": True})

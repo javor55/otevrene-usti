@@ -26,6 +26,7 @@ uzemi:
     obec: [13.926, 50.570, 14.162, 50.734]
     uvod: [13.990, 50.645, 14.070, 50.680]
     max:  [13.90, 50.55, 14.19, 50.75]
+  ulice_aliasy: {}              # jak dokumenty píšou ulice jinak než RÚIAN (docs/ZDROJE.md, kap. 9)
   obvody:
     - {id: mesto,     nazev: Městský obvod Ústí nad Labem-město,          zkratka: ÚMO Ústí nad Labem-město, kratky: Ústí-město, v: v Ústí-městě, genitiv: Ústí-města, ruian_momc: 567892}
     - {id: nestemice, nazev: Městský obvod Ústí nad Labem-Neštěmice,      zkratka: ÚMO Neštěmice, kratky: Neštěmice, v: v Neštěmicích, genitiv: Neštěmic, ruian_momc: 502081}

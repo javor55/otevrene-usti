@@ -33,6 +33,16 @@ uzemi:
     uvod:   [15.738, 49.996, 15.812, 50.043]
     max:    [15.64, 49.95, 15.90, 50.09]
     adresy: [15.70, 49.98, 15.85, 50.07]
+  # jak dokumenty píšou ulice jinak než RÚIAN (mapa míst z usnesení a desky)
+  ulice_aliasy:
+    ČSA: Čs. armády
+    Československé armády: Čs. armády
+    Čacká: Čacké
+    Resslova: Josefa Ressla
+    Zborovského náměstí: Zborovské náměstí
+    Zborovského nám.: Zborovské náměstí
+    Spravedlnosti: Na Spravedlnosti
+    Dukelské náměstí: náměstí Dukelských hrdinů
   obvody:
     - {id: mo1, nazev: Městský obvod Pardubice I,    zkratka: MO Pardubice I,    ruian_momc: 574716, parametry: {deska_district_id: 1}}
     - {id: mo2, nazev: Městský obvod Pardubice II,   zkratka: MO Pardubice II,   ruian_momc: 555126, parametry: {deska_district_id: 2}}

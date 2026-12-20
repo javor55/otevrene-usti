@@ -56,14 +56,18 @@ class Closure:
         return self.starts is None or self.starts <= at
 
 
+_OBEC = obvody.CONFIG.uzemi.obec
+_IN_TOWN = re.escape(_OBEC.v or f"v {_OBEC.nazev}")
+
+
 def place(text: str) -> str:
     """Where, from NDIC's text: what comes before the obvod („ulice Wolkerova, Pardubice V, …“),
     or the street a sentence names („Od … ; v ulici Češkova v obci Pardubice, délka 62m; nehoda“)."""
     if not text.startswith(("ulice ", "silnice ", "místní komunikace")):
-        m = re.search(r"\bv ulici ([^,;]+?)(?= v obci| v Pardubic|\s*[,;]|$)", text)
+        m = re.search(rf"\bv ulici ([^,;]+?)(?= v obci| {_IN_TOWN}|\s*[,;]|$)", text)
         if m:
             return m.group(1).strip()
-    head = text.split(", Pardubice")[0].split(", okr. ")[0].strip(" ,")
+    head = text.split(f", {_OBEC.nazev}")[0].split(", okr. ")[0].strip(" ,")
     head = head.removeprefix("ulice ").strip()
     if not head or len(head) > 60:
         return "Místní komunikace"

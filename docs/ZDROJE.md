@@ -198,3 +198,28 @@ sekce:
 ```
 
 - Zatím jedno zastupitelstvo a jedna rada na nasazení.
+
+## 9. Místa z usnesení a úřední desky na mapě
+
+Adresy, ulice a parcely z textů se hledají v RÚIAN (mapová služba ČÚZK `ags.cuzk.gov.cz`,
+bez klíče). Pro nové město (třeba Teplice) se nic nepíše do kódu, stačí `uzemi`:
+
+- `obec.ruian`: ulice, části obce a hranice obce se berou podle kódu obce;
+- `mapa.adresy` (jinak `mapa.obec`): obálka, ve které se hledají adresy a katastrální území.
+  Patří sem i katastry sousedních obcí, protože usnesení se týkají i pozemků za hranicí města.
+  Při stejném názvu má přednost katastr vlastní obce;
+- obvod webu (`obvody[].ruian_momc`) nebo celá obec: kde se hledá samotné „čp. 2303“;
+- `ulice_aliasy`: jen to, co RÚIAN vědět nemůže, tedy jak dokumenty píšou ulice jinak:
+
+```yaml
+uzemi:
+  ulice_aliasy:
+    ČSA: Čs. armády
+    Resslova: Josefa Ressla
+```
+
+Parcely bez katastru se hledají v katastru se jménem města (Teplice, Ústí nad Labem), když
+existuje. Zkrácené názvy katastrů se poznají samy, pokud jsou jednoznačné: „k. ú. Hostovice“
+(Hostovice u Ústí nad Labem), „k. ú. Trnovany“ (Teplice-Trnovany). Ověřeno 20. 12. 2026
+na Ústí (194 katastrů v obálce) a Teplicích (74). U Pardubic dává přepracované hledání stejný
+výsledek jako dřív (366 usnesení s místy).

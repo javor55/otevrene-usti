@@ -6,14 +6,19 @@
 `places` and `parcels` are LLM output in whatever form the minutes used. Parsing is
 deterministic and conservative; what does not parse cleanly is left out:
 
+Everything about the town comes from RÚIAN by its code (`uzemi.obec.ruian`): its streets,
+town parts and katastrální území, the polygon of the web's obvod (or of the whole town).
+The configuration adds only what RÚIAN can't know: colloquial street names
+(`uzemi.ulice_aliasy`). Examples below are from Pardubice, the original portal:
+
 - parcel: "p. p. č. 2515/14, k. ú. Pardubice", "st. 3815", "č. parc. st. 10089 a 10090" →
   polygon of the parcel as it exists *today*. Without a k. ú. the one the resolution names
-  is used (if it names exactly one), else Pardubice. "p. č." without a kind tries pozemková
-  first, then stavební.
-- address: a Pardubice street + numbers ("Jiránkova 2206-08", "čp. 2731, ul. Sokolovská"),
+  is used (if it names exactly one), else the k. ú. named like the town (if there is one).
+  "p. č." without a kind tries pozemková first, then stavební.
+- address: a street of the town + numbers ("Jiránkova 2206-08", "čp. 2731, ul. Sokolovská"),
   a part of the town + čp. ("Dražkovice 121"), or a bare "čp. 2303" (only when exactly one
-  building with it lies in MO Pardubice V) → point; several numbers → MultiPoint.
-- street: the string is just a Pardubice street name ("ul. A. Krause") → line.
+  building with it lies in the web's obvod, or town) → point; several numbers → MultiPoint.
+- street: the string is just a street name of the town ("ul. A. Krause") → line.
 - general (Dukla, sídliště, vnitroblok of several streets, k. ú., other towns) → skipped.
 
 Run `python -m petka.usneseni.geo` to (re)build geo.json; only cache misses go to ČÚZK.
@@ -29,36 +34,20 @@ from collections import Counter, defaultdict
 
 import httpx
 
-from .. import obvody
+from .. import config, obvody
 from .store import DATA, _write
 from .text import fold, slug
-from .. import config
 
 log = logging.getLogger(__name__)
 
 SERVICE = "https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/Prohlizeci_sluzba_nad_daty_RUIAN/MapServer"
-L_ADDRESS, L_STREET, L_PARCEL, L_MOMC, L_PART = 1, 4, 5, 8, 11
+L_ADDRESS, L_STREET, L_PARCEL, L_KU, L_MOMC, L_PART, L_OBEC = 1, 4, 5, 7, 8, 11, 12
 OBEC = config.get().uzemi.obec.ruian   # the town (RÚIAN)
+TOWN = config.get().uzemi.obec.nazev
 MOMC = obvody.DEFAULT.momc             # the web's obvod; None when the web is about the whole town
 BBOX = config.get().uzemi.mapa.adresy or config.get().uzemi.mapa.obec   # where addresses are looked up
-KU = {  # katastrální území that the minutes mention -> RÚIAN code
-    "pardubice": 717657, "drazkovice": 632252, "nove jesencany": 718084,
-    "stare jesencany": 754412, "pardubicky": 717835, "semtin": 747386,
-    "nemosice": 703249, "svitkov": 718033,
-}
-KU_NAME = {"pardubice": "Pardubice", "drazkovice": "Dražkovice", "nove jesencany": "Nové Jesenčany",
-           "stare jesencany": "Staré Jesenčany", "pardubicky": "Pardubičky", "semtin": "Semtín",
-           "nemosice": "Nemošice", "svitkov": "Svítkov"}
 POZEMKOVA, STAVEBNI = 2, 1   # druhcislovanikod
-# colloquial or outdated street names -> RÚIAN name
-ALIASES = {
-    "csa": "Čs. armády", "ceskoslovenske armady": "Čs. armády", "cacka": "Čacké",
-    "resslova": "Josefa Ressla", "zborovskeho namesti": "Zborovské náměstí",
-    "zborovskeho nam.": "Zborovské náměstí", "spravedlnosti": "Na Spravedlnosti",
-    "dukelske namesti": "náměstí Dukelských hrdinů",
-}
 GENERIC = {"namesti": "nam.", "trida": "tr.", "nabrezi": "nabr."}
-DECOR = {"ul", "ulice", "a", "c", "p", "pardubice"}
 # allowed around an address (with numbers), never around a bare street name
 DESCRIPTORS = {"areal", "budova", "objekt", "bytovy", "dum", "rd", "vnitroblok"}
 MAX_RANGE = 12           # "153 – 174" is a stretch of road, not 22 houses: endpoints only
@@ -125,7 +114,8 @@ def _cached(cache: Cache, key: str, fetch):
     return cache[key]
 
 
-def _bbox_params(bbox: tuple = BBOX) -> dict:
+def _bbox_params(bbox: tuple | None = None) -> dict:
+    bbox = bbox or BBOX
     return {"geometry": ",".join(map(str, bbox)), "geometryType": "esriGeometryEnvelope",
             "inSR": 4326, "spatialRel": "esriSpatialRelIntersects"}
 
@@ -142,6 +132,14 @@ def _merge(geoms: list[dict]) -> dict | None:
     return {"type": "Multi" + kind, "coordinates": parts}
 
 
+def katastry(cache: Cache) -> list[list]:
+    """[[kód, název, obec]] of the katastrální území inside the box where addresses are looked
+    up: the town's and its neighbours' (a town's resolutions sell and buy land next door too)."""
+    return _cached(cache, "katastry@" + ",".join(map(str, BBOX)), lambda: sorted(
+        [f["properties"]["kod"], f["properties"]["nazev"], f["properties"]["obec"]]
+        for f in _query(L_KU, "1=1", "kod,nazev,obec", with_geometry=False, **_bbox_params())))
+
+
 def streets(cache: Cache) -> list[list]:
     return _cached(cache, f"streets:{OBEC}", lambda: sorted(
         [f["properties"]["kod"], f["properties"]["nazev"]]
@@ -154,6 +152,10 @@ def parts(cache: Cache) -> list[str]:
 
 
 def momc_polygon(cache: Cache) -> dict:
+    """The web's area: its obvod, or the whole town on a web about the town."""
+    if MOMC is None:
+        return _cached(cache, f"obec:{OBEC}", lambda: _merge(
+            [f["geometry"] for f in _query(L_OBEC, f"kod={OBEC}", "kod", maxAllowableOffset=0.00002)]))
     return _cached(cache, f"momc:{MOMC}", lambda: _merge(
         [f["geometry"] for f in _query(L_MOMC, f"kod={MOMC}", "kod", maxAllowableOffset=0.00002)]))
 
@@ -163,9 +165,10 @@ def street_geometry(cache: Cache, kod: int) -> dict | None:
         [f["geometry"] for f in _query(L_STREET, f"kod={kod}", "kod", maxAllowableOffset=0.00001)]))
 
 
-def addresses(cache: Cache, field: str, n: int, bbox: tuple = BBOX) -> list[dict]:
-    """Address points around Pardubice (inside `bbox`) with čp. (`cp`) or č. o. (`co`) = n."""
+def addresses(cache: Cache, field: str, n: int, bbox: tuple | None = None) -> list[dict]:
+    """Address points around the town (inside `bbox`) with čp. (`cp`) or č. o. (`co`) = n."""
     col = {"cp": "cislodomovni", "co": "cisloorientacni"}[field]
+    bbox = bbox or BBOX
 
     def fetch():
         out = []
@@ -216,8 +219,55 @@ def _key(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+# --- the town's names (RÚIAN + configuration) ---------------------------------------------
+
+def aliases() -> dict[str, str]:
+    """`uzemi.ulice_aliasy` by key: colloquial or outdated street name -> RÚIAN name."""
+    return {_key(k): v for k, v in config.get().uzemi.ulice_aliasy.items()}
+
+
+# words around a place that say nothing: „ul.“, „č. p.“, the town's own name
+DECOR = {"ul", "ulice", "a", "c", "p"} | set(fold(TOWN).replace("-", " ").split())
+
+_KU: dict[str, tuple[int, str]] | None = None
+
+
+def _ku_table(rows: list[list]) -> dict[str, tuple[int, str]]:
+    """Folded name -> (code, name), with the short forms documents use when they are unambiguous:
+    „Hostovice“ for „Hostovice u Ústí nad Labem“, „Trnovany“ for „Teplice-Trnovany“."""
+    # the town's own k. ú. win over a neighbour's of the same name
+    table = {_key(n): (k, n) for k, n, obec in sorted(rows, key=lambda r: r[2] == OBEC)}
+    short = defaultdict(set)
+    town = _key(TOWN)
+    for key in table:
+        if " u " in key:
+            short[key.split(" u ")[0]].add(key)
+        if key.startswith(town + "-"):
+            short[key[len(town) + 1:]].add(key)
+    table.update({s: table[next(iter(ks))] for s, ks in short.items() if len(ks) == 1 and s not in table})
+    return table
+
+
+def kus(cache: Cache | None = None) -> dict[str, tuple[int, str]]:
+    """The town's katastrální území (folded name -> (code, name)), from RÚIAN through the
+    cache; without the network and not cached yet: none (parcels then aren't looked up)."""
+    global _KU
+    if _KU is None:
+        try:
+            _KU = _ku_table(katastry(cache if cache is not None else Cache(offline=True)))
+        except LookupError:
+            return {}
+    return _KU
+
+
+def default_ku() -> str | None:
+    """The k. ú. named like the town (Pardubice, Teplice, Ústí nad Labem), for parcels without one."""
+    k = _key(TOWN)
+    return k if k in kus() else None
+
+
 class Names:
-    """Matcher for Pardubice street names and town parts inside a place string."""
+    """Matcher for the town's street names and town parts inside a place string."""
 
     def __init__(self, street_rows: list[list], part_names: list[str]):
         self.kod = {name: kod for kod, name in street_rows}
@@ -228,7 +278,7 @@ class Names:
                 variants[v].add(name)
         index = dict(exact)
         index.update({v: next(iter(ns)) for v, ns in variants.items() if len(ns) == 1 and v not in exact})
-        index.update({a: n for a, n in ALIASES.items() if n in self.kod})
+        index.update({a: n for a, n in aliases().items() if n in self.kod})
         self.streets = index
         self.parts = {_key(p): p for p in part_names}
         self._re_street = self._alternation(self.streets)
@@ -261,13 +311,13 @@ class Names:
 
 
 CP_RE = re.compile(r"(?<!\w)(?:c\. ?p\.?|cp\.?)(?!\w)")
-KU_RE = re.compile(r"(?:k\. ?u\.?|katastralnim uzemi)\s*(?:a obec\s+)?([a-z]+(?: [a-z]+)?)")
+KU_RE = re.compile(r"(?:k\. ?u\.?|katastralnim uzemi)\s*(?:a obec\s+)?([a-z-]+(?: [a-z-]+){0,4})")
 NUM_RE = re.compile(r"(?<![\w/])(\d+)(?:/(\d+)[a-z]?)?(?:\s*-\s*(?:c\. ?p\. ?)?(\d+))?(?![\w/])")
 
 
 def _ku_code(name: str) -> str | None:
     """'pardubice, na spravedlnosti' -> 'pardubice' (longest known k. ú. at the start)."""
-    for k in sorted(KU, key=len, reverse=True):
+    for k in sorted(kus(), key=len, reverse=True):
         if name == k or name.startswith((k + " ", k + ",")):
             return k
     return None
@@ -292,7 +342,7 @@ def parse_place(text: str, names: Names) -> dict | None:
     """{kind: address|street, ...} or None for a general place."""
     s = _key(text)
     s = KU_RE.sub(" , ", s)
-    s = re.sub(r",?\s*pardubice$", "", s).strip(" ,")
+    s = re.sub(rf",?\s*{re.escape(_key(TOWN))}$", "", s).strip(" ,")
     marker = bool(CP_RE.search(s))
     s = CP_RE.sub(" ", s)
     found, rest = names.find(s, "street")
@@ -444,7 +494,7 @@ def geocode_address(cache: Cache, p: dict, names: Names, ctx: set[str],
     """(GeoJSON point/multipoint, label) of a parsed address; geometry None if nothing matched.
 
     `ctx` holds the (folded) streets and town parts the whole resolution mentions; it decides
-    between buildings that share a bare čp. inside MO V (Dražkovice 153 vs Široká 153)."""
+    between buildings that share a bare čp. inside the web's area (Dražkovice 153 vs Široká 153)."""
     kod = names.kod.get(p["street"]) if p["street"] else None
     hits = []
     for n, co in p["numbers"]:
@@ -467,13 +517,13 @@ def geocode_address(cache: Cache, p: dict, names: Names, ctx: set[str],
             if len(sel) > 1:
                 sel = [a for a in sel if _mentions(a, ctx)] or sel
             if len(sel) > 1 and ku_hint:
-                # town parts share their k. ú.'s name (Dražkovice, Nové Jesenčany); k. ú.
-                # Pardubice is everything else
-                if ku_hint == "pardubice":
-                    other = [fold(v) for k, v in KU_NAME.items() if k != ku_hint]
+                # town parts share their k. ú.'s name (Dražkovice, Nové Jesenčany); the k. ú.
+                # named like the town is everything else
+                if ku_hint == default_ku():
+                    other = {fold(n) for k, (_, n) in kus().items() if k != ku_hint}
                     sel = [a for a in sel if not any(_in_part(a, o) for o in other)]
                 else:
-                    sel = [a for a in sel if _in_part(a, fold(KU_NAME[ku_hint]))]
+                    sel = [a for a in sel if _in_part(a, fold(kus()[ku_hint][1]))]
         a = _one_place(sel)
         if a:
             hits.append(a)
@@ -494,7 +544,7 @@ def geocode_address(cache: Cache, p: dict, names: Names, ctx: set[str],
 
 def _parcel_label(druh: int, kmen: int, pod: int | None, ku: str) -> str:
     num = f"{kmen}/{pod}" if pod else str(kmen)
-    return f"{'st. p. č.' if druh == STAVEBNI else 'p. p. č.'} {num}, k. ú. {KU_NAME[ku]}"
+    return f"{'st. p. č.' if druh == STAVEBNI else 'p. p. č.'} {num}, k. ú. {kus()[ku][1]}"
 
 
 # --- build -------------------------------------------------------------------------------
@@ -526,7 +576,7 @@ def _features(cache: Cache, names: Names, r: dict, parsed: dict, stats: dict) ->
         ok = False
         for kmen, pod in p["numbers"]:
             for druh in [p["druh"]] if p["druh"] else [POZEMKOVA, STAVEBNI]:
-                g = cache[_parcel_key(KU[p["ku"]], druh, kmen, pod)]
+                g = cache[_parcel_key(kus()[p["ku"]][0], druh, kmen, pod)]
                 if g:
                     add("parcel", _parcel_label(druh, kmen, pod, p["ku"]), t, g)
                     ok = True
@@ -569,11 +619,12 @@ def locate(places: list[str], parcels: list[str] = (), offline: bool = False) ->
     on the úřední deska). Same rules and cache as `build`; general places are skipped."""
     cache = Cache(offline)
     try:
+        kus(cache)
         names = Names(streets(cache), parts(cache))
         r = {"places": list(places), "parcels": list(parcels)}
         ku = _resolution_ku(r)
-        parsed = {t: parse_parcel(t, ku or "pardubice") for t in r["parcels"]}
-        fetch_parcels(cache, {(KU[p["ku"]], d, k, pod) for p in parsed.values() if p
+        parsed = {t: parse_parcel(t, ku or default_ku()) for t in r["parcels"]}
+        fetch_parcels(cache, {(kus()[p["ku"]][0], d, k, pod) for p in parsed.values() if p
                               for d in ([p["druh"]] if p["druh"] else [POZEMKOVA, STAVEBNI])
                               for k, pod in p["numbers"]})
         return _features(cache, names, r, parsed, _stats())
@@ -585,14 +636,15 @@ def build(offline: bool = False) -> dict:
     cache = Cache(offline)
     stats = _stats()
     try:
+        kus(cache)
         names = Names(streets(cache), parts(cache))
         rs = list(resolutions())
         parsed_parcels = {}
         for uid, r in rs:
             ku = _resolution_ku(r)
             for t in r.get("parcels", []):
-                parsed_parcels[(uid, t)] = parse_parcel(t, ku or "pardubice")
-        wanted = {(KU[p["ku"]], d, k, pod) for p in parsed_parcels.values() if p
+                parsed_parcels[(uid, t)] = parse_parcel(t, ku or default_ku())
+        wanted = {(kus()[p["ku"]][0], d, k, pod) for p in parsed_parcels.values() if p
                   for d in ([p["druh"]] if p["druh"] else [POZEMKOVA, STAVEBNI]) for k, pod in p["numbers"]}
         fetch_parcels(cache, wanted)
 
