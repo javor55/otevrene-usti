@@ -108,8 +108,9 @@ def members_page(request: Request):
 @members.get("/ucast", response_class=HTMLResponse)
 def attendance_page(request: Request, obdobi: str = ""):
     terms = [t for t in queries.terms() if t >= "2018"]
-    term = obdobi if obdobi in terms else terms[0]
-    rows = queries.attendance(term)
+    # a new town's portal has no meeting yet: an empty page, not an error
+    term = obdobi if obdobi in terms else (terms[0] if terms else "")
+    rows = queries.attendance(term) if term else []
     return tpl.TemplateResponse(request, "usneseni/attendance.html", {
         "terms": terms, "term": term,
         "zmo": [r for r in rows if r["body"] == "zmo"], "rmo": [r for r in rows if r["body"] == "rmo"],

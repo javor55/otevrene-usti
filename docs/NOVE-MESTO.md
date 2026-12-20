@@ -48,9 +48,9 @@ upozorní, že sekce zapnutá zůstala. Ostatní sekce fungují kdekoli:
 | Sekce | Odkud bere data | Co potřebuje v konfiguraci |
 |---|---|---|
 | Ulice | RÚIAN | nic (`uzemi`) |
-| Doprava (uzavírky) | NDIC, celá ČR | nic (`uzemi`) |
+| Doprava (uzavírky) | NDIC, celá ČR | `NDIC_URL`, `NDIC_USER`, `NDIC_PASSWORD` v `.env` (předplatné ŘSD); bez nich se úloha přeskočí |
 | Místa | OpenStreetMap | nic (`uzemi.obec.nazev`, `mapa.max`) |
-| Úřední deska pro lidi | zdroje desek | `sekce.uredni-deska.zdroje` (krok 6) |
+| Úřední deska pro lidi | zdroje desek | `sekce.uredni-deska.zdroje` (krok 6); karty pro lidi jen s `ANTHROPIC_API_KEY`, bez něj se úloha `deska-karty` přeskočí |
 | Usnesení | dokumenty orgánů | `organy` se `zapisy` (krok 4) |
 | Vlastní sekce, aktuality, zakázky… | zdroje | `zdroje` (krok 7) |
 

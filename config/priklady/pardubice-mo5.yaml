@@ -81,6 +81,7 @@ sekce:
   uredni-deska:
     zdroje: [mo5, mmp]
     katalog: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F00274046%2F996543981"
+    karty: data/uredni_deska      # schválené karty z obrazu (jen původní portál)
 
 # Příklad konektoru bez kódu (ADR 0004): deska magistrátu ve formátu OFN jako záznamy.
 zdroje:

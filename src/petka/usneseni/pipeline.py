@@ -114,8 +114,8 @@ def cislo(body: str) -> str | None:
 
 def can_enrich() -> bool:
     """Is a model at hand for the derived descriptions? (an API key, or the CLI backend)"""
-    import os
-    return bool(os.environ.get("ANTHROPIC_API_KEY")) or os.environ.get("LLM_BACKEND") == "claude-cli"
+    from .. import llm
+    return llm.available()
 
 
 def process(mid: str, via: str, enrich: bool = True) -> builder.Meeting:

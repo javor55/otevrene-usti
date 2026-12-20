@@ -26,6 +26,7 @@ def test_seed_fills_only_an_empty_volume(tmp_path):
 
 def test_auto_tells_the_run_what_came_out_and_what_waits(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")       # the model itself is faked below
     monkeypatch.setattr(digest, "auto", lambda ids=None: [
         {"id": "mo5-1", "headline": "Uzavírka Teplého", "state": "vydano"},
         {"id": "mo5-2", "headline": "Kácení", "state": "ceka", "why": ["úplnost 3"]},
@@ -40,6 +41,7 @@ def test_auto_tells_the_run_what_came_out_and_what_waits(monkeypatch):
 
 
 def test_nothing_new_still_notifies_for_this_task(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     monkeypatch.setattr(digest, "auto", lambda ids=None: [])
     seen = {}
     beh.run("deska-karty", execute=lambda argv: cli.auto(types.SimpleNamespace(ids=[])),
@@ -87,3 +89,21 @@ def test_preview_buttons_publish_and_go_on(monkeypatch):
     r = c.post(url, headers=auth | {"origin": "https://petka.test"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("/navrhy/mo5-2")
     assert done == [("vydat", ["mo5-1"], "clovek"), "load"]
+
+
+def test_cards_of_the_image_only_when_the_configuration_names_them(tmp_path, monkeypatch):
+    """Another town's fresh volume gets no card of Pardubice (`sekce.uredni-deska.karty` unset)."""
+    from petka.uredni_deska import cards
+    assert cards.SEED is not None and cards.SEED.name == "uredni_deska"   # the example names them
+    store = cards.CardStore(tmp_path / "vol")
+    store.seed(None)
+    assert not (tmp_path / "vol" / "digests").exists()
+
+
+def test_without_a_model_the_task_skips_instead_of_failing(monkeypatch, capsys):
+    """A new town without ANTHROPIC_API_KEY: deska-karty reports a skip, not a failure."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_BACKEND", raising=False)
+    monkeypatch.setattr(digest, "auto", lambda ids=None: (_ for _ in ()).throw(AssertionError("no model, no run")))
+    assert cli.auto(types.SimpleNamespace(ids=[])) == 0
+    assert "skipped" in capsys.readouterr().out

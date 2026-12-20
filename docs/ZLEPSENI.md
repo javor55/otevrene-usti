@@ -126,3 +126,28 @@ GORDIC Pardubic, takže Ústí by každý den stahovalo cizí rozpočet a úloha
 je nechává k doplnění. Výřez mapového podkladu se dělá ručně nástrojem `pmtiles` (krok 5
 návodu); v tomto prostředí není build.protomaps.com povolený, a tak nebyl vyzkoušen. Rozpočet
 pro jiné město čeká na Monitor státní pokladny.
+
+## 9. Ověřeno nasazením: docker-compose s Ústím od nuly (20. 12. 2026)
+
+**Co:** projektový `docker-compose.yml` s konfigurací Ústí na prázdných svazcích: sestavení
+obrazu, bootstrap, web a plánovač. Pak 37 stránek webu a všechny úlohy plánovače ručně
+(`petka beh`). Opravy z toho běhu:
+
+- karty úřední desky z obrazu jsou jen na výslovné nastavení (`sekce.uredni-deska.karty`),
+  jako data usnesení, takže se do nového města nenakopírují pardubické;
+- web celého města (bez obvodu) neměl žádné stránky ulic, protože se vybíraly jen polygonem
+  obvodu. Teď má všechny ulice obce (Ústí 647);
+- stránka účasti zastupitelů spadla, když ještě nebylo žádné jednání;
+- odkaz na GeoJSON uzavírek posílal `?obvod=<id obce>`, a to API odmítlo (422); stejně tak
+  ukázka API na /data u města bez obvodů;
+- úloha `deska-karty` bez klíče k modelu padala několikrát denně, teď se přeskočí;
+- `.env.example` uvádí přístup k NDIC (Doprava). Z textů zmizelo „Pardubice do kapsy“,
+  „vztahy s městem Pardubice“ ve slovníku témat a zmínky o smazaných sekcích.
+
+**Proč:** testy běží s konfigurací Pardubic, takže chyby, které se projeví jen u jiného města
+nebo na prázdné databázi, nemohly odhalit. Ověřit to šlo jen skutečným nasazením.
+
+**Zatím ne:** v tomto prostředí nešlo ověřit stažení PDF usnesení z rmzm.mag-ul.cz (server
+ukončí spojení), Místa z Overpass (overpass-api.de nepovolený) ani Dopravu (chybí předplatné
+NDIC). Na serveru s běžným přístupem k internetu je potřeba je spustit jednou ručně
+(`petka beh update`, `petka beh mista`).

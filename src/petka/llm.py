@@ -253,6 +253,12 @@ def from_env(env=os.environ) -> LLM:
     return AnthropicAPI(env.get("LLM_MODEL", "claude-opus-5-5"))
 
 
+def available() -> bool:
+    """Is a model at hand: an API key, or the Claude CLI backend? Jobs that only make sense with
+    one (cards of the úřední deska, reading minutes with votes) skip instead of failing."""
+    return bool(os.environ.get("ANTHROPIC_API_KEY")) or os.environ.get("LLM_BACKEND") == "claude-cli"
+
+
 @functools.cache
 def default() -> LLM:
     """The process-wide adapter, chosen once from the environment."""

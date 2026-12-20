@@ -62,8 +62,13 @@ def auto(a) -> int:
     what waits for a person, and with a database at hand (the cluster) loads the cards right away."""
     import os
 
+    from .. import llm
     from ..beh import current
     from . import digest
+    if not llm.available():
+        # a new town without a model: nothing to write, not a failure every few hours
+        print(json.dumps({"skipped": "ANTHROPIC_API_KEY (or LLM_BACKEND=claude-cli) not set", "failures": []}))
+        return 0
     report = digest.auto(ids=a.ids or None)
     print(json.dumps(report, ensure_ascii=False, indent=1))
     b = current()

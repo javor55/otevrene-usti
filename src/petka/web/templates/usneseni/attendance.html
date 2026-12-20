@@ -20,7 +20,8 @@
 </table>
 {%- endmacro %}
 {% block main %}
-<p class="term-pick">Volební období: {% for t in terms %}{% if t == term %}<b aria-current="page">{{ t|replace('-', '–') }}</b>{% else %}<a href="?obdobi={{ t }}">{{ t|replace('-', '–') }}</a>{% endif %}{{ ' ' if not loop.last }}{% endfor %}</p>
+{% if not zmo and not rmo %}<p class="note">Zatím není zpracované žádné jednání, ve kterém by zápis uváděl přítomné. Některá města zveřejňují jen výpis přijatých usnesení bez prezence; účast pak z dokumentů zjistit nejde.</p>{% endif %}
+{% if terms %}<p class="term-pick">Volební období: {% for t in terms %}{% if t == term %}<b aria-current="page">{{ t|replace('-', '–') }}</b>{% else %}<a href="?obdobi={{ t }}">{{ t|replace('-', '–') }}</a>{% endif %}{{ ' ' if not loop.last }}{% endfor %}</p>{% endif %}
 <p class="note">Podíl jednání, na kterých byl zastupitel podle prezence v zápisu přítomen, z jednání konaných v době jeho mandátu (náhradník se počítá od nástupu). Pozdní příchod nebo dřívější odchod se počítá jako účast.</p>
 <section class="year">
   <h2 class="year-no">Zastupitelstvo</h2>

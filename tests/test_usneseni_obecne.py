@@ -146,3 +146,23 @@ def test_organs_and_unit_are_named_from_the_configuration():
     assert "bez „ZMO schvaluje“" in enrich.system()
     town = dataclasses.replace(obvody.DEFAULT, momc=None, label="město Ústí nad Labem")
     assert obvody.DEFAULT.koho == "městského obvodu Pardubice V" and town.koho == "města Ústí nad Labem"
+
+
+def test_attendance_of_a_new_town_without_meetings(monkeypatch):
+    """Right after a new town's deployment there is no meeting yet: the page says so, no error."""
+    from fastapi.testclient import TestClient
+
+    from petka.usneseni import web as usn_web
+    from petka.web.app import app
+    monkeypatch.setattr(usn_web.queries, "terms", lambda: [])
+    r = TestClient(app).get("/radnice/zastupitele/ucast")
+    assert r.status_code == 200 and "Zatím není zpracované žádné jednání" in r.text
+
+
+def test_a_web_about_the_whole_town_has_every_street():
+    """Teplice or Ústí without an obvod web: no polygon to cut with, so all streets with a line."""
+    from petka.ulice.streets import in_town
+    line = {"type": "LineString", "coordinates": [[13.8, 50.6], [13.81, 50.61]]}
+    short = {"type": "LineString", "coordinates": [[13.8, 50.6], [13.8001, 50.6001]]}
+    got = in_town([[1, "Školní"], [2, "Dubská"], [3, "Bez čáry"], [4, "Školní"]], {1: short, 2: line, 4: line})
+    assert [(s.name, s.kod) for s in got] == [("Dubská", 2), ("Školní", 4)]

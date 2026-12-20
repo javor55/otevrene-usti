@@ -21,7 +21,17 @@ from ..usneseni.store import ROOT
 from .jobs import REDACTED_TITLE
 
 DATA = Path(os.environ.get("DATA_DIR", ROOT / "data")) / "uredni_deska"
-SEED = ROOT / "data" / "uredni_deska"
+
+
+def _seed_dir() -> Path | None:
+    """Reviewed cards that come with the image (`sekce.uredni-deska.karty`; MO Pardubice V:
+    data/uredni_deska). Another town names none, so no Pardubice card gets into its data."""
+    from .. import config
+    p = (getattr(config.get().sekce.get("uredni-deska"), "model_extra", None) or {}).get("karty")
+    return ROOT / p if p else None
+
+
+SEED = _seed_dir()
 WORK = Path(os.environ.get("DESKA_WORK", "/tmp/petka-deska"))
 FILE = "digest.json"
 
@@ -179,12 +189,12 @@ class CardStore:
 
     # --- sync --------------------------------------------------------------------------------
 
-    def seed(self, source: Path = SEED) -> None:
+    def seed(self, source: Path | None = SEED) -> None:
         """Published cards from the image (git) into an empty store – a fresh volume of a new install.
         Since the cards are written in the cluster (CronJob deska-karty, 9. 12. 2026) the volume is
         the source of truth: a store that has cards is never overwritten from the image, or a card
         taken down or joined by a copy in the cluster would come back as it is in git."""
-        if self.root.resolve() == source.resolve() or not (source / "digests").exists():
+        if source is None or self.root.resolve() == source.resolve() or not (source / "digests").exists():
             return
         if self.digests.is_dir() and any(self.digests.iterdir()):
             return

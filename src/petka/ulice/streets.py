@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from shapely.geometry import shape
 
-from .. import db
+from .. import db, obvody
 from ..spolecne.projekce import MIN_SHARE, centre
 from ..usneseni.geo import OBEC
 from ..usneseni.text import fold, slug
@@ -52,11 +52,26 @@ def in_obvod(names: list[list], geoms: dict[int, dict | None], polygon: dict, mi
     return sorted(out.values(), key=lambda s: fold(s.name))
 
 
+def in_town(names: list[list], geoms: dict[int, dict | None]) -> list[Street]:
+    """Every street of the town with a geometry: the streets of a web about the whole town
+    (it has no obvod polygon to cut them with). Two streets of one name: the longer one."""
+    out = {}
+    for kod, name in names:
+        g = geoms.get(kod)
+        if not g or not shape(g).length:
+            continue
+        s = slug(name)
+        if s not in out or shape(g).length > shape(out[s].geometry).length:
+            out[s] = Street(s, name, kod, g, 1.0)
+    return sorted(out.values(), key=lambda s: fold(s.name))
+
+
 _cache: dict[str, tuple[float, dict[str, Street]]] = {}
 
 
 def streets(obvod: str) -> dict[str, Street]:
-    """{slug: Street} of the obvod (empty until RÚIAN has been fetched into the cache)."""
+    """{slug: Street} of the obvod, or of the whole town for the town's own unit (empty until
+    RÚIAN has been fetched into the cache)."""
     hit = _cache.get(obvod)
     if hit and time.monotonic() - hit[0] < TTL:
         return hit[1]
@@ -67,7 +82,10 @@ def streets(obvod: str) -> dict[str, Street]:
     names = rows.get(f"streets:{OBEC}") or []
     polygon = (rows.get(f"momc_all:{OBEC}") or {}).get(obvod)
     geoms = {int(k.split(":", 1)[1]): v for k, v in rows.items() if k.startswith("street:")}
-    out = {s.slug: s for s in in_obvod(names, geoms, polygon)} if polygon else {}
+    if obvod == obvody.TOWN_UNIT.id:          # a web about the whole town (no obvody, or all of them)
+        out = {s.slug: s for s in in_town(names, geoms)}
+    else:
+        out = {s.slug: s for s in in_obvod(names, geoms, polygon)} if polygon else {}
     _cache[obvod] = (time.monotonic(), out)
     return out
 

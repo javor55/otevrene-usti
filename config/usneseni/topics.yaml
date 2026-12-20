@@ -15,17 +15,17 @@ topics:
   kultura-akce: Kultura, společenské akce a zpravodaj
   socialni: Sociální oblast, senioři a zdraví
   bezpecnost: Bezpečnost a pořádek
-  uzemni-planovani: Územní plánování a rozvoj obvodu
+  uzemni-planovani: Územní plánování a rozvoj obce nebo obvodu
   bydleni: Bydlení a byty
   organizace: Organizace úřadu, odměny a personální věci
   komise-vybory: Komise, výbory a jejich členové
   kontrola: Kontrola plnění usnesení a audit
-  vztahy-mesto: Vztahy s městem Pardubice a stanoviska k jeho záměrům
+  vztahy-mesto: Vztahy s městem, krajem a dalšími úřady, stanoviska k jejich záměrům
   vyhlasky-pravidla: Vyhlášky, směrnice a pravidla
   ostatni: Ostatní
 kinds:
-  stanovisko: Stanovisko obvodu k žádosti/záměru města (souhlas/nesouhlas)
-  majetek: Majetková dispozice obvodu (nájem, výpůjčka, věcné břemeno, prodej)
+  stanovisko: Stanovisko k žádosti nebo záměru jiného úřadu (souhlas/nesouhlas)
+  majetek: Majetková dispozice obce nebo obvodu (nájem, výpůjčka, věcné břemeno, prodej)
   rozpoctove-opatreni: Rozpočtové opatření nebo změna rozpočtu
   rozpocet: Rozpočet, závěrečný účet, rozbor hospodaření
   dotace: Poskytnutí nebo přijetí dotace, daru
