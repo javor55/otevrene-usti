@@ -232,6 +232,43 @@ def test_html_page_by_css_selectors():
     assert b.url == "https://www.example.org/uredni-deska/detail?id=18" and b.plati_do is None
 
 
+def test_html_selectors_look_only_inside_the_item():
+    """Board rows as <div>s (the CMS of Ústí): `div:nth-child(2)` is the row's second column,
+    never the row itself, even when the row is the second <div> of the list. An empty board still
+    has its header row, which has no title, so the page is valid and gives no records."""
+    import datetime as dt
+
+    from petka.zdroje.formaty import records
+    page = """<meta charset="utf-8"><div class="news-ud"><div class="row news-item-header"><div>Vyvěšeno</div><div>Sejmuto</div>
+    <div>Dokument</div></div><div class="row news-item"><div>18.12.2026</div><div>8.1.2027</div>
+    <div><a href="/a.pdf">Oznámení ČEZ</a><br><em>Přerušení dodávky</em></div></div>
+    <div class="row news-item"><div>16.12.2026</div><div>2.1.2027</div><div><a href="/b.pdf">Vyhláška</a></div></div>
+    </div>""".encode()
+    m = {"polozky": ".news-ud > .row", "klic": None, "titulek": "div:nth-child(3) > a",
+         "url": "div:nth-child(3) > a@href", "text": "div:nth-child(3) em",
+         "zverejneno": "div:nth-child(1)", "do": "div:nth-child(2)"}
+    a, b = records(page, _html_source(**m))
+    assert (a.titulek, a.text, a.zverejneno, a.plati_do) == (
+        "Oznámení ČEZ", "Přerušení dodávky", dt.datetime(2026, 12, 18), dt.datetime(2027, 1, 8))
+    assert (b.titulek, b.text, b.plati_do) == ("Vyhláška", None, dt.datetime(2027, 1, 2))
+    empty = page.split(b'<div class="row news-item">')[0] + b"</div>"
+    assert records(empty, _html_source(**m)) == []
+
+
+def test_feed_with_a_bare_ampersand_is_read():
+    """A feed with an unescaped `&` in a link (ÚMO Střekov) is read; other broken XML stays an error."""
+    from petka.zdroje.formaty import FormatError, records
+    from petka.zdroje.model import Zdroj
+    z = Zdroj(id="zpravy", nazev="Zprávy", druh="zprava", stahovani={"url": "https://x.org/rss", "format": "rss"},
+              mapovani={"titulek": "title", "url": "link"})
+    feed = (b'<?xml version="1.0"?><rss><channel><item><title>Fotogalerie &amp; video</title>'
+            b'<link>https://fb.com/set/?set=a.1&type=3</link></item></channel></rss>')
+    (r,) = records(feed, z)
+    assert (r.titulek, r.url) == ("Fotogalerie & video", "https://fb.com/set/?set=a.1&type=3")
+    with pytest.raises(FormatError):
+        records(b"<rss><item><title>x</item></rss>", z)
+
+
 def test_html_page_that_changed_is_an_error_not_an_empty_board():
     from petka.zdroje.formaty import FormatError, records
     with pytest.raises(FormatError, match="nic nenašel"):

@@ -2,6 +2,7 @@
 petka.zdroje.obecne): checked when the configuration loads, a page in the menu that lists the
 records of its sources (a fresh interpreter: the registry and the menu are built at import)."""
 
+import copy
 import json
 import os
 import subprocess
@@ -9,13 +10,15 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from petka import config
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = (ROOT / "config" / "priklady" / "usti.yaml").read_text().replace("\nzdroje: []\n", "\n")
+BASE = yaml.safe_load((ROOT / "config" / "priklady" / "usti.yaml").read_text())
 
 OWN = """
+sekce:
   akce:
     typ: seznam
     nazev: Akce ve městě
@@ -36,19 +39,28 @@ zdroje:
 """
 
 
+def with_own(own: str) -> str:
+    """The Ústí example with the sections and sources of `own` added to its own."""
+    data, extra = copy.deepcopy(BASE), yaml.safe_load(own)
+    data.setdefault("sekce", {}).update(extra["sekce"])
+    data["zdroje"] = (data.get("zdroje") or []) + extra["zdroje"]
+    return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+
+
 def test_own_sections_are_checked():
-    assert config.parse(BASE + OWN).sekce["akce"].typ == "seznam"
+    assert config.parse(with_own(OWN)).sekce["akce"].typ == "seznam"
     with pytest.raises(config.ConfigError) as e:
-        config.parse(BASE + OWN.replace("    otazka: Co se ve městě chystá?\n", ""))
+        config.parse(with_own(OWN.replace("    otazka: Co se ve městě chystá?\n", "")))
     assert any("nazev" in m and "otazka" in m for _, m in e.value.errors)
     with pytest.raises(config.ConfigError) as e:
-        config.parse(BASE + OWN.replace("zdroje: [kalendar]", "zdroje: [kalendar, neni]"))
+        config.parse(with_own(OWN.replace("zdroje: [kalendar]", "zdroje: [kalendar, neni]")))
     assert any("neznámý zdroj neni" in m for _, m in e.value.errors)
     with pytest.raises(config.ConfigError):
-        config.parse(BASE + OWN.replace("  akce:\n", "  Akce Města:\n"))
+        config.parse(with_own(OWN.replace("  akce:\n", "  Akce Města:\n")))
 
 
 PROBE = """
+import copy
 import json
 from petka import db, nav, sections
 ok = True
@@ -86,7 +98,7 @@ print(json.dumps(out))
 
 def test_own_section_is_a_page_of_its_area(tmp_path):
     cfg = tmp_path / "portal.yaml"
-    cfg.write_text(BASE + OWN, encoding="utf-8")
+    cfg.write_text(with_own(OWN), encoding="utf-8")
     env = {**os.environ, "PETKA_CONFIG": str(cfg), "PYTHONUTF8": "1"}
     out = subprocess.run([sys.executable, "-c", PROBE], env=env, capture_output=True, text=True, check=True,
                          cwd=ROOT, timeout=180)

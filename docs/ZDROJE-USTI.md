@@ -38,3 +38,67 @@ Kódy RÚIAN z prohlížecí služby ČÚZK (vrstva 12 Obec, vrstva 8 MOMC).
    místa, ulice, uzavírky, mapa.
 2. Úřední deska města potřebuje buď nalezený export OFN, nebo HTML adaptér.
 3. Usnesení: zdroj je jasný (PDF přes `rmzm.mag-ul.cz`), náročnost určí formát hlasování.
+
+---
+
+## Inventura 20. 12. 2026 (hloubkový webový výzkum)
+
+Výzkum podle [PROMPT-ANALYZA-USTI.md](PROMPT-ANALYZA-USTI.md). Stavy: **ověřeno** = výzkum
+viděl data, **odkaz** = adresa doložená, obsah neviděl, **nenalezeno**. Ve sloupci *Konfigurace*
+je, co z toho je v `config/priklady/usti.yaml`.
+
+### Opravy a upozornění k výsledku
+
+- **NKOD `00277819/998413780` není deska Severní Terasy**, ale Dvora Králové nad Labem (výzkum
+  to sám cituje). Nepoužívat. OFN export desky se nenašel u města ani u žádného obvodu.
+- **Zrušení městských obvodů – ověřeno.** Výpis usnesení ZM 12/2Z/26 ze 14. 12. 2026 (sken na
+  desce magistrátu, rubrika Různé, vyvěšeno 15. 12. 2026, zdroj `deska-ruzne` ho sám stáhl): ZM
+  rozhodlo zrušit všechny čtyři obvody **ke dni 30. 4. 2027**. Zrušení padá, bude-li do 30 dnů od
+  zveřejnění podán návrh na místní referendum v obvodu. Do 31. 3. 2027 má primátor předložit
+  stav převodu agend, případně návrh jiného termínu. Postup v konfiguraci: do 30. 4. 2027 nic
+  neměnit; potom z `uzemi.obvody` obvody odebrat (portál umí obec bez obvodů) a jejich zdroje
+  `deska-*` a `zpravy-*` obvodů vypnout (`zapnuto: false`), stažené záznamy zůstanou.
+- Obvody nemají vlastní IČO (všechny 00081531); Registr smluv a Monitor je slučují s městem.
+  IČO 06216137 u Severní Terasy v konfiguraci je třeba ověřit.
+- `nestemice.cz` **není** web obvodu (generované zprávy); oficiální je `nestemice.eu`.
+
+### Zdroje
+
+| Oblast | Zdroj | Formát | Stav | Konfigurace |
+|---|---|---|---|---|
+| Úřední deska | weby 4 obvodů `…/cz/uredni-deska/` (stejná šablona: řádky `div.news-item` Vyvěšeno, Sejmuto, Dokument) | HTML | **vyzkoušeno 20. 12.** (35–127 položek) | `deska-mesto`, `-nestemice`, `-terasa`, `-strekov` |
+| Úřední deska | magistrát po rubrikách `usti.cz/…/uredni-deska/<rubrika>/` | HTML | **vyzkoušeno 20. 12.** (výběrová řízení teď prázdná) | `deska-vyhlasky`, `-prodeje`, `-rozpocet`, `-ruzne`, `-vyberova-rizeni`; dražby ne (jména dlužníků) |
+| Usnesení ZM, RM | `usti.cz/…/pozvanky-usneseni-zm.html`, `…-rm.html`; PDF `rmzm.mag-ul.cz/sflf/get.php?id=<sha1>` (nové), `usti.cz/files/rm-zm/{NN}zm{YYYY}.pdf`, `z{NN}zm{YYYY}.pdf` (zápisy) | HTML + textové PDF | ověřeno | sekce Usnesení: potřebuje obecný sběr odkazů (plán F7) |
+| Hlasování | ZM jen součty pro/proti/zdržel; RM jmenuje zdržené a proti; ZMO bez hlasování | PDF | ověřeno | – |
+| Čísla usnesení | ZM `473/25Z/26`, RM `86/6R/19` (od 2019), dříve `\d+/\d{2}` | | ověřeno | pro parser F7 |
+| Usnesení obvodů | ÚMO město `mesto-ul.cz/files/cz/zastupitelstvo/usneseni-zmo/zmo_{NN}_{YYYY}[a].pdf` (datum brát z textu), Sev. Terasa `…/usn_zmo-{YYYY}-{N}.pdf` (2018 s jmény dlužníků), Neštěmice, Střekov | PDF | ověřeno / odkaz | F7 |
+| Rozpočet | Monitor státní pokladny (IČO 00081531 a IČO příspěvkových organizací) | API, CSV, XML | odkaz | sekce Rozpočet: adaptér Monitoru (zatím GORDIC Pardubic) |
+| Rozpočty obvodů | rubriky „Rozpočet…“ na deskách obvodů (přílohy PDF) | PDF | ověřeno | přijdou s deskami obvodů |
+| Smlouvy | Registr smluv, dump `data.smlouvy.gov.cz/index.xml` (filtr IČO) | XML | odkaz | potřebuje filtr podle IČO (velké měsíční soubory) |
+| Zakázky | město E-ZAK `zakazky.usti.cz/profile_display_2.html` (`?page=N`); ÚMO město a Střekov Tender arena; Sev. Terasa uverejnovani.cz | HTML | **vyzkoušeno 20. 12.** (město, 15 na stránce; zakázka = `<tbody>` o dvou řádcích) | `zakazky-mesto` |
+| Faktury, objednávky | – | – | nenalezeno | žádost dle 106 |
+| Uzavírky | NDIC (`mobilitydata.rsd.cz`), Portál krizového řízení ÚK `pkr.kr-ustecky.cz/pkr/dopravni-situace/?p=N` | DATEX II, HTML | odkaz / ověřeno | NDIC už má sekce Uzavírky; PKR je za celý kraj a zdroj zatím neumí filtrovat řádky |
+| MHD | DÚK `tabule.portabo.cz/api/v1-tabule` (GTFS, GTFS-RT), DPmÚL bez vlastního GTFS | API | odkaz | později |
+| Parkování | MSÚL, jen texty a ceníky | HTML | ověřeno | – |
+| Čištění, zimní údržba | usti.cz dopravní portál, starší ArcGIS Online | HTML | odkaz | – |
+| Ovzduší | ČHMÚ stanice UULK, UULM, UULV (`opendata.chmi.cz`) | JSON | odkaz | později |
+| Odpady | `odpady.usti.cz`, kalendář OŽP; 400 stanovišť bez souřadnic | HTML, PDF | ověřeno | – |
+| GIS města | ArcGIS Server `mapy.usti.cz/server/rest/services/Ostatni/Ostatni/MapServer` (50 vrstev: úřady, školy, hřiště, zastávky, zeleň 2009, cyklotrasy…), `UPD/`, `UAP/`; `…/query?where=1=1&outFields=*&outSR=4326&f=geojson`, max 2000 objektů | GeoJSON | **vyzkoušeno 20. 12.** (vrstva 23: 91 hřišť, pole NAZEV, VYBAVENI, POVRCH, PROVOZOVATEL, FOTO_1…) | `hriste` |
+| Investice | mapová aplikace Významné projekty (`mapy.usti.cz/APPS/projekty/`, metadata `MetadataLegendy/SluzbyVrstvyPodklMapy.aspx?kod=82&typ=wab`) | ArcGIS | ověřeno katalog | najít REST službu v metadatech |
+| Akce | kalendář `usti.cz/cz/volny-cas/kalendar-akci.html` (RSS?), Knihovna ÚK RSS | HTML, RSS | odkaz | ověřit adresu RSS |
+| Zprávy | aktuality města `usti.cz/cz/rss-kanal-statutarniho-mesta-usti-nad-labem.html`, obvodů `…/cz/rss-kanal.html` (WebJET, 10 posledních) | RSS | **vyzkoušeno 20. 12.** (Střekov má v kanálu neošetřené `&`, čtečka to snese) | `zpravy-mesto`, `zpravy-umo-mesto`, `-nestemice`, `-terasa`, `-strekov`; autor (jméno, e-mail) se neukládá |
+| Podněty | Munipolis ÚMO město `mesto-ul.munipolis.cz/vypis-podnetu-a-zavad` | HTML | ověřeno | **ne**: v textech jména občanů |
+| Volby | ČSÚ v NKOD | CSV, XML | odkaz | – |
+
+Licence: weby města, GIS ani profil zadavatele otevřenou licenci neuvádějí. Na portálu se
+proto ukazuje jen titulek, datum a odkaz na originál (jako dosud u desky); export záznamů
+jako otevřených dat se bez `licence` u zdroje nedělá.
+
+### Doporučené žádosti (106/1999 Sb.)
+
+1. Adresa exportu úřední desky podle OFN (systém EUD) a archivace desek rušených obvodů.
+2. Jmenovité hlasování ZM ze systému v sále, CSV/JSON.
+3. Faktury, objednávky a dotace jako pravidelný CSV export.
+4. Otevřená licence pro služby `mapy.usti.cz` a vrstvy stanovišť odpadu, čištění, parkovacích zón.
+5. Adresa XML exportu profilu zadavatele E-ZAK (VVZ 512989).
+

@@ -1071,5 +1071,10 @@
   ],
   "title": "Konfigurace portálu otevřených dat",
   "type": "object",
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "patternProperties": {
+    "^x-": {
+      "description": "Vlastní blok souboru (sdílený přes YAML kotvy &jmeno / *jmeno); portál ho nečte."
+    }
+  }
 }

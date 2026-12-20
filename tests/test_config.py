@@ -79,3 +79,12 @@ def test_schema_describes_the_file():
     s = config.schema()
     assert set(s["required"]) == {"portal", "uzemi"}
     json.dumps(s)          # serialisable for the editor
+
+
+def test_x_blocks_are_shared_through_anchors():
+    """Top-level x- keys are the file's own (YAML anchors), as in docker-compose (usti.yaml)."""
+    base = (Path(__file__).parent.parent / "config" / "priklady" / "usti.yaml").read_text(encoding="utf-8")
+    c = config.parse(base)
+    desky = [z for z in c.zdroje if z.id.startswith("deska-")]
+    assert len(desky) >= 5 and len({z.mapovani.polozky for z in desky}) == 1      # one shared block
+    assert "^x-" in config.schema()["patternProperties"]

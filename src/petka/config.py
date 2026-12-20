@@ -260,6 +260,9 @@ def parse(text: str, path: str = "<text>") -> Config:
         raise ConfigError(path, [("", f"neplatný YAML: {e}")]) from None
     if not isinstance(data, dict):
         raise ConfigError(path, [("", "konfigurace musí být mapa (klíč: hodnota)")])
+    # top-level keys starting with x- are the file's own: blocks shared through YAML anchors
+    # (&deska … *deska), as in docker-compose; the portal ignores them
+    data = {k: v for k, v in data.items() if not str(k).startswith("x-")}
     try:
         return Config.model_validate(_expand(data))
     except ValidationError as e:
@@ -289,6 +292,7 @@ def schema() -> dict:
     s = Config.model_json_schema()
     s["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     s["title"] = "Konfigurace portálu otevřených dat"
+    s["patternProperties"] = {"^x-": {"description": "Vlastní blok souboru (sdílený přes YAML kotvy &jmeno / *jmeno); portál ho nečte."}}
     return s
 
 

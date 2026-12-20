@@ -14,7 +14,10 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
+
+from lxml import etree
 
 from .model import Zdroj
 
@@ -67,11 +70,35 @@ def _text(el) -> str:
     return " ".join(el.text_content().split())
 
 
+@lru_cache(maxsize=512)
+def _inside(sel: str):
+    """XPath of a CSS selector among the item's descendants only. lxml's `el.cssselect` also
+    matches the item itself (descendant-or-self), so `div:nth-child(2)` on a board row that is
+    itself the 2nd <div> of its list would give the whole row instead of its second column."""
+    from cssselect import HTMLTranslator
+    return etree.XPath(HTMLTranslator().css_to_xpath(sel, prefix="descendant::"))
+
+
+_BARE_AMP = re.compile(rb"&(?!(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#x[0-9A-Fa-f]+);)")
+
+
+def _xml_root(body: bytes) -> ET.Element:
+    """The parsed document; a bare `&` (an unescaped link such as `?set=a.1&type=3`, the common
+    fault of hand-made feeds, e.g. ÚMO Střekov) is escaped and parsing tried once more."""
+    try:
+        return ET.fromstring(body)
+    except ET.ParseError:
+        fixed = _BARE_AMP.sub(b"&amp;", body)
+        if fixed == body:
+            raise
+        return ET.fromstring(fixed)
+
+
 def _html_get(el, path: str) -> list[Any]:
     """A CSS selector inside an HTML item: its text, `sel@attr`, `@attr` of the item, `.` itself."""
     sel, _, attr = path.partition("@")
     sel = sel.strip()
-    found = [el] if sel in ("", ".") else el.cssselect(sel)
+    found = [el] if sel in ("", ".") else _inside(sel)(el)
     if attr:
         return [e.get(attr).strip() for e in found if e.get(attr)]
     return [_text(e) for e in found]
@@ -124,7 +151,7 @@ def items(body: bytes, z: Zdroj, encoding: str | None = None) -> list[Any]:
         if fmt == "xlsx":
             return _xlsx(body, z)
         if fmt in ("xml", "rss"):
-            root = ET.fromstring(body)
+            root = _xml_root(body)
             if fmt == "rss":
                 _strip_ns(root)
             path = where or (".//item" if fmt == "rss" and root.find(".//item") is not None else
