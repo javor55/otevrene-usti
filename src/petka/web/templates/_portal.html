@@ -40,7 +40,7 @@
 
 {#- a column chart (Podněty by month, a street's resolutions by year): every column its total
     over it and its dark part (`done`), with its number inside unless `inner` is false; `m` as
-    podnety.stats.months -#}
+    ulice.queries.resolution_years -#}
 {% macro column_chart(m, unit, inner=True) -%}
 <div class="rz-chart pd-chart" role="img" aria-label="{{ m.label }}">
   <div class="rz-axis pd-ph"><b class="rz-axis-u">{{ unit }}</b>{% for t in m.ticks %}<span style="bottom:calc(var(--ph) * {{ t.f }})">{{ t.v }}</span>{% endfor %}</div>

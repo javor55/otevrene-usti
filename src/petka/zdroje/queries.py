@@ -36,6 +36,26 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
         return conn.execute(sql, [*args, limit, offset]).fetchall()
 
 
+def o_ulici(nazev: str, od: dt.date, limit: int = 100) -> list[dict]:
+    """Active records published (or first seen) since `od` whose title, text or address names the
+    street: its whole name, case and accents aside. Newest first."""
+    from .web import zdroj_nazvy
+    vzor = "%" + fold_sql(nazev) + "%"
+    with db.pool().connection() as conn:
+        rows = conn.execute(
+            f"""SELECT {COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND coalesce(zverejneno, prvni) >= %s
+                AND public.unaccent(lower(concat_ws(' ', titulek, text, adresa))) LIKE %s
+                ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (od, vzor, limit)).fetchall()
+    names = zdroj_nazvy()
+    return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"])} for r in rows]
+
+
+def fold_sql(s: str) -> str:
+    """Lower case without diacritics, LIKE's own characters escaped."""
+    from ..spolecne.slova import fold
+    return fold(" ".join(s.split())).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def behy() -> dict[str, dict]:
     """The last run of every source: {zdroj: {...}}."""
     with db.pool().connection() as conn:

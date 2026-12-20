@@ -6,7 +6,7 @@
 {% block main %}
 <div class="prose wide">
 <h2>Datové sady</h2>
-<nav class="switch" aria-label="Datová sada" data-tabs>{% if SECTION_ON('usneseni') %}<a href="#usneseni" data-tab="usneseni" aria-current="true">Usnesení</a>{% endif %}{% if SECTION_ON('uredni-deska') %}<a href="#uredni-deska" data-tab="uredni-deska">Úřední deska</a>{% endif %}{% if SECTION_ON('blokove-cisteni') %}<a href="#blokove-cisteni" data-tab="blokove-cisteni">Blokové čištění ulic</a>{% endif %}{% if SECTION_ON('podnety') %}<a href="#podnety" data-tab="podnety">Podněty</a>{% endif %}{% if SECTION_ON('uzavirky') %}<a href="#uzavirky" data-tab="uzavirky">Uzavírky</a>{% endif %}{% if SECTION_ON('odpady') %}<a href="#odpady" data-tab="odpady">Odpady</a>{% endif %}{% if SECTION_ON('mista') %}<a href="#mista" data-tab="mista">Místa</a>{% endif %}{% if SECTION_ON('parkovani') %}<a href="#parkovani" data-tab="parkovani">Parkování</a>{% endif %}{% if SECTION_ON('knihovna') %}<a href="#knihovna" data-tab="knihovna">Knihovna</a>{% endif %}</nav>
+<nav class="switch" aria-label="Datová sada" data-tabs>{% if SECTION_ON('usneseni') %}<a href="#usneseni" data-tab="usneseni" aria-current="true">Usnesení</a>{% endif %}{% if SECTION_ON('uredni-deska') %}<a href="#uredni-deska" data-tab="uredni-deska">Úřední deska</a>{% endif %}{% if SECTION_ON('uzavirky') %}<a href="#uzavirky" data-tab="uzavirky">Uzavírky</a>{% endif %}{% if SECTION_ON('mista') %}<a href="#mista" data-tab="mista">Místa</a>{% endif %}</nav>
 {% if SECTION_ON('usneseni') %}<section class="data-tab" id="usneseni" data-panel="usneseni">
 <h2>Usnesení a hlasování</h2>
 <p>{{ stats.meetings }} jednání rady a zastupitelstva {{ obvod.abbr }} od {{ stats.first_date|d }}, poslední {{ stats.last_date|d }}{% if updated %}, export ze dne {{ updated|d }}{% endif %}. Doplňuje se po zveřejnění každého zápisu. Jak data vznikají a co z nich je odvozené, popisuje <a href="/radnice/usneseni/metodika">metodika</a>.</p>
@@ -36,36 +36,6 @@
 <p>Co právě visí a týká se {{ obvod.gen }}, můžete odebírat jako <a href="/radnice/uredni-deska/rss.xml">RSS</a>: polidštěné znění tam, kde ho máme, jinak úřední. Jen úřední názvy: <a href="/radnice/uredni-deska/rss.xml?zneni=uredni">RSS v úředním znění</a>. U doručení písemností kanál jméno adresáta nikdy neuvádí.</p>
 
 </section>{% endif %}
-{% if SECTION_ON('blokove-cisteni') %}<section class="data-tab" id="blokove-cisteni" data-panel="blokove-cisteni">
-<h2>Blokové čištění ulic</h2>
-<p>Harmonogram blokového čištění Služeb města Pardubic za celé město, v obvodu {{ obvod.abbr }} letos {{ cl_cat.dates }} termínů na {{ cl_cat.places }} místech{% if cl_cat.checked %}, naposledy staženo {{ cl_cat.checked|d }}{% endif %}. Každé místo s termíny, polohou na mapě a obvody, kterými vede; jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>. Poloha je odvozená z textu harmonogramu, závazný je vždy text.</p>
-<table class="ledger catalog">
-  <thead><tr><th scope="col">Data</th><th scope="col">Co obsahuje</th><th scope="col">Stáhnout</th></tr></thead>
-  <tbody>
-    <tr><td><b>Termíny</b></td><td>Jeden termín jednoho místa: datum, čas, ulice, místo v původním znění harmonogramu, strana, obvody, kterých se týká, a jak jsme místo našli na mapě; letošní rok, filtr <code>?obvod=mo5</code>.</td>
-        <td class="nowrap"><a href="/verejny-prostor/blokove-cisteni/data/terminy.csv">CSV</a>, <a href="/verejny-prostor/blokove-cisteni/data/terminy.json">JSON</a></td></tr>
-    <tr><td><b>Místa a termíny</b></td><td>Jedno místo harmonogramu s ulicí, textem, termíny, obvody a polohou (GeoJSON; místo, které jsme na mapě neurčili, má <code>geometry: null</code>), letošní rok; filtry <code>?obvod=mo5</code>, podle ulic <code>?ulice=wolkerova,lexova</code> a od data <code>?od=RRRR-MM-DD</code>.</td>
-        <td class="nowrap"><a href="/api/v1/cisteni">GeoJSON</a></td></tr>
-    <tr><td><b>Kalendář</b></td><td>Termíny vybraných ulic do kalendáře v telefonu; odběr se sám aktualizuje, když Služby města termín změní.</td>
-        <td class="nowrap"><a href="/verejny-prostor/blokove-cisteni/kalendar.ics?ulice=wolkerova">ICS</a></td></tr>
-  </tbody>
-</table>
-<p><b>Přesnost zdroje.</b> Služby města Pardubic zveřejňují harmonogram jen jako tabulku, ve které je každý úsek popsaný slovy („Rokycanova od ul. K Višňovce k ul. K Blahobytu“), bez mapy a bez kódů ulic či adres. Úsek navíc bývá zapsaný pod jinou ulicí, než na které leží: právě tenhle úsek je ve skutečnosti západní strana Benešova náměstí. Polohu proto dohledáváme z textu a některé úseky kreslíme ručně, takže se může stát, že termín u ulice chybí nebo je u jiné. Pomohlo by, kdyby harmonogram u každého úseku uváděl přesné vymezení: kód ulice a krajní adresní místa z RÚIAN, nebo rovnou úsek jako čáru v mapě (GeoJSON).</p>
-
-</section>{% endif %}
-{% if SECTION_ON('podnety') %}<section class="data-tab" id="podnety" data-panel="podnety">
-<h2>Podněty z Dej Tipu</h2>
-<p>Podněty, které lidé poslali přes aplikaci Dej Tip, za celé město; v obvodu {{ obvod.abbr }} {{ pd_cat.total }} od {{ pd_cat.first|d if pd_cat.first }}{% if pd_cat.checked %}, naposledy staženo {{ pd_cat.checked|d }}{% endif %}. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>. Kategorie, stav podle Dej Tipu, data a poloha; místo jen jako ulice bez čísla domu. Popis od občana má skryté telefony a e-maily, fotka je jen tam, kde ji autor zveřejnil. Poznámky úřadu neukládáme.</p>
-<table class="ledger catalog">
-  <thead><tr><th scope="col">Data</th><th scope="col">Co obsahuje</th><th scope="col">Stáhnout</th></tr></thead>
-  <tbody>
-    <tr><td><b>Podněty</b></td><td>Jeden podnět s kategorií, stavem, daty nahlášení a poslední změny (<code>changed_at</code>), obvodem (<code>obvody</code>), polohou, popisem a odkazem na Dej Tip (GeoJSON, nejnovější první); filtry <code>?obvod=mo5</code>, <code>?kategorie=</code>, <code>?stav=</code>, <code>?od=</code>, <code>?do=</code>, <code>?near=lat,lng&amp;r=500</code> a stáří <code>?stari=90</code>: jen podněty nahlášené, zodpovězené nebo změněné za posledních 90 dní (otevřené s <code>?stav=1,2,8,9</code>, nedávno vyřešené s <code>?stav=3</code>).</td>
-        <td class="nowrap"><a href="/api/v1/podnety">GeoJSON</a></td></tr>
-  </tbody>
-</table>
-<p>Původní zdroj: <a href="https://amg.dejtip.eu/pardubice/">mapa Dej Tipu statutárního města Pardubice</a>.</p>
-
-</section>{% endif %}
 {% if SECTION_ON('uzavirky') %}<section class="data-tab" id="uzavirky" data-panel="uzavirky">
 <h2>Uzavírky</h2>
 <p>Uzavírky a omezení dopravy z <a href="https://dopravniinfo.gov.cz">Národního dopravního informačního centra</a> ŘSD za celé město, platné teď i ohlášené dopředu. Obnovuje se každých 10 minut. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>.</p>
@@ -77,24 +47,6 @@
   </tbody>
 </table>
 <p>Neplatí pro ně CC BY jako pro zbytek portálu, ale <a href="https://dopravniinfo.gov.cz">podmínky použití digitalizovaných informací o silničním provozu</a> ŘSD: kdo data použije dál, smí je nabízet jen jako součást vlastní služby, u textu beze změny uvede „Zdrojem digitalizovaných informací o silničním provozu je NDIC.“ a ŘSD neodpovídá za jejich úplnost, přesnost ani za škody z jejich použití.</p>
-
-</section>{% endif %}
-{% if SECTION_ON('odpady') %}<section class="data-tab" id="odpady" data-panel="odpady">
-<h2>Odpady</h2>
-<p>Přistavování velkoobjemových kontejnerů na objemný odpad, svoz směsného odpadu podle ulic a sběrné dvory s otevírací dobou za celé město, podle <a href="https://smp-pce.cz/odpady">Služeb města Pardubic</a>. Harmonogram kontejnerů SmP zveřejňuje jen jako sken, přepsali jsme ho ručně; seznam dvorů čteme každý den. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>.</p>
-<table class="ledger catalog">
-  <thead><tr><th scope="col">Data</th><th scope="col">Co obsahuje</th><th scope="col">Stáhnout</th></tr></thead>
-  <tbody>
-    <tr><td><b>Kontejnery</b></td><td>Jedno přistavení od dneška: stanoviště slovy (<code>place</code>), den (<code>date</code>), kdy bude kontejner dovezen (<code>time</code>), obvod a poloha <code>[lon, lat]</code> odvozená z popisu (<code>approx</code>: jen přibližně, u neznámého místa chybí).</td>
-        <td class="nowrap"><a href="/api/v1/odpady/kontejnery">JSON</a></td></tr>
-    <tr><td><b>Svoz směsného odpadu</b></td><td>Dny svozu podle ulic (<code>days</code>), u některých ulic zvlášť pro popelnice a kontejnery (<code>who</code>) nebo pro část ulice (<code>part</code>), s původním zněním řádku (<code>text</code>). Z tabulky SmP z roku 2022, kterou SmP stále odkazuje. Filtr <code>?ulice=Češkova,Wolkerova</code>.</td>
-        <td class="nowrap"><a href="/api/v1/odpady/svoz">JSON</a></td></tr>
-    <tr><td><b>Kontejnery na tříděný odpad</b></td><td>Stanoviště kontejnerů (plast, papír, sklo, kov, bio, textil, elektro, olej) z OpenStreetMap, součást datové sady <a href="#mista">Místa</a>: <code>?druh=kontejner</code>, druhy odpadu v poli <code>odpad</code>. Licence ODbL.</td>
-        <td class="nowrap"><a href="/api/v1/mista?druh=kontejner">JSON</a></td></tr>
-    <tr><td><b>Sběrné dvory</b></td><td>Jeden dvůr: název, adresa, otevírací doba (<code>hours</code>: dny, od, do), co nebere (<code>takes_not</code>) a co bere jen on (<code>only_here</code>), poloha.</td>
-        <td class="nowrap"><a href="/api/v1/odpady/dvory">JSON</a></td></tr>
-  </tbody>
-</table>
 
 </section>{% endif %}
 {% if SECTION_ON('mista') %}<section class="data-tab" id="mista" data-panel="mista">
@@ -110,51 +62,18 @@
 <p>Licence <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>, © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, ne CC BY jako zbytek portálu: kdo data použije, uvede OpenStreetMap a odvozenou databázi sdílí pod stejnou licencí. Chybějící nebo špatné místo opravte přímo v OpenStreetMap, sem se dostane do druhého dne.</p>
 
 </section>{% endif %}
-{% if SECTION_ON('parkovani') %}<section class="data-tab" id="parkovani" data-panel="parkovani">
-<h2>Parkování</h2>
-<p>Parkoviště celého města s čidly správce (<a href="https://pardubice.chytrejsiparking.cz/">ChytřejšíParking</a>, DPMP){% if pk_cat.lots %}, dnes {{ pk_cat.lots }}{% endif %}, s cenou podle <a href="https://pardubice.eu/parkovani">nařízení města</a> a SMS kódem DPMP; automaty, hranice zón, lokalit a placených úseků ulic. Parkoviště stahujeme jednou denně, volná místa každou minutu a každých 5 minut je ukládáme do historie. Ceník, SMS kódy, automaty, zóny, lokality a úseky udržujeme ručně: každý soubor nese zdroj a datum, kdy jsme ho naposledy ověřili{% if pk_cat.checked %} (ceník {{ pk_cat.checked.tariffs }}, SMS kódy {{ pk_cat.checked.smsCodes }}){% endif %}. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>; zóny, lokality, ceník a SMS kódy jsou pravidla celého města a přijdou vždy celé.</p>
-<table class="ledger catalog">
-  <thead><tr><th scope="col">Data</th><th scope="col">Co obsahuje</th><th scope="col">Stáhnout</th></tr></thead>
-  <tbody>
-    <tr><td><b>Parkování</b></td><td>Jeden soubor pro aplikaci: <code>parking.lots</code> (parkoviště: <code>id</code> správce, název, část města, poloha <code>[lon, lat]</code>, kapacita, druh <code>mixed</code>/<code>visitor</code>/<code>resident</code>, zóna, lokalita, SMS kód, ceník <code>tariff</code>, obvody), <code>parking.machines</code> (automaty), <code>zones</code>, <code>adjacent</code> (přilehlá oblast zóny B), <code>localities</code> (lokality, návštěvnická místa L.1–L.8 a ceník podle lokality), <code>sections</code> (placené úseky ulic jako pásy se skupinou stání, ke které patří), <code>smsCodes</code> a <code>sources</code> (zdroj a datum ověření každé části). Denně.</td>
-        <td class="nowrap"><a href="/api/v1/parkovani">JSON</a></td></tr>
-    <tr><td><b>Obsazenost</b></td><td>Volná (<code>free</code>) a celková (<code>total</code>) místa na každém parkovišti, kdy jsme naposledy viděli změnu (<code>changed_at</code>; zdroj čas měření neuvádí) a kdy jsme naposledy úspěšně stahovali (<code>fetched_at</code>; podle něj posuzujte stáří, <code>changed_at</code> je jen nápověda). Při výpadku zdroje zůstanou poslední čísla a <code>fetched_at</code> stárne. Každou minutu.</td>
-        <td class="nowrap"><a href="/api/v1/parkovani/obsazenost">JSON</a></td></tr>
-    <tr><td><b>Statistiky</b></td><td>Typický týden (průměrná obsazenost podle dne v týdnu a hodiny) a parkoviště od nejvytíženějšího, z historie po 5 minutách; <code>?dni=</code> 7, 28 nebo 91 dní, <code>?profily=true</code> i typický týden každého parkoviště. Stránka: <a href="/verejny-prostor/parkovani">Parkování</a>.</td>
-        <td class="nowrap"><a href="/api/v1/parkovani/statistiky">JSON</a></td></tr>
-  </tbody>
-</table>
-<p>Rozhraní ChytřejšíParkingu je neoficiální, bez dokumentace a licence; obsazenost ani parkoviště nejsou úřední údaje. Platí ceník na automatu a značení na místě. Popis formátu: <a href="https://github.com/xaralis/otevrena-petka/blob/main/docs/parkovani.md">docs/parkovani.md</a>.</p>
-
-</section>{% endif %}
-{% if SECTION_ON('knihovna') %}<section class="data-tab" id="knihovna" data-panel="knihovna">
-<h2>Knihovna</h2>
-<p>Měsíční statistika <a href="https://www.pardubice.eu/knihovna-mo5">Knihovny MO Pardubice V</a>{% if kn_cat.first %} od roku {{ kn_cat.first }}{% endif %}{% if kn_cat.meta.through %}, poslední měsíc {{ kn_cat.meta.through[5:]|int }}/{{ kn_cat.meta.through[:4] }}{% endif %}. Čísla nám posílá knihovna, přepisujeme je beze změny; doplníme je, až pošle další. Prázdná hodnota (<code>null</code>) znamená, že knihovna to číslo v tom měsíci nevedla. Stránka: <a href="/radnice/knihovna">Knihovna</a>.</p>
-<table class="ledger catalog">
-  <thead><tr><th scope="col">Tabulka</th><th scope="col">Co obsahuje</th><th scope="col" class="num-cell">Řádků</th><th scope="col">Stáhnout</th></tr></thead>
-  <tbody>
-    <tr><td><b>Statistika po měsících</b></td><td>Jeden měsíc (<code>rok</code>, <code>mesic</code>): dny otevřeno, návštěvníci, výpůjčky bez prodloužení (<code>vypujcky</code>) a od roku 2026 i s nimi, výpůjčky podle druhu (beletrie a naučná literatura pro dospělé a pro děti, časopisy, jiné), registrace čtenářů (od 2026 i noví), čtenáři do 15 let, kulturní a vzdělávací akce a lidé na nich, návštěvy on-line katalogu od začátku roku. JSON má i popis každého sloupce.</td><td class="num-cell">{{ kn_cat.rows }}</td>
-        <td class="nowrap"><a href="/radnice/knihovna/data/statistiky.csv">CSV</a>, <a href="/radnice/knihovna/data/statistiky.json">JSON</a></td></tr>
-  </tbody>
-</table>
-
-</section>{% endif %}
 <h2>Ve výstavbě</h2>
 <p>{% for s in SECTIONS if s.status == 'planned' %}<a class="soon" href="{{ s.path }}">{{ s.title|lower if not loop.first else s.title }}</a>{{ ', ' if not loop.last }}{% endfor %}. Data k nim přibudou sem.</p>
 
 <h2 id="api">REST API</h2>
 <p>Dokumentace OpenAPI je na <a href="/api/docs">/api/docs</a>. Každá sekce má vlastní prefix, usnesení třeba <code>/api/v1/usneseni/</code>.</p>
-<p id="obvod"><b>Obvody.</b> Datové sady, které jsou za celé město, vracejí celé město a každý záznam v nich má pole <code>obvody</code>: id městských obvodů, kterých se týká ({% for o in TOWN_OBVODY %}<code>{{ o.id }}</code> = {{ o.abbr }}{{ ", " if not loop.last }}{% endfor %}). Parametr <code>?obvod=</code> vrátí jen záznamy z vybraných obvodů, víc jich oddělte čárkou{% if TOWN_OBVODY|length > 1 %}: <code>?obvod={{ TOWN_OBVODY[0].id }}</code>, <code>?obvod={{ TOWN_OBVODY[0].id }},{{ TOWN_OBVODY[1].id }}</code>{% endif %}. Neznámý obvod vrátí chybu 422 se seznamem platných. Zatím ho umí blokové čištění, podněty, uzavírky, odpady, místa a parkování.</p>
+<p id="obvod"><b>Obvody.</b> Datové sady, které jsou za celé město, vracejí celé město a každý záznam v nich má pole <code>obvody</code>: id městských obvodů, kterých se týká ({% for o in TOWN_OBVODY %}<code>{{ o.id }}</code> = {{ o.abbr }}{{ ", " if not loop.last }}{% endfor %}). Parametr <code>?obvod=</code> vrátí jen záznamy z vybraných obvodů, víc jich oddělte čárkou{% if TOWN_OBVODY|length > 1 %}: <code>?obvod={{ TOWN_OBVODY[0].id }}</code>, <code>?obvod={{ TOWN_OBVODY[0].id }},{{ TOWN_OBVODY[1].id }}</code>{% endif %}. Neznámý obvod vrátí chybu 422 se seznamem platných. Zatím ho umí uzavírky, místa a záznamy zdrojů.</p>
 <p id="etag"><b>Jen při změně.</b> Blokové čištění, podněty, uzavírky, místa a parkování posílají hlavičku <code>ETag</code>; kdo ji pošle zpátky v <code>If-None-Match</code>, dostane odpověď 304 bez dat, dokud se data nezmění.</p>
 <pre>curl '{{ base }}/api/v1/usneseni/resolutions?q=parkování&amp;status=usneseni'
 curl '{{ base }}/api/v1/usneseni/resolutions/154-2025-z'
 curl '{{ base }}/api/v1/usneseni/meetings?body=zmo&amp;year=2025'
 curl '{{ base }}/api/v1/uredni-deska/notices?q=rozpočet&amp;active=false'
-curl '{{ base }}/api/v1/cisteni?obvod=mo5&amp;ulice=wolkerova'
-curl '{{ base }}/api/v1/podnety?stav=1,2&amp;near=50.0254,15.7553&amp;r=300'
-curl '{{ base }}/api/v1/podnety?obvod=mo2&amp;stav=1,2,8,9&amp;stari=90'
-curl --compressed '{{ base }}/api/v1/mista?obvod=mo5&amp;druh=stojan,kontejner'
-curl --compressed '{{ base }}/api/v1/parkovani/obsazenost?obvod=mo1'</pre>
+curl --compressed '{{ base }}/api/v1/mista?obvod={{ TOWN_OBVODY[0].id if TOWN_OBVODY else obvod.id }}&amp;druh=stojan,kontejner'</pre>
 
 <h2 id="mcp">AI asistenti (MCP)</h2>
 <p>Jeden MCP server pro celý portál, bez přihlášení a jen pro čtení. V Claude.ai ho přidáte v Nastavení mezi konektory jako vlastní konektor s adresou:</p>

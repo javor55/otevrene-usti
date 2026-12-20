@@ -15,11 +15,9 @@ from petka.web.app import app
     ("/radnice/zastupitele", "Radnice", "Zastupitelé"),
     ("/radnice/zastupitele/ucast", "Radnice", "Zastupitelé"),
     ("/radnice/uredni-deska", "Radnice", "Úřední deska"),
-    ("/radnice/knihovna", "Radnice", "Knihovna"),
     ("/finance/rozpocet", "Finance", "Rozpočet"),
-    ("/verejny-prostor/blokove-cisteni/ulice/wolkerova", "Veřejný prostor", "Blokové čištění ulic"),
-    ("/verejny-prostor/podnety", "Veřejný prostor", "Podněty"),
     ("/verejny-prostor/ulice/wolkerova", "Veřejný prostor", "Ulice"),
+    ("/verejny-prostor/uzavirky", "Veřejný prostor", "Uzavírky"),
     ("/zapojte-se/ankety", "Zapojte se", "Ankety"),
 ])
 def test_current(path, group, item):
@@ -70,7 +68,7 @@ def test_planned_pages_last_in_each_area():
         soon = [i.soon for i in g.items]
         assert soon == sorted(soon), g.label
     vp = next(g for g in nav.GROUPS if g.label == "Veřejný prostor")
-    assert [i.label for i in vp.items] == ["Ulice", "Blokové čištění ulic", "Uzavírky", "Podněty", "Odpady", "Parkování"]
+    assert [i.label for i in vp.items] == ["Ulice", "Uzavírky"]
 
 
 # --- the one page template: band, tabs, „Odkud to víme“ ----------------------------------------

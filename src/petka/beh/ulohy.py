@@ -44,13 +44,9 @@ VSECHNY = [
     # overnight 18:23 → 7:23 is the longest gap
     Uloha("deska-karty", ["deska-auto"], "Úřední deska – karty pro lidi", 14 * H, "vzdy", "23 7,11,14,18 * * *"),
     Uloha("doprava", ["doprava-update"], "Uzavírky", H, rozvrh="*/10 * * * *"),
-    Uloha("cisteni", ["cisteni-update"], "Blokové čištění", D + 2 * H, "pozornost", "23 4 * * *"),
-    Uloha("parkovani", ["parkovani-update"], "Parkoviště", D + 2 * H, rozvrh="4 4 * * *"),
     Uloha("mista", ["mista-update"], "Místa", D + 2 * H, rozvrh="40 4 * * *"),
-    Uloha("odpady", ["odpady-update"], "Separační dvory", D + 2 * H, rozvrh="23 5 * * *"),
     Uloha("mista-doplnky", ["mista-doplnky"], "Místa – doplňky", 7 * D + 3 * H, rozvrh="30 5 * * 0"),
     Uloha("rozpocet", ["rozpocet-update"], "Rozpočet", D + 2 * H, rozvrh="41 5 * * *"),
-    Uloha("podnety", ["podnety-update"], "Podněty", 6 * H, rozvrh="17 2,6,10,14,18,22 * * *"),
     Uloha("ulice", ["ulice-update"], "Ulice a obvody", 32 * D, rozvrh="47 3 2 * *"),
     Uloha("muj-prehled-push", ["muj-prehled-push"], "Můj přehled – upozornění", 12 * H, rozvrh="7 7-21 * * *"),
 ]

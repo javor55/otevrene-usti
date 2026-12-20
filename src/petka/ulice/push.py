@@ -18,7 +18,7 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
-from ..cisteni import words as cw
+from ..spolecne import slova as cw
 from . import feed
 
 log = logging.getLogger(__name__)

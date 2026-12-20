@@ -68,7 +68,7 @@ def test_rules():
     u = ulohy.BY_NAME
     assert u["doprava"].hlasit_ted(ok=True, pozornost=True) is False
     assert u["doprava"].hlasit_ted(ok=False, pozornost=False) is True
-    assert u["cisteni"].hlasit_ted(ok=True, pozornost=True) is True
+    assert u["update"].hlasit_ted(ok=True, pozornost=True) is True
 
 
 def test_ntfy_message_and_post(monkeypatch):

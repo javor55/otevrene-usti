@@ -60,7 +60,6 @@ GROUPS = [
              was="/usneseni"),
         Item("Zastupitelé", "/radnice/zastupitele", "Kdo obvod vede a jak hlasuje?",
              was="/usneseni/clenove", needs="usneseni"),
-        Item("Knihovna", "/radnice/knihovna", "Kolik lidí chodí do knihovny a co si půjčují?", "knihovna"),
     ]),
     Group("Finance", "/finance", [
         Item("Rozpočet", "/finance/rozpocet", "Kolik obvod utrácí a za co?", "rozpocet", was="/rozpocet"),
@@ -68,12 +67,7 @@ GROUPS = [
     ]),
     Group("Veřejný prostor", "/verejny-prostor", [
         Item("Ulice", "/verejny-prostor/ulice", "Co se děje v mé ulici?", was="/ulice", needs="ulice"),
-        Item("Blokové čištění ulic", "/verejny-prostor/blokove-cisteni", "Kdy proběhne čištění mojí ulice?",
-             "blokove-cisteni", was="/blokove-cisteni"),
         Item("Uzavírky", "/verejny-prostor/uzavirky", "Kde se teď nedá projet?", "uzavirky", was="/uzavirky"),
-        Item("Podněty", "/verejny-prostor/podnety", "Co lidé hlásí a jak se to řeší?", "podnety", was="/podnety"),
-        Item("Odpady", "/verejny-prostor/odpady", "Kdy přistaví kontejner a kdy má otevřeno sběrný dvůr?", "odpady"),
-        Item("Parkování", "/verejny-prostor/parkovani", "Kde je volno a kdy bývá plno?", "parkovani"),
     ]),
     Group("Zapojte se", "/zapojte-se", [
         Item("Ankety", "/zapojte-se/ankety", "Co si myslíte?", "ankety", planned=True, was="/ankety"),
@@ -106,7 +100,7 @@ for _g in GROUPS:
     _g.items.sort(key=lambda i: i.soon)
 
 # a page of its own in the top row, beside the areas: the reader's own streets
-MINE = Item("Můj přehled", "/muj-prehled", "Co je nového ve vašich ulicích? Upozornění, kalendář, RSS",
+MINE = Item("Můj přehled", "/muj-prehled", "Co je nového ve vašich ulicích? Upozornění a RSS",
             was="/zapojte-se/upozorneni")
 # everything new from every source in one list (docs/ZLEPSENI.md, 2); only with sources to show
 NEWS = Item("Novinky", "/novinky", "Co je nového ve městě? Všechny zdroje na jednom místě, i jako RSS",
@@ -117,8 +111,7 @@ PATHS = {i.slug: i.href for g in GROUPS for i in g.items if i.slug}   # section 
 
 # old prefix -> new prefix, longest first: /usneseni/clenove goes to /radnice/zastupitele, not
 # to /radnice/usneseni/clenove
-MOVED = sorted([(i.was, i.href) for g in GROUPS for i in g.items + [MINE] if i.was]
-               + [("/verejny-prostor/zavady", "/verejny-prostor/podnety")],    # „Závady“ until 13. 11. 2026
+MOVED = sorted([(i.was, i.href) for g in GROUPS for i in g.items + [MINE] if i.was],
                key=lambda m: -len(m[0]))
 
 

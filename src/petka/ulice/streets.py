@@ -1,7 +1,7 @@
 """The streets of an obvod, from RÚIAN: every street of the town whose line lies at least
 MIN_SHARE in the obvod (so a street on the border belongs to both), with its geometry.
 
-The answers come from the ruian_cache table the čištění job fills (petka.cisteni.ruian); the
+The answers come from the ruian_cache table (petka.spolecne.ruian); the
 command `petka ulice-update` fetches every street of the town into it, so a street without a
 cleaning gets its geometry too. The list is read once per process and kept for TTL seconds.
 
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from shapely.geometry import shape
 
 from .. import db
-from ..cisteni.queries import MIN_SHARE, centre
+from ..spolecne.projekce import MIN_SHARE, centre
 from ..usneseni.geo import OBEC
 from ..usneseni.text import fold, slug
 

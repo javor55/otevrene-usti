@@ -1,10 +1,9 @@
 """The front page and the street pages. The obvod is the request's (petka.obvody).
 
-    /                    a street search, „Aktuálně“ (this week's cleanings and the board's notices
-                         on one map), the areas
+    /                    a street search, „Aktuálně“ (closures and the board's notices that name
+                         a street, on one map), the newest records of the sources, the sections
     /verejny-prostor/ulice?q=<name>   the search: one street goes straight to its page, more are listed
-    /verejny-prostor/ulice/<slug>     one street: next cleaning, decisions, reports, map, everything dated,
-                                      and the street's cleaning (#cisteni, it was a page of its own)
+    /verejny-prostor/ulice/<slug>     one street: decisions, notices, closures, records, map, everything dated
 """
 
 import datetime as dt
@@ -15,22 +14,19 @@ from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import config, db, nav, obvody
-from ..cisteni import queries as cq, source as csource, words as cw
-from ..cisteni.web import subscribe
-from ..knihovna import data as kd
-from ..parkovani import queries as parq
-from ..podnety import photos as pphotos, queries as pq, source as psource, stats as ps
+from ..sections import enabled as SECTION_ON
+from ..spolecne import slova as cw
 from ..usneseni import queries as uq
 from ..uredni_deska import queries as dq
 from ..web.render import tpl
 from . import feed, push, queries as q, streets as st
 
 pages = APIRouter(include_in_schema=False)
-TZ = ZoneInfo("Europe/Prague")
+TZ = ZoneInfo(config.get().portal.casove_pasmo)
 
 
 def _now() -> dt.datetime:
-    """Local time without a zone, as podněty are stored."""
+    """Local time without a zone."""
     return dt.datetime.now(TZ).replace(tzinfo=None)
 
 
@@ -44,52 +40,14 @@ def _names(obvod: str) -> dict[str, str]:
 
 # --- the front page ---------------------------------------------------------------------------
 
-def _drops(today: dt.date) -> list:
-    """This year's přistavení of the velkoobjemové kontejnery still to come (petka.odpady)."""
-    from ..odpady import data as od
-    return [d for d in od.drops(today.year) if d.date >= today]
-
-
 def every_name(request: Request, slug: str) -> str:
     return _names(request.state.obvod.id).get(slug, "")
 
 
-def _waste_and_closures(obvod: str, name: str, now) -> dict:
-    """The street page's Odpady block (the svoz days, the nearest kontejner on objemný odpad, the
-    nearest sběrný dvůr, the tříděný odpad around) and its Uzavírky row (closures naming it now)."""
-    from ..odpady import data as od
-    from ..ulice.feed import _near_containers
-    today = now.date() if hasattr(now, "date") else now
-    try:
-        near = [d for d in _near_containers(obvod)(name) if d.date >= today]
-    except Exception:
-        near = []
-    yard, sorts = None, None
-    try:
-        from ..cisteni.geocode import to_m
-        from ..odpady import web as ow
-        line = next((to_m(s.geometry) for s in st.streets(obvod).values() if s.name == name and s.geometry), None)
-        if line is not None:
-            ys = [(line.distance(to_m({"type": "Point", "coordinates": y["point"]})), y) for y in od.yards()["yards"] if y["point"]]
-            if ys:
-                dist, y = min(ys, key=lambda x: x[0])
-                yard = {"name": y["name"], "key": y["key"], "km": f"{dist / 1000:.1f}".replace(".", ","),
-                        "status": od.status(y, dt.datetime.now(TZ))[1]}
-            around = [b for b in ow._bins(obvod) if line.distance(to_m({"type": "Point", "coordinates": [b["lon"], b["lat"]]})) <= 300]
-            if around:
-                kinds = [label.lower() for k, label, _ in ow.SORTS if any(k in (b["odpad"] or []) for b in around)]
-                sorts = {"n": len(around), "kinds": kinds}
-    except Exception:
-        pass
-    try:
-        from ..obvody import ObvodFilter
-        from ..uzavirky import queries as uzq
-        at = dt.datetime.now(TZ)
-        closures = [c for c in uzq.closures(uzq.rows(ObvodFilter.only(obvod), at), at) if c.now(at) and uzq.names(c, name)]
-    except Exception:
-        closures = []
-    return {"svoz": od.svoz_text(name), "vok": near[0] if near else None, "yard": yard, "sorts": sorts,
-            "n_closures": len(closures)}
+def _street_closures(obvod: str, name: str, today: dt.date) -> list[dict]:
+    """The closures naming the street that go on now or start within a week (_closures' marks)."""
+    from ..uzavirky import queries as uzq
+    return [m for m in _closures(obvod, today) if uzq.names(m["closure"], name)]
 
 
 def _closures(obvod: str, today: dt.date) -> list[dict]:
@@ -114,32 +72,12 @@ def _closures(obvod: str, today: dt.date) -> list[dict]:
         b = c.ends.astimezone(TZ).date() if c.ends else None
         when = q.period(a, b) if a or b else ""
         out.append({"id": f"uz{len(out)}", "nid": None, "href": f"/verejny-prostor/uzavirky#uz-{c.id}", "kind": "doprava",
-                    "traffic": True, "street": c.place, "what": c.what, "when": when,
+                    "traffic": True, "street": c.place, "what": c.what, "when": when, "closure": c, "closed": c.closed,
+                    "source": "Uzavírka" if c.closed else "Dopravní omezení",
                     "label": f"{'Uzavírka' if c.closed else 'Dopravní omezení'}: {c.place}, {c.what}" + (f", {when}" if when else ""),
                     "box": q.short_until(a, b, today) if b else "", "lng": round(p.x, 6), "lat": round(p.y, 6), "date": a,
                     "order": (bool(a and a > today), a if a and a > today else (b or dt.date.max))})
     return out
-
-
-def _library(today: dt.date) -> dict:
-    """Knihovna's number: its visitors in the last year it has statistics for."""
-    rs = kd.rows()
-    if not rs:
-        return {}
-    y, _ = kd.last_month(rs)
-    n = kd.total(rs, "navstevnici", y)
-    return {"/radnice/knihovna": (q.thousands(n), "návštěvníků letos" if y == today.year else f"návštěvníků {y}")} if n else {}
-
-
-def _parking() -> dict:
-    """Parkování's number: the lots the town reports (the page is the whole town's); nothing
-    before the first build or without a database."""
-    try:
-        n = len(parq.lot_names())
-    except Exception:
-        return {}
-    return {"/verejny-prostor/parkovani": (str(n), cw.plural(n, "parkoviště ve městě", "parkoviště ve městě",
-                                                              "parkovišť ve městě"))} if n else {}
 
 
 def _seats(unit: str) -> int:
@@ -147,45 +85,69 @@ def _seats(unit: str) -> int:
     return max((o.mandatu for o in config.get().organy if o.jednotka == unit), default=0)
 
 
+NEWS = 6                # the front page's newest records of the sources
+
+
+def _news(request: Request) -> list[dict]:
+    """The newest records of the configured sources (petka.zdroje, /novinky); none without them."""
+    if not any(z.zapnuto for z in config.get().zdroje):
+        return []
+    from ..zdroje.web import novinky
+    try:
+        return novinky(obvody.ObvodFilter.only(request.state.obvod.id))[:NEWS]
+    except Exception:
+        return []
+
+
+def _source_names() -> list[str]:
+    """What the portal draws from, for the front page: the live sections' and the sources' names."""
+    names = {"usneseni": "Zápisy z jednání", "uredni-deska": "Úřední deska", "uzavirky": "Dopravní informace",
+             "rozpocet": "Rozpočet", "mista": "OpenStreetMap", "ulice": "RÚIAN"}
+    from ..sections import BY_SLUG
+    out = [label for slug, label in names.items() if SECTION_ON(slug) and BY_SLUG[slug].status == "live"]
+    return out + [z.nazev for z in config.get().zdroje if z.zapnuto]
+
+
+def _info(obvod: str, names: dict, closures: list[dict]) -> dict:
+    """The right side of each link row: one number and what it counts, the same shape everywhere."""
+    out = {"/verejny-prostor/ulice": (q.thousands(len(names)), "ulic obvodu" if obvod in obvody.TOWN_BY_ID else "ulic")}
+    try:
+        ustats = uq.stats()
+        out["/radnice/usneseni"] = (q.thousands(ustats["resolutions"]), "usnesení")
+    except Exception:
+        pass
+    if seats := _seats(obvod):
+        out["/radnice/zastupitele"] = (str(seats), "zastupitelů")
+    try:
+        out["/radnice/uredni-deska"] = (q.thousands(dq.stats()["posted_mo5"]), "oznámení visí")
+    except Exception:
+        pass
+    n = sum(1 for m in closures if not m["order"][0])
+    out["/verejny-prostor/uzavirky"] = (str(n), cw.plural(n, "uzavírka platí", "uzavírky platí", "uzavírek platí"))
+    return out
+
+
 def home(request: Request):
     today = _today()
     obvod = request.state.obvod.id
     every = st.streets(obvod)
     names = {s.slug: s.name for s in every.values()}
-    its = cq.items(obvod, cq.year_start(today))
-    week = q.week_cleanings(its, cq.geometries(obvod), today)
-    marks = q.board_marks(q.place_notices(), every, today, [f["geometry"] for f in week["lines"]["features"]])
+    try:
+        marks = q.board_marks(q.place_notices(), every, today)
+    except Exception:
+        marks = []
     closures = _closures(obvod, today)
     marks += closures
     traffic = sorted((m for m in marks if m["traffic"]), key=lambda m: m["order"])
-
-    per = ps.period("12m", today)
-    s = ps.summary(pq.period_rows(obvod, per.start, per.end), per, _now())
-    ustats, dstats = uq.stats(), dq.stats()
-    # the right side of each link row: one number and what it counts, the same shape everywhere
-    info = {
-        "/verejny-prostor/ulice": (q.thousands(len(names)), "ulic obvodu" if obvod in obvody.TOWN_BY_ID else "ulic"),
-        "/radnice/usneseni": (q.thousands(ustats["resolutions"]), "usnesení"),
-        "/radnice/zastupitele": (str(_seats(obvod)), "zastupitelů"),
-        "/radnice/uredni-deska": (q.thousands(dstats["posted_mo5"]), "oznámení visí"),
-        "/verejny-prostor/blokove-cisteni": (q.thousands(len(its)), "termínů letos"),
-        "/verejny-prostor/podnety": (q.thousands(s["n"]), "hlášení za rok"),
-        "/verejny-prostor/odpady": (str(sum(1 for d in _drops(today) if d.obvod == obvod)), "přistavení letos"),
-        "/verejny-prostor/uzavirky": (str(n := sum(1 for m in closures if not m["order"][0])),
-                                      cw.plural(n, "uzavírka platí", "uzavírky platí", "uzavírek platí")),
-    }
-    info.update(_library(today) | _parking())
-    g = {x.label: x for x in nav.GROUPS}
-    areas = [("Radnice", g["Radnice"].items), ("Veřejný prostor", g["Veřejný prostor"].items),
-             ("Finance a ankety", g["Finance"].items + g["Zapojte se"].items)]
-    data = {"lines": week["lines"], "anchors": week["anchors"],
-            "days": [{"keys": d["keys"], "sids": d["sids"]} for d in week["rows"]],
+    board = [m for m in marks if not m["traffic"]][:12]
+    areas = [(g.label, g.items) for g in nav.SHOWN if g.items]
+    data = {"lines": {"type": "FeatureCollection", "features": []}, "anchors": [], "days": [],
             "marks": [{k: m.get(k) for k in ("id", "nid", "href", "kind", "traffic", "street", "what", "when", "label", "lng", "lat")}
                       for m in marks]}
     return tpl.TemplateResponse(request, "ulice/home.html", {
         "today": today, "names": names, "miss": request.query_params.get("ulice", "").strip()[:80],
-        "areas": areas, "info": info, "ustats": ustats,
-        "days": week["rows"], "traffic": traffic, "has_other": any(not m["traffic"] for m in marks),
+        "areas": areas, "info": _info(obvod, names, closures), "sources": _source_names(),
+        "traffic": traffic, "board": board, "has_other": bool(board), "news": _news(request),
         "akt": data,
     })
 
@@ -209,123 +171,78 @@ def search(request: Request, q: str = "", z: str = ""):
         "miss": query if query and not found else ""})
 
 
-DETAILS = ("cisteni", "podnety", "usneseni", "zadny")     # the tiles' panels; zadny: all closed
+DETAILS = ("usneseni", "deska", "uzavirky", "zadny")     # the tiles' panels; zadny: all closed
+RECORD_DAYS = 365       # how far back a street's records of the sources reach
 
 
 @pages.get("/verejny-prostor/ulice/{slug}", response_class=HTMLResponse)
-def street(request: Request, slug: str, radky: str = "", detail: str = "cisteni"):
-    """One street: three tiles (the next cleaning, the reports, the decisions) over one panel
-    as on the Podněty page (?detail= the open one, without JS), „Aktuálně“ (the map of the
-    street and what is current on it, the list beside it; ?radky=vse everything), its cleaning
-    (#cisteni) and links to the rest."""
-    now = _now()
-    today = now.date()
+def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni"):
+    """One street: three tiles (the decisions, the board, the closures) over one panel (?detail=
+    the open one, without JS), „Na mapě“ (the map of the street and what is known about it, the
+    list beside it; ?radky=vse everything) and links to the rest."""
+    today = _today()
     obvod = request.state.obvod.id
     every = st.streets(obvod)
     s = every.get(slug)
-    geoms = cq.geometries(obvod)
-    its = cq.of_street(cq.items(obvod, cq.year_start(today)), slug, s.geometry if s else None, geoms)
-    if not s and not its:
-        raise HTTPException(404)
-    cl = q.cleaning(its, today)
-    checked = _safe(cq.checked)
-    cleaning_ctx = {
-        "cl_rows": [i for i in its if i["date"] >= today] + sorted((i for i in its if i["date"] < today),
-                                                                  key=lambda i: i["date"], reverse=True),
-        "gen": cw.genitive(s.name if s else its[0]["street"]), **subscribe([slug]),
-        "ics": f"/verejny-prostor/blokove-cisteni/ulice/{slug}.ics",
-        "cl_source": csource.PAGE, "cl_checked": checked.date() if checked else None,
-    }
     if not s:
-        # a street of the harmonogram that isn't one of the obvod's streets (RÚIAN): only its
-        # cleaning, the page the cleaning had of its own before it became a section of this one
-        return tpl.TemplateResponse(request, "ulice/jen_cisteni.html", {
-            "today": today, "name": its[0]["street"], "in_harm": True, **cleaning_ctx,
-            "panel": cw.next_panel(cl.on_next, today) if cl.on_next else None,
-            "last": cw.nbdm(cl.past[0]["date"]) if cl.past else None})
+        raise HTTPException(404)
     names = {x.slug: x.name for x in every.values()}
-    reps = q.street_reports(obvod, s.name)
-    res, n_res = q.resolutions(s.name)
-    cl_href = "#cisteni" if its else "/verejny-prostor/blokove-cisteni"
-
-    # the map: the street, its cleaned places (a line on the street's own line, an area filed
-    # under it; places filed under the street that lie elsewhere stay off, like on the
-    # cleaning page), its reports and the notices that name it
-    def on_map(g: dict | None) -> bool:
-        return bool(g) and (cq.is_area(g) or (g["type"] in ("LineString", "MultiLineString") and cq.on_street(g, s.geometry)))
-
-    cl_rows = q.cleaning_rows(its, today, cl_href)
-    cleaning, anchors = [], []
-    for r in cl_rows:
-        gs = [(k, geoms[k]) for k in r["keys"] if on_map(geoms.get(k))]
-        r["keys"] = [k for k, _ in gs]
-        for k, g in gs:
-            cleaning.append({"type": "Feature", "geometry": g,
-                             "properties": {"key": k, "row": r["key"], "past": r["past"], "area": cq.is_area(g)}})
-        if gs:
-            lng, lat = q.point_on(gs[0][1])
-            anchors.append({"row": r["key"], "lng": lng, "lat": lat, "title": f"Blokové čištění {r['label']}",
-                            "text": r["sub"], "when": r["status"][0], "label": f"Blokové čištění {r['label']}, {r['sub']}"})
-    ahead = [f["geometry"] for f in cleaning if not f["properties"]["past"]]
-    marks = q.board_marks(q.place_notices(), {slug: s}, today, ahead)
-    rep_rows = q.report_rows(reps, now, slug)
-    rows = q.rows(rep_rows, cl_rows, [q.resolution_row(r, today) for r in res], [q.notice_row(m, today) for m in marks])
+    res, n_res = _safe(q.resolutions, s.name) or ([], 0)
+    marks = _safe(lambda: q.board_marks(q.place_notices(), {slug: s}, today)) or []
+    closures = _street_closures(obvod, s.name, today)
+    for m in closures:
+        m["id"] = f"u{m['id']}"
+        lng, lat = q.point_on(s.geometry) if s.geometry else (m["lng"], m["lat"])
+        if not _near(m, s.geometry):
+            m["lng"], m["lat"] = lng, lat
+    records = _safe(_records, s.name, today) or []
+    notice_rows = [q.notice_row(m, today) for m in marks]
+    closure_rows = [q.closure_row(m, today) for m in closures]
+    rows = q.rows([q.resolution_row(r, today) for r in res], notice_rows, closure_rows,
+                  [q.record_row(r, today) for r in records])
     radky = radky if radky in {k for k, _, _ in q.VIEWS} else ""
     shown = q.view(rows, radky, today)
-    # the map shows what the rows show, nothing more
     keys = {r["key"] for r in shown}
-    row_of = {i: r["key"] for r in rep_rows for i in r["ids"]}
-    points = ps.points(reps, now)["features"]
-    for f in points:
-        f["properties"]["row"] = row_of.get(f["properties"]["id"])
-    points = [f for f in points if f["properties"]["row"] in keys]
-    cleaning = [f for f in cleaning if f["properties"]["row"] in keys]
-    anchors = [a for a in anchors if a["row"] in keys]
-    marks = [m for m in marks if f"d{m['id']}" in keys]
-    # rows with something on the map get a control that shows it there
-    mapped = ({f["properties"]["row"] for f in points} | {f["properties"]["row"] for f in cleaning}
-              | {f"d{m['id']}" for m in marks})
+    shown_marks = [m for m in marks + closures if f"d{m['id']}" in keys]
+    mapped = {f"d{m['id']}" for m in shown_marks}
     for r in rows:
         r["on_map"] = r["key"] in mapped
-    data = {"street": s.geometry, "reports": {"type": "FeatureCollection", "features": points},
-            "cleaning": {"type": "FeatureCollection", "features": cleaning}, "anchors": anchors,
-            "marks": [{k: m[k] for k in ("id", "nid", "kind", "traffic", "what", "when", "label", "lng", "lat")}
-                      | {"row": f"d{m['id']}"} for m in marks]}
-
-    rep = q.reports(reps)
-    since = ps.period("12m", today).start          # the panel's chart and kinds: the Podněty page's 12 months
-    kinds, kinds_rest = q.report_kinds([r for r in reps if r["reported_at"].date() >= since])
-    pd_checked = _safe(pq.checked, obvod)
-    pd_url = f"/verejny-prostor/podnety?ulice={slug}" + ("" if rep["ceka"] else "&stav=vse") + "#kde"
+    data = {"street": s.geometry, "reports": {"type": "FeatureCollection", "features": []},
+            "cleaning": {"type": "FeatureCollection", "features": []}, "anchors": [],
+            "marks": [{k: m.get(k) for k in ("id", "nid", "kind", "traffic", "what", "when", "label", "lng", "lat", "source")}
+                      | {"row": f"d{m['id']}"} for m in shown_marks]}
     return tpl.TemplateResponse(request, "ulice/ulice.html", {
-        **_waste_and_closures(request.state.obvod.id, every_name(request, slug), now),
-        "today": today, "s": s, "names": names, "cl": cl, "cl_href": cl_href, "in_harm": bool(its),
-        "panel": cw.next_panel(cl.on_next, today) if cl.on_next else None,
-        "last": cw.nbdm(cl.past[0]["date"]) if cl.past else None,
-        "rep": rep, "rep_months": q.report_months(reps, today), "kinds": kinds, "kinds_rest": kinds_rest,
-        "pd_url": pd_url, "pd_kind": f"/verejny-prostor/podnety?ulice={slug}&stav=vse&druh=",
+        "today": today, "s": s, "names": names,
         "n_res": n_res, "res_years": q.resolution_years(res, today), "res_last": [q.resolution_row(r, today) for r in res[:3]],
-        "detail": detail if detail in DETAILS else "cisteni",
-        "waiting": [{"key": f"r{r['id']}", "category": r["category"], "since": r["reported_at"].date(),
-                     "days": (today - r["reported_at"].date()).days, "status": ps.status_word(r),
-                     "text": (r.get("description") or "").strip(), "photo": pphotos.href(r["id"], r.get("photo_version")),
-                     "href": psource.detail(r["id"])}
-                    for r in sorted(reps, key=lambda r: r["reported_at"]) if ps.outcome(r) == "ceka"],   # longest waiting first
-        "next_date": cl.on_next[0]["date"] if cl.on_next else None,
+        "notices": notice_rows, "closures": closure_rows,
+        "n_records": len(records), "record_days": RECORD_DAYS,
+        "detail": detail if detail in DETAILS else "usneseni",
         "q_url": "/radnice/usneseni?q=" + quote_plus(s.name) + "&rezim=fulltext",
-        "deska_url": "/radnice/uredni-deska?q=" + quote_plus(s.name), "n_notices": _safe(q.notices_posted, s.name),
+        "deska_url": "/radnice/uredni-deska?q=" + quote_plus(s.name), "n_notices": _safe(q.notices_posted, s.name) or 0,
         "rows": shown, "data": data,
         "views": [{"label": label, "hint": hint, "n": q.count(q.view(rows, k, today)), "on": k == radky,
                    "href": f"/verejny-prostor/ulice/{slug}" + (f"?radky={k}" if k else "") + "#aktualne"}
-                  for k, label, hint in q.VIEWS if k in ("", "vse") or q.view(rows, k, today)],
-        "has": {"next": any(not f["properties"]["past"] and not f["properties"]["area"] for f in cleaning),
-                "area": any(not f["properties"]["past"] and f["properties"]["area"] for f in cleaning),
-                "reports": bool(points), "waiting": bool(rep["ceka"]), "cluster": len(points) > 1,
-                "traffic": any(m["traffic"] for m in marks), "other": any(not m["traffic"] for m in marks)},
+                  for k, label, hint in q.VIEWS],
+        "has": {"traffic": any(m["traffic"] for m in shown_marks), "other": any(not m["traffic"] for m in shown_marks)},
         "around": st.around(slug, every), "short_title": q.short_title,
-        "loc": cw.locative(s.name), "acc": cw.accusative(s.name), **cleaning_ctx,
-        "pd_checked": pd_checked.date() if pd_checked else None,
+        "loc": cw.locative(s.name), "acc": cw.accusative(s.name),
     })
+
+
+def _near(mark: dict, geometry: dict | None, tol: float = 0.003) -> bool:
+    """Whether a closure's mark lies by the street (a long closure's middle may be elsewhere)."""
+    if not geometry:
+        return True
+    from shapely.geometry import Point, shape
+    return shape(geometry).distance(Point(mark["lng"], mark["lat"])) <= tol
+
+
+def _records(name: str, today: dt.date) -> list[dict]:
+    """The records of the configured sources that name the street (petka.zdroje)."""
+    if not any(z.zapnuto for z in config.get().zdroje):
+        return []
+    from ..zdroje import queries as zq
+    return zq.o_ulici(name, today - dt.timedelta(days=RECORD_DAYS))
 
 
 def _safe(f, *args):
@@ -358,7 +275,7 @@ def _feed_url(streets: list[tuple[str, str]], kinds: list[str]) -> str:
 
 def _origin() -> str:
     import os
-    return os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+    return os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 
 
 def _preview(obvod: str, streets: list[tuple[str, str]], kinds: list[str]) -> dict:
@@ -379,8 +296,8 @@ def _preview(obvod: str, streets: list[tuple[str, str]], kinds: list[str]) -> di
 @pages.get("/muj-prehled", response_class=HTMLResponse)
 def follow(request: Request, ulice: list[str] = Query(default=[]), co: list[str] = Query(default=[]),
            pridat: str = "", odebrat: str = ""):
-    """Upozornění: pick streets and what to hear about; the preview of the feed, and three ways
-    to get it (browser notifications with JS, the calendar of cleanings, the RSS address). Without
+    """Upozornění: pick streets and what to hear about; the preview of the feed, and two ways
+    to get it (browser notifications with JS, the RSS address). Without
     JS the form comes back here (pridat= adds a street, odebrat= drops one)."""
     obvod = request.state.obvod.id
     names = _names(obvod)
@@ -393,12 +310,10 @@ def follow(request: Request, ulice: list[str] = Query(default=[]), co: list[str]
             streets.append((names[hits[0]], hits[0]))
         elif not hits:
             missing = pridat.strip()
-    slugs = [s for _, s in streets]
     return tpl.TemplateResponse(request, "ulice/upozorneni.html", {
         "names": names, "streets": streets, "kinds": kinds, "KINDS": feed.KINDS, "OPT_IN": feed.OPT_IN, "missing": missing,
         "preview": _preview(obvod, streets, kinds), "vapid": push.public_key(),
-        "feed_url": _feed_url(streets, kinds) if streets else None,
-        **(subscribe(slugs) if slugs else {})})
+        "feed_url": _feed_url(streets, kinds) if streets else None})
 
 
 @pages.get("/muj-prehled/nahled.json", include_in_schema=False)
@@ -406,9 +321,7 @@ def follow_preview(request: Request, ulice: list[str] = Query(default=[]), co: l
     """The preview and the counts for the page's script, when the choice changes."""
     streets, kinds = _picked(request, ulice, co)
     out = _preview(request.state.obvod.id, streets, kinds)
-    slugs = [s for _, s in streets]
-    return JSONResponse({**out, "feed": _feed_url(streets, kinds) if streets else None,
-                         **(subscribe(slugs) if slugs else {})})
+    return JSONResponse({**out, "feed": _feed_url(streets, kinds) if streets else None})
 
 
 def _subscription(body: dict) -> dict:

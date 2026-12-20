@@ -76,3 +76,36 @@ Návod a příklad: [ZDROJE.md](ZDROJE.md), kap. 2.
 
 **Proč:** obce zveřejňují rozpočty, seznamy smluv, dotací a investic často jen jako sešit Excelu
 s nadpisem nad tabulkou. Plán ho měl ve F4; knihovna (openpyxl) už v projektu byla.
+
+## 7. Pryč s kódem jen pro Pardubice (20. 12. 2026)
+
+**Co:** odstraněné sekce **Blokové čištění, Odpady, Parkování, Podněty (Dej Tip) a Knihovna**
+i s jejich kódem, šablonami, daty v `data/`, úlohami a CronJoby. Co z nich používaly ostatní
+části, je teď v balíčku `petka.spolecne`:
+
+- `projekce`: rovinné souřadnice kolem města (střed z `uzemi.mapa.obec`) pro vzdálenosti a délky;
+- `ruian`: RÚIAN s mezipamětí v databázi; obvody se k polygonům RÚIAN přiřazují podle
+  `uzemi.obvody[].ruian_momc` z konfigurace, ne podle pardubických římských čísel v názvu;
+- `slova`: české tvary (množné číslo, dny v týdnu, měsíce, pády názvu ulice), filtry šablon
+  pro všechny stránky.
+
+Úvodní stránka a stránka ulice jsou přestavěné na obecné zdroje: usnesení, úřední deska,
+uzavírky (NDIC) a **záznamy ze zdrojů v konfiguraci, které ulici jmenují**. Úvod už nemá
+ilustraci sídliště Dukla ani ukázkový chat o Wolkerově; nadpis je „Co se děje v <městě>?“ (tvar z konfigurace),
+popis z `portal.popis`, seznam „Kde získáváme informace?“ se skládá ze zapnutých sekcí a zdrojů
+a pod mapou je „Nově zveřejněno“ (posledních 6 záznamů z Novinek). Můj přehled hlídá úřední desku,
+uzavírky, usnesení a nově zveřejněné záznamy; kalendář blokového čištění z něj zmizel.
+
+**Proč:** těch pět sekcí čte formáty jedné konkrétní firmy nebo úřadu v Pardubicích (tabulky
+Služeb města Pardubic, nedokumentované API Dej Tipu a ChytřejšíParking, statistiky knihovny
+MO V poslané e-mailem). V jiném městě nefungují a v konfiguraci Ústí byly vypnuté. Přitom
+zvětšovaly kód o desítky souborů, test sadu o stovky testů a zbytek portálu na nich závisel
+(úvodní stránka, ulice, Můj přehled), takže se nové město bez nich nedalo spustit čistě.
+Stejná data jiného města se dnes přidají bez programování: zdroj v konfiguraci
+([ZDROJE.md](ZDROJE.md)) a vlastní sekce `typ: seznam`.
+
+**Zatím ne:** pardubická data obecných sekcí (`data/usneseni`, `data/uredni_deska`, asi 90 MB)
+zůstávají, protože na nich stojí testy hledání v usneseních a úřední desky; nahradit je menšími
+neutrálními daty je další krok. Tabulky smazaných sekcí v databázi zůstávají (migrace se nemění,
+prázdné tabulky nevadí). Odstraněný kód je v historii gitu a v původním repozitáři Otevřené
+Pětky; kdyby ho Pardubice chtěly dál, patří do samostatného pluginu (plán F5).

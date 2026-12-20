@@ -8,8 +8,6 @@ from fastapi.testclient import TestClient
 from petka import nav
 from petka.web.app import app
 
-from test_cisteni import fixture  # noqa: F401  (street-cleaning items without a database)
-
 c = TestClient(app, follow_redirects=False)
 
 
@@ -32,12 +30,8 @@ c = TestClient(app, follow_redirects=False)
     ("/rozpocet", "/finance/rozpocet"),
     ("/rozpocet/nahled/tajne/oblasti", "/finance/rozpocet/nahled/tajne/oblasti"),
     ("/smlouvy", "/finance/smlouvy"),
-    ("/blokove-cisteni", "/verejny-prostor/blokove-cisteni"),
     ("/ulice/wolkerova", "/verejny-prostor/ulice/wolkerova"),
-    ("/blokove-cisteni/ulice/wolkerova", "/verejny-prostor/blokove-cisteni/ulice/wolkerova"),
-    ("/blokove-cisteni/kalendar", "/verejny-prostor/blokove-cisteni/kalendar"),
     ("/uzavirky", "/verejny-prostor/uzavirky"),
-    ("/podnety", "/verejny-prostor/podnety"),
     ("/ankety", "/zapojte-se/ankety"),
 ])
 def test_old_pages_redirect_for_good(old, new):
@@ -48,8 +42,6 @@ def test_old_pages_redirect_for_good(old, new):
 
 @pytest.mark.parametrize("old, new", [
     ("/usneseni?q=parkov%C3%A1n%C3%AD&rezim=fulltext", "/radnice/usneseni?q=parkov%C3%A1n%C3%AD&rezim=fulltext"),
-    ("/podnety?obdobi=2025&detail=mesice", "/verejny-prostor/podnety?obdobi=2025&detail=mesice"),
-    ("/blokove-cisteni/kalendar?ulice=wolkerova&ulice=lexova", "/verejny-prostor/blokove-cisteni/kalendar?ulice=wolkerova&ulice=lexova"),
 ])
 def test_query_is_kept(old, new):
     r = c.get(old)
@@ -92,18 +84,6 @@ def test_planned_pages_follow(old):
 
 
 # --- subscriptions: served at the old path, no redirect ------------------------------------------
-
-def _events(body: str) -> list[str]:
-    return [line for line in body.splitlines() if not line.startswith("DTSTAMP")]
-
-
-@pytest.mark.parametrize("old", ["/blokove-cisteni/kalendar.ics?ulice=wolkerova,lexova",
-                                 "/blokove-cisteni/ulice/wolkerova.ics"])
-def test_calendars_at_the_old_path(fixture, old):  # noqa: F811
-    r, new = c.get(old), c.get("/verejny-prostor" + old)
-    assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
-    assert "BEGIN:VEVENT" in r.text and _events(r.text) == _events(new.text)
-
 
 def test_feeds_at_the_old_path(monkeypatch):
     from petka.uredni_deska import web as deska

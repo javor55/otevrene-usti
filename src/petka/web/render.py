@@ -14,6 +14,7 @@ from markupsafe import Markup
 
 from .. import config, nav, obvody
 from ..sections import ALL, ALL_BY_SLUG, SECTIONS, enabled
+from ..spolecne import slova
 
 HERE = Path(__file__).parent
 
@@ -63,6 +64,8 @@ tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        SECTIONS=SECTIONS, SECTION=ALL_BY_SLUG, SECTION_ON=enabled, SITE_NAME=SITE_NAME,
                        obvod=obvody.DEFAULT)
 tpl.env.globals.update(nav.TEMPLATE_GLOBALS)
+tpl.env.globals.update(slova.TEMPLATE_GLOBALS)
+tpl.env.filters.update(slova.TEMPLATE_FILTERS)
 
 
 def _icon(path: str, inv: bool) -> str:

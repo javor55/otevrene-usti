@@ -66,7 +66,7 @@ def test_usti_one_web_for_the_whole_town():
     town, served = obvody._build(c)
     assert [o.id for o in town] == ["mesto", "nestemice", "terasa", "strekov"]
     assert served[0].whole_town and "otevreneusti.cz" in served[0].hosts
-    assert not c.sekce_zapnuta("parkovani") and c.sekce_zapnuta("usneseni")
+    assert c.sekce_zapnuta("usneseni") and not set(c.sekce) & {"parkovani", "blokove-cisteni", "odpady", "podnety", "knihovna"}
 
 
 def test_map_boxes_are_checked():

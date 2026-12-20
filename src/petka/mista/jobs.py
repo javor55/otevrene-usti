@@ -88,9 +88,10 @@ def _obvody() -> where.Obvody:
 
 
 def _city_yards() -> list[dict]:
-    """The town's separační dvory (SmP's list, petka.odpady), to tell them from private centres."""
-    from ..odpady import data as od
-    return od.yards()["yards"]
+    """The town's separační dvory ({key, name, address, point, hours}), to tell them from private
+    centres. No town source is wired yet (Pardubice's SmP list left with petka.odpady), so OSM's
+    tagging stands (osm.split_yards)."""
+    return []
 
 
 def update(path: Path | None = None, force: bool = False) -> dict:

@@ -341,7 +341,10 @@ def split_yards(places: list[dict], city: list[dict]) -> list[dict]:
     scrap (Kovošrot, JARÝ) too. A centre within NEAR_YARD m of a city yard (SmP's list,
     petka.odpady: {key, name, address, point, hours}) stays `dvur`, named and timed as SmP has
     it; any other becomes `vykupna`. A city yard OSM lacks (Dražkovice is mapped as a transfer
-    station) is added from SmP's list, so `dvur` is always the town's yards."""
+    station) is added from SmP's list, so `dvur` is always the town's yards. Without a list of
+    the town's yards (`city` empty) OSM's tagging is kept as it is."""
+    if not city:
+        return sorted(places, key=lambda p: (p["kind"], p["id"]))
     used, out = set(), []
     for p in places:
         if p["kind"] != "dvur":

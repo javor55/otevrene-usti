@@ -232,10 +232,10 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 |---|---|---|---|---|
 | F0 | Průzkum zdrojů Ústí | `docs/ZDROJE-USTI.md` | 1–2 dny | první kolo hotové |
 | F1 | Jádro konfigurace | `petka.config`, území, obvody, orgány, schéma, vzory, ADR 0003 | 3–4 dny | **hotovo** |
-| F2 | Značka, texty, mapa | šablony, meta, patička, ikony, bbox z RÚIAN, výřez pmtiles | 2–3 dny | **hotovo** kromě výřezu mapy Ústí a ilustrace na úvodní stránce |
+| F2 | Značka, texty, mapa | šablony, meta, patička, ikony, bbox z RÚIAN, výřez pmtiles | 2–3 dny | **hotovo** kromě výřezu mapy Ústí (pardubická ilustrace z úvodu odstraněna) |
 | F3 | Sekce a navigace z konfigurace | zapínání sekcí, `nav.py` z konfigurace, MCP jen zapnuté, texty obvod/město | 2 dny | **hotovo** (vlastní pořadí menu z konfigurace zatím ne) |
 | F4 | **Model záznamů a konektory (A)** | tabulka záznamů, API, mapa, export, MCP; konektory JSON/CSV/XML/RSS/XLSX/HTML/GeoJSON, profily OFN; geokódování z RÚIAN; obecné sekce seznam/mapa/kalendář | 2–3 týdny | **jádro hotové**: záznamy, JSON/GeoJSON/CSV/XML/RSS/OFN deska, API, MCP, `petka zdroj` ([návod](ZDROJE.md)). vlastní sekce `typ: seznam` ([návod](ZDROJE.md#6-vlastní-stránka-nad-záznamy)). Formát `html` (CSS selektory). Formát `xlsx`. Zbývá: geokódování, obvod z polohy, mapa a kalendář nad záznamy, export |
-| F5 | **Pluginy (C) a vyčištění jádra** | rozhraní pluginu, přesun pardubických zdrojů do `petka-pardubice`, specializované sekce zapisují záznamy | 1–2 týdny | |
+| F5 | **Pluginy (C) a vyčištění jádra** | rozhraní pluginu, přesun pardubických zdrojů do `petka-pardubice`, specializované sekce zapisují záznamy | 1–2 týdny | **vyčištění hotové**: čistě pardubické sekce (čištění, odpady, parkování, podněty, knihovna) odstraněné, sdílené části v `petka.spolecne`, úvod a ulice nad obecnými zdroji ([ZLEPSENI.md](ZLEPSENI.md), 7). Rozhraní pluginu zatím ne |
 | F6 | **AI vrstva (B)** | konfigurace `ai` (profily, strop, vypnutí), AI extrakce se schématem z konfigurace, semafor obecně, prompty jako šablony s názvem portálu a území | 1–2 týdny | |
 | F7 | Usnesení univerzálně | jednotka u jednání, orgány z konfigurace, scraper odkazů podle vzoru, ladění parsování pro Ústí | 1 týden | |
 | F8 | **Hledání a novinky** | jednotný index a hledání, Co je nového, Můj přehled pro obvody/druhy, e-mailový souhrn, týdenní shrnutí od AI | 2 týdny | **začato**: `/novinky` a `/novinky.rss` ze všech zdrojů ([ZLEPSENI.md](ZLEPSENI.md)) |

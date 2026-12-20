@@ -41,12 +41,6 @@ organy:
 sekce:
   usneseni:
     zapisy: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm.html", web: usti.cz}
-  # Pardubické zdroje, v Ústí zatím bez náhrady (docs/ZDROJE-USTI.md).
-  parkovani: {zapnuto: false}
-  blokove-cisteni: {zapnuto: false}
-  odpady: {zapnuto: false}
-  podnety: {zapnuto: false}
-  knihovna: {zapnuto: false}
 
 # Plánované úlohy (docs/PROVOZ.md): jiný rozvrh nebo vypnutí; `petka scheduler --plan` je vypíše.
 # ulohy:

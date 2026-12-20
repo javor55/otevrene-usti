@@ -12,7 +12,7 @@ def update(a) -> int:
     from psycopg.rows import dict_row
 
     from .. import db, obvody
-    from ..cisteni.ruian import Ruian
+    from ..spolecne.ruian import Ruian
     from . import streets
     with psycopg.connect(db.URL, autocommit=True, row_factory=dict_row) as conn:
         r = Ruian(conn)

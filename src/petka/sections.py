@@ -4,18 +4,13 @@ A section with code supplies its own record (`<package>/section.py`); a planned 
 without code is only metadata here. The header navigation groups them itself (petka.nav)."""
 
 from .ankety.section import SECTION as ANKETY
-from .cisteni.section import SECTION as CISTENI
-from .knihovna.section import SECTION as KNIHOVNA
 from .mista.section import SECTION as MISTA
-from .podnety.section import SECTION as PODNETY
 from .rozpocet.section import SECTION as ROZPOCET
 from . import config
 from .section import Section
-from .parkovani.section import SECTION as PARKOVANI
 from .ulice.section import SECTION as ULICE
 from .uredni_deska.section import SECTION as UREDNI_DESKA
 from .uzavirky.section import SECTION as UZAVIRKY
-from .odpady.section import SECTION as ODPADY
 from .usneseni.section import SECTION as USNESENI
 from .zdroje.section import SECTION as ZDROJE
 
@@ -32,7 +27,7 @@ SMLOUVY = Section(
 )
 
 # Every section the code has; which of them run is the configuration's `sekce` (ADR 0003).
-ALL: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, PODNETY, CISTENI, ULICE, MISTA, ODPADY, PARKOVANI, KNIHOVNA, ZDROJE]
+ALL: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, ULICE, MISTA, ZDROJE]
 ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 BUILTIN = {s.slug for s in ALL}     # sections with code

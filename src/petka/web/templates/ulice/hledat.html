@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "ulice/_macros.html" import datalist, street_search %}{% from "_portal.html" import band, source %}
 {% block title %}{% if found %}Ulice „{{ query }}“{% else %}Co se děje v mé ulici?{% endif %}{% endblock %}
-{% block description %}Každá ulice {{ obvod.gen }} na jedné stránce: kdy se v ní čistí, co v ní lidé hlásí přes Dej Tip, co o ní rozhodla rada a zastupitelstvo a co k ní visí na úřední desce.{% endblock %}
+{% block description %}Každá ulice {{ obvod.gen }} na jedné stránce: co o ní rozhodla rada a zastupitelstvo, co k ní visí na úřední desce, uzavírky a co o ní město zveřejnilo.{% endblock %}
 {% block hero %}
 {% set title = 'Ulic odpovídajících „' ~ query ~ '“ je víc' if found else 'Co se děje v mé ulici?' %}
 {% set lead = 'Vyberte tu svou, nebo hledejte znovu.' if found else 'Pro každou ulici obvodu na jednom místě: co o ní rozhodla rada a zastupitelstvo, kdy se v ní čistí, co v ní lidé hlásí a co visí na úřední desce.' %}
@@ -22,6 +22,6 @@
   <ul class="street-index">{% for s, n in every %}<li><a href="/verejny-prostor/ulice/{{ s }}">{{ n }}</a></li>{% endfor %}</ul>
 </section>
 {% endif %}
-{% call source() %}Seznam ulic je z registru adres <a href="https://cuzk.gov.cz/ruian/">RÚIAN</a> (ČÚZK): ulice, které leží v obvodu aspoň zčásti. Co ke každé ulici ukazujeme, je z harmonogramu čištění, Dej Tipu, zápisů z jednání a úřední desky.{% endcall %}
+{% call source() %}Seznam ulic je z registru adres <a href="https://cuzk.gov.cz/ruian/">RÚIAN</a> (ČÚZK): ulice, které leží v obvodu aspoň zčásti. Co ke každé ulici ukazujeme, je ze zápisů z jednání, úřední desky, dopravních informací NDIC a zdrojů, které portál sleduje.{% endcall %}
 {% endblock %}
 {% block scripts %}<script src="{{ asset('combo.js') }}" defer></script><script src="{{ asset('ulice.js') }}" defer></script>{% endblock %}

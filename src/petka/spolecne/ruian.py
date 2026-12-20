@@ -1,6 +1,6 @@
-"""RÚIAN for the geocoder (petka.cisteni.geocode.Ruian): the queries of petka.usneseni.geo, with
+"""RÚIAN (ČÚZK) for the streets and places of the town: the queries of petka.usneseni.geo, with
 the answers cached in the database (table ruian_cache) instead of a file in the repository,
-because the job runs in the cluster. Misses are cached too; a street or address that changes
+because the jobs run in the cluster. Misses are cached too; a street or address that changes
 in RÚIAN is seen after its row is deleted from the cache.
 """
 
@@ -9,20 +9,23 @@ from collections import defaultdict
 
 from ..usneseni import geo
 from ..usneseni.geo import L_MOMC, L_STREET, OBEC, _merge, _query
-from .geocode import obvod_id
 from .. import config
 
 BATCH = 40      # streets per query when prefetching
-# the whole town with its outer parts (Staré Čívice, Opočínek, Lány na Důlku, Hostovice), wider
-# than the box usneseni.geo looks for addresses in
-TOWN_BBOX = config.get().uzemi.mapa.obec      # the town (configuration)
+TOWN_BBOX = config.get().uzemi.mapa.obec      # the whole town with its outer parts (configuration)
+
+
+def obvod_by_code() -> dict[int, str]:
+    """RÚIAN code of a městský obvod (MOMC) -> the portal's obvod id (`uzemi.obvody[].ruian_momc`)."""
+    return {o.ruian_momc: o.id for o in config.get().uzemi.obvody}
 
 
 def fetch_obvody() -> dict[str, dict]:
-    """{obvod id: GeoJSON polygon, WGS84} of every městský obvod of the town, asked from ČÚZK."""
-    out = {}
+    """{obvod id: GeoJSON polygon, WGS84} of every městský obvod of the town, asked from ČÚZK and
+    matched by its RÚIAN code (a name like „Ústí nad Labem-Neštěmice“ says nothing reliable)."""
+    ids, out = obvod_by_code(), {}
     for f in _query(L_MOMC, f"obec={OBEC}", "kod,nazev", maxAllowableOffset=0.00002):
-        k = obvod_id(f["properties"]["nazev"])
+        k = ids.get(int(f["properties"]["kod"]))
         if k:
             out[k] = _merge([out.get(k), f["geometry"]])
     return out

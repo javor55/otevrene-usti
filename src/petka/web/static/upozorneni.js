@@ -75,7 +75,7 @@
     empty.hidden = out.rows.length > 0;
     root.querySelectorAll("[data-up-count]").forEach((c) => { c.textContent = out.counts[c.dataset.upCount] ?? 0; c.hidden = false; });
     const cal = root.querySelector("[data-up-cal]");
-    cal.href = out.webcal; cal.dataset.https = out.https;
+    if (cal) { cal.href = out.webcal; cal.dataset.https = out.https; }
     root.querySelector("[data-up-rss]").dataset.copy = out.feed;
     if (pushSub) {
       post("/muj-prehled/odber", { subscription: pushSub.toJSON(), ulice: streets(), co: kinds() })

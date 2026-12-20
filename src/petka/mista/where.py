@@ -1,5 +1,5 @@
 """Which obvod a place lies in: the town's eight městské obvody from RÚIAN (the polygons the
-čištění job caches in ruian_cache as momc_all:<obec>, petka.cisteni.ruian) and a point in them.
+ulice and místa jobs cache in ruian_cache as momc_all:<obec>, petka.spolecne.ruian) and a point in them.
 
 OSM's town boundary and RÚIAN's polygons (simplified to ~2 m) don't meet exactly, so a point
 outside every polygon but within NEAR m of one belongs to the nearest; farther out it lies in
@@ -9,7 +9,7 @@ none (`obvody: []`).
 import shapely
 from shapely.geometry.base import BaseGeometry
 
-from ..cisteni.geocode import KX, KY, LAT0, LON0, to_m
+from ..spolecne.projekce import KX, KY, LAT0, LON0, to_m
 
 NEAR = 20       # m
 
@@ -43,7 +43,7 @@ def place_all(places: list[dict], obvody: Obvody) -> list[dict]:
 def town_obvody(conn) -> Obvody:
     """The polygons from ruian_cache; when the cache lacks them, asked from ČÚZK and cached
     (on `conn`, which should be autocommit so that a failed job keeps them)."""
-    from ..cisteni.ruian import Ruian
+    from ..spolecne.ruian import Ruian
     from ..usneseni.geo import OBEC
     row = conn.execute("SELECT value FROM ruian_cache WHERE key = %s", (f"momc_all:{OBEC}",)).fetchone()
     value = row["value"] if isinstance(row, dict) else row[0] if row else None

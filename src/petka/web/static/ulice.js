@@ -47,7 +47,7 @@
     sl.forEach((id) => map.moveLayer(id, cl.layers[0]));      // the street under the cleanings
     const rep = P.reports(map, { id: "ur", data: data.reports, wrap, owners: true });   // the card in the map, as on Podněty
     const anchor = P.anchors(map, data.anchors.map((a) => ({ ...a, what: a.text })), { key: "row", hidden: true });
-    const mark = P.marks(map, data.marks.map((m) => ({ ...m, title: m.what, what: "Úřední deska" })), { icons: el.dataset.icons, key: "row" });
+    const mark = P.marks(map, data.marks.map((m) => ({ ...m, title: m.what, what: m.source || "Úřední deska" })), { icons: el.dataset.icons, key: "row" });
 
     // a state: {keys: [row keys], ids: [report ids outlined], card: a report's id or null}
     // a row lit from the map comes into view in its list, which scrolls on its own beside the map

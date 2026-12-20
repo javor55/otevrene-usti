@@ -13,7 +13,7 @@ from shapely.geometry import LineString, MultiLineString
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import linemerge, substring, unary_union
 
-from ..cisteni.geocode import to_m, to_wgs
+from ..spolecne.projekce import to_m, to_wgs
 
 SNAP = 25           # m: an end this close to a street lies on it
 SNAP_END = 40       # m: the other end may be this far: a stretch ending at a crossing has its point

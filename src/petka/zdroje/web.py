@@ -67,13 +67,18 @@ NOVINKY_DNY = 14          # how far back the page reaches
 NOVINKY_MAX = 300
 
 
+def zdroj_nazvy() -> dict[str, str]:
+    """{source id: its name}."""
+    return {z.id: z.nazev for z in config.get().zdroje}
+
+
 def novinky(obvod, dnes: dt.date | None = None) -> list[dict]:
     """The records first seen or published in the last NOVINKY_DNY days, newest first, each with
     the name of its source and the page of the own section that shows it (if any)."""
     dnes = dnes or dt.date.today()
     rows = queries.hledat("", None, None, obvod, True, dnes - dt.timedelta(days=NOVINKY_DNY), NOVINKY_MAX, 0)
     cfg = config.get()
-    names = {z.id: z.nazev for z in cfg.zdroje}
+    names = zdroj_nazvy()
     from ..nav import PATHS
     # the own section that shows a source (the first that names it, else one showing all sources)
     shows = {}

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from petka.cisteni.geocode import to_m
+from petka.spolecne.projekce import to_m
 from petka.uzavirky import geo, jobs, source
 
 DATA = Path(__file__).parent / "data" / "ndic"

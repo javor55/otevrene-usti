@@ -1,5 +1,5 @@
 """Můj přehled (petka.ulice.feed and its page): the events of chosen streets, the RSS, the page
-without JS, its preview and the old calendar page that moved there. Sources are fakes, no database."""
+without JS and its preview. Sources are fakes, no database."""
 
 import datetime as dt
 import xml.etree.ElementTree as ET
@@ -9,34 +9,32 @@ from fastapi.testclient import TestClient
 
 from petka.ulice import feed, streets as st, web
 from petka.web.app import app
-from test_ulice import STREETS, item, rep
+from test_ulice import STREETS
 
 NOW = dt.datetime.now(feed.TZ).replace(microsecond=0)
 ago = lambda days: (NOW - dt.timedelta(days=days)).replace(tzinfo=None)
 
 
+def record(klic, days, title, street="Wolkerova"):
+    return {"zdroj": "zpravy", "klic": klic, "titulek": title, "zdroj_nazev": "Zprávy města", "street": street,
+            "text": f"{title} ({street}).", "url": f"https://mesto.example/{klic}", "zverejneno": ago(days), "prvni": ago(days)}
+
+
 def sources():
-    reps = [rep(1, 1, ago(3), "Autovrak"), rep(2, 1, ago(200), "Chodník"),
-            {**rep(3, 3, ago(40), "Lavičky, zábradlí"), "resolved_seen_at": ago(10)},
-            rep(4, 1, ago(5), "Zeleň", street="Lexova")]
+    recs = [record("1", 3, "Oprava chodníku"), record("2", 5, "Nový přechod", "Lexova")]
     notices = [{"id": 77, "published": ago(4).date(), "title": "VV - OOP stanovení přechodné úpravy provozu", "card": "Uzavírka chodníku"}]
     res = [{"uid": "310-2026-r", "number": "310/2026 R", "body": "rmo", "date": ago(50).date(), "title": "Oprava asfaltu", "agenda_title": None}]
-    cleanings = [item((NOW + dt.timedelta(days=3)).date()), item((NOW + dt.timedelta(days=30)).date())]
-    return feed.Sources(reports=lambda name: [r for r in reps if r["street"] == name],
-                        notices=lambda name, since: notices if name == "Wolkerova" else [],
+    return feed.Sources(notices=lambda name, since: notices if name == "Wolkerova" else [],
                         resolutions=lambda name: res if name == "Wolkerova" else [],
-                        cleanings=lambda name: [i for i in cleanings if i["street"] == name])
+                        records=lambda name, since: [r for r in recs if r["street"] == name and r["zverejneno"].date() >= since])
 
 
 def test_events_of_streets_newest_first():
     evs = feed.events([("Wolkerova", "wolkerova"), ("Lexova", "lexova")], sources(), NOW)
-    # the cleaning in 3 days shows up a week before it, at 18:00
-    assert [e.kind for e in evs] == ["podnet", "cisteni", "deska", "podnet", "vyreseno", "podnet", "usneseni"]
-    assert evs[0].status == ("čeká", "st-no") and evs[0].head == "Autovrak"
-    assert evs[1].sub.startswith("Wolkerova, ") and evs[1].status[1] == ""      # still to come
-    assert evs[2].sub == "Wolkerova, Uzavírka chodníku"
-    assert not any(e.key == "podnet-2" for e in evs)          # older than the window
-    assert sum(e.kind == "cisteni" for e in evs) == 1          # the one a month ahead: not yet
+    assert [e.kind for e in evs] == ["zaznam", "deska", "zaznam", "usneseni"]
+    assert evs[0].head == "Zprávy města" and evs[0].sub == "Wolkerova, Oprava chodníku" and evs[0].path == "https://mesto.example/1"
+    assert evs[1].sub == "Wolkerova, Uzavírka chodníku"
+    assert evs[3].title == "Wolkerova: rada – Oprava asfaltu"
 
 
 def test_events_of_chosen_kinds_and_dedup():
@@ -80,7 +78,7 @@ def test_page_without_js_adds_and_drops(page):
     r = get("/muj-prehled", params=[("ulice", "wolkerova"), ("ulice", "lexova"), ("pridat", "Josefa Ressla"), ("odebrat", "lexova")])
     assert 'value="wolkerova"' in r.text and 'value="josefa-ressla"' in r.text and 'name="ulice" value="lexova"' not in r.text
     assert 'aria-label="Odebrat Wolkerova"' in r.text
-    assert "webcal://otevrenapetka.cz/verejny-prostor/blokove-cisteni/kalendar.ics?ulice=wolkerova,josefa-ressla" in r.text
+    assert "webcal" not in r.text and "kalendář" not in r.text
     assert 'data-copy="https://otevrenapetka.cz/muj-prehled/rss.xml?ulice=wolkerova,josefa-ressla"' in r.text
     assert "Uzavírka chodníku" in r.text and "Oprava asfaltu" in r.text        # 50 days back: in the 60 the counts cover
     r = get("/muj-prehled", params={"pridat": "Neexistující"})
@@ -88,11 +86,10 @@ def test_page_without_js_adds_and_drops(page):
 
 
 def test_preview_json(page):
-    out = get("/muj-prehled/nahled.json", params={"ulice": "wolkerova", "co": "podnety,deska"}).json()
-    assert out["counts"] == {"podnety": 3, "deska": 1, "uzavirky": 0, "kontejnery": 0, "svoz": 0, "usneseni": 1, "cisteni": 1}   # filed 40 days back and resolved 10: two
-    assert [r["head"] for r in out["rows"]] == ["Autovrak", "Úřední deska", "Lavičky, zábradlí", "Lavičky, zábradlí"]   # as many as counted
-    assert out["feed"].endswith("rss.xml?ulice=wolkerova&co=podnety,deska")
-    assert out["webcal"].startswith("webcal://")
+    out = get("/muj-prehled/nahled.json", params={"ulice": "wolkerova", "co": "zaznamy,deska"}).json()
+    assert out["counts"] == {"deska": 1, "uzavirky": 0, "usneseni": 1, "zaznamy": 1}
+    assert [r["head"] for r in out["rows"]] == ["Zprávy města", "Úřední deska"]
+    assert out["feed"].endswith("rss.xml?ulice=wolkerova&co=zaznamy,deska") and "webcal" not in out
 
 
 def test_rss_route(page):
@@ -116,10 +113,10 @@ def test_messages_one_each_or_a_summary():
     evs = feed.events([("Wolkerova", "wolkerova")], sources(), NOW)
     one = push.messages(evs[:2], ["Wolkerova"], "https://p.cz", "/muj-prehled?ulice=wolkerova")
     assert [m["tag"] for m in one] == [evs[1].key, evs[0].key]           # older first: the newest ends on top
-    assert one[1]["url"] == evs[0].path and evs[0].path.startswith("https://")     # a report: its Dej Tip page
-    many = push.messages(evs[:5], ["Wolkerova"], "https://p.cz", "/muj-prehled?ulice=wolkerova")
-    assert len(many) == 1 and many[0]["title"] == "5 novinek v ulici Wolkerova"
-    assert push.messages(evs[:4], ["Wolkerova", "Lexova"], "https://p.cz", "/")[0]["title"] == "4 novinky ve vašich ulicích"
+    assert one[1]["url"] == evs[0].path and evs[0].path.startswith("https://")     # a record: its own page
+    many = evs * 2
+    assert push.messages(many[:5], ["Wolkerova"], "https://p.cz", "/")[0]["title"] == "5 novinek v ulici Wolkerova"
+    assert push.messages(many[:4], ["Wolkerova", "Lexova"], "https://p.cz", "/")[0]["title"] == "4 novinky ve vašich ulicích"
 
 
 def test_push_subscribe_and_deliver():
@@ -133,8 +130,8 @@ def test_push_subscribe_and_deliver():
         pytest.skip("no local database")
     extra = []
     base = sources()
-    src = feed.Sources(reports=lambda name: base.reports(name) + [r for r in extra if r["street"] == name],
-                       notices=base.notices, resolutions=base.resolutions, cleanings=base.cleanings)
+    src = feed.Sources(notices=base.notices, resolutions=base.resolutions,
+                       records=lambda name, since: base.records(name, since) + [r for r in extra if r["street"] == name])
     sent, gone = [], set()
 
     def send(info, msg):
@@ -148,15 +145,15 @@ def test_push_subscribe_and_deliver():
         deliver = lambda: push.deliver(conn, send, lambda o: src, names, "https://p.cz", NOW)
         if True:
             conn.execute("DELETE FROM push_subscriptions")        # rolled back: the test sees only its own
-            push.save(conn, sub, "mo5", [("Wolkerova", "wolkerova")], ["podnety", "deska"], src, NOW)
+            push.save(conn, sub, "mo5", [("Wolkerova", "wolkerova")], ["zaznamy", "deska"], src, NOW)
             assert deliver()["messages"] == 0                    # what was there before: never sent
-            extra.append(rep(90, 1, ago(0), "Autovrak"))
-            assert deliver()["messages"] == 1 and sent[-1][1]["title"] == "Wolkerova: nový podnět – Autovrak"
+            extra.append(record("90", 0, "Autovrak"))
+            assert deliver()["messages"] == 1 and sent[-1][1]["title"] == "Wolkerova: Autovrak"
             assert deliver()["messages"] == 0                    # once only
-            extra.extend(rep(91 + i, 1, ago(0), "Zeleň") for i in range(4))
+            extra.extend(record(str(91 + i), 0, "Zeleň") for i in range(4))
             deliver()
             assert sent[-1][1]["title"] == "4 novinky v ulici Wolkerova"
-            push.save(conn, sub, "mo5", [("Wolkerova", "wolkerova"), ("Lexova", "lexova")], ["podnety"], src, NOW)
+            push.save(conn, sub, "mo5", [("Wolkerova", "wolkerova"), ("Lexova", "lexova")], ["zaznamy"], src, NOW)
             assert deliver()["messages"] == 0                    # a new street's past: not sent either
             thief = {"endpoint": ep, "keys": {"p256dh": "x", "auth": "x"}}
             assert not push.save(conn, thief, "mo5", [("Lexova", "lexova")], ["deska"], src, NOW)   # knows the endpoint only
@@ -165,7 +162,7 @@ def test_push_subscribe_and_deliver():
             new = {"endpoint": ep + "-2", "keys": {"p256dh": "k2", "auth": "a2"}}
             assert push.renew(conn, ep, "a", new)
             gone.add(new["endpoint"])
-            extra.append(rep(99, 1, ago(0), "Chodník"))
+            extra.append(record("99", 0, "Chodník"))
             assert deliver()["gone"] == 1
             assert not conn.execute("SELECT 1 FROM push_subscriptions WHERE endpoint LIKE %s", (ep + "%",)).fetchall()
 
@@ -198,8 +195,7 @@ def test_closures_in_the_feed():
                    NOW + dt.timedelta(days=14), "ulice Wolkerova, Pardubice V, uzavřeno, oprava povrchu vozovky",
                    None, "street", seen=NOW - dt.timedelta(days=2))
     base = sources()
-    src = feed.Sources(base.reports, base.notices, base.resolutions, base.cleanings,
-                       closures=lambda name: [c] if uq.names(c, name) else [])
+    src = feed.Sources(base.notices, base.resolutions, closures=lambda name: [c] if uq.names(c, name) else [])
     evs = feed.events([("Wolkerova", "wolkerova"), ("Lexova", "lexova")], src, NOW, {"uzavirky"})
     assert [e.key for e in evs] == ["uzavirka-S1"]                 # news when we first had it, once
     e = evs[0]
@@ -213,34 +209,3 @@ def test_closures_in_the_feed():
 def test_rss_escapes_ids_from_sources():
     e = feed.Event("uzavirka-<x>&", "uzavirka", NOW, "Wolkerova", "t", "x", "/p")
     ET.fromstring(feed.rss([e], ["Wolkerova"], "https://p.cz", "https://p.cz/rss.xml"))      # still well-formed
-
-
-def test_containers_a_week_ahead():
-    from petka.odpady.data import Drop
-    soon = Drop("ceskova-po", "Češkova – Kašparova u školy", "mo5", (NOW + dt.timedelta(days=3)).date(), "14.00–15.30", "",
-                [15.77, 50.02], False)
-    later = Drop("ceskova-po", "Češkova – Kašparova u školy", "mo5", (NOW + dt.timedelta(days=20)).date(), "", "", [15.77, 50.02], False)
-    base = sources()
-    src = feed.Sources(base.reports, base.notices, base.resolutions, base.cleanings,
-                       containers=lambda name: [soon, later] if name == "Wolkerova" else [])
-    evs = feed.events([("Wolkerova", "wolkerova")], src, NOW, {"kontejnery"})
-    assert len(evs) == 1 and evs[0].head == "Kontejner na objemný odpad"       # the later one: not yet
-    assert "dovezen 14.00–15.30" in evs[0].text and evs[0].sub.startswith("Češkova – Kašparova u školy, ")
-
-
-def test_svoz_reminder_the_evening_before_and_opt_in(page):
-    base = sources()
-    rows = [{"who": "popelnice", "part": "", "days": ["po", "út", "st", "čt", "pá"], "words": ""}]
-    src = feed.Sources(base.reports, base.notices, base.resolutions, base.cleanings, svoz=lambda name: rows)
-    evs = feed.events([("Wolkerova", "wolkerova")], src, NOW, {"svoz"})
-    assert 1 <= len(evs) <= 6 and all(e.at <= NOW for e in evs)           # a week back at most, nothing ahead of time
-    assert evs[0].title.startswith("Wolkerova: svoz směsného odpadu") and "Nádoby přistavte od 5.30." in evs[0].text
-    h = get("/muj-prehled", params={"ulice": "wolkerova"}).text
-    assert 'value="svoz" data-optin' in h and 'value="svoz" checked' not in h    # not chosen unless asked for
-    assert 'value="podnety" checked' in h
-
-
-def test_svoz_text():
-    from petka.odpady import data
-    assert data.svoz_text("Češkova") == "popelnice čtvrtek, kontejnery pondělí a čtvrtek"
-    assert data.svoz_text("Wolkerova") == "úterý a pátek" and data.svoz_text("Neexistující") == ""

@@ -2030,3 +2030,12 @@ table.pk-lots, table.pk-areas { table-layout: fixed; }
   .ledger.kn-tab th:first-child, .ledger.kn-tab td:first-child { position: sticky; left: 0; background: #fff; white-space: normal; min-width: 7.5rem; z-index: 1; }
   .ledger.kn-tab tbody tr:nth-child(odd) td:first-child { background: var(--grey); }
 }
+
+/* the front page's head (ulice/home.html): the portal's question and what it brings together */
+.uv { background: var(--grey); color: var(--ink); padding: 2.2rem 0 1.6rem; }
+.uv h1 { margin: 0; font-weight: 800; line-height: 1.05; font-stretch: 85%; letter-spacing: -.02em; }
+.uv h1 span { display: block; }
+.uv h1 span:first-child { font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1; letter-spacing: -.03em; }
+.uv h1 span + span { margin-top: .35rem; font-size: var(--h2); font-stretch: 88%; line-height: 1.1; color: var(--red); text-wrap: balance; }
+.uv .lead { max-width: 44rem; margin: 1rem 0 0; }
+.uv-news { margin: 1.6rem 0 0; }
