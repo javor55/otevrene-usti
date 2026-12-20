@@ -6,6 +6,9 @@ Everything here is deterministic. The rules that matter:
   "usnesení" were voted down (e.g. 18/2019 Z: pro 1). `passed` is computed from the count
   for against the quorum (majority of all members: ZMO 8 of 15, RMO 3 of 5); an explicit
   "bylo / nebylo přijato" in the text must agree, otherwise the meeting goes to review.
+  The one exception is a document that publishes only the adopted resolutions and no votes at
+  all (Ústí nad Labem, parse.plain, `bez_hlasovani`): its resolutions are `prijato` as the
+  city published them, and the page says the document has no votes.
 - Ballots per member are reconstructed: people present at that moment (attendance list
   plus arrivals/departures before the vote line) minus the names listed for the minority
   options all voted for the one option whose names are not listed. Every ballot says
@@ -23,7 +26,7 @@ from .parse import counts_in_raw, normalize_number, number_lines, resolution_num
 from .text import clean_block, fold, slug, ws
 
 OPTIONS = ("pro", "proti", "zdrzel", "nehlasoval")
-SEATS = {o.id: o.mandatu for o in config.get().organy}   # body id -> members (configuration)
+SEATS = {o.body: o.mandatu for o in config.get().organy}   # zmo | rmo -> members (configuration)
 
 
 @dataclass
@@ -110,7 +113,8 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
     everyone = [m for k in ("present", "excused", "absent") for m in att[k]]
     if len(set(everyone)) != len(everyone):
         issue("error", "attendance-duplicate", "a member is listed twice in attendance")
-    if len(set(everyone)) != SEATS[body]:
+    plain = bool(parsed.get("bez_hlasovani"))
+    if not plain and len(set(everyone)) != SEATS[body]:
         issue("warn", "attendance-size",
               f"{len(set(everyone))} members in attendance lists, body has {SEATS[body]} seats")
 
@@ -196,7 +200,8 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
         })
 
     # resolutions
-    markers = resolution_numbers_in_text(text)
+    # „(usnesení č. N/RRRR Z)“ markers of the Pardubice minutes; a document split by its numbers has its own
+    markers = resolution_numbers_in_text(text) if not plain else {r["number"] for r in parsed["resolutions"]}
     parsed_numbers = [normalize_number(r["number"], body) for r in parsed["resolutions"]]
     markers = {normalize_number(m, body) for m in markers}
     for missing in sorted(markers - set(parsed_numbers)):
@@ -228,6 +233,8 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
             status = ("neovereno" if None in outs else
                       "prijato" if outs == {"prijato"} else
                       "neprijato" if outs == {"neprijato"} else "castecne")
+        elif plain:
+            status = "prijato"           # published as adopted; the document has no votes
         else:
             status = "neovereno"
             issue("error", "resolution-no-vote", f"{number}: no vote found", fl)

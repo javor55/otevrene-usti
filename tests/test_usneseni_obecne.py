@@ -104,3 +104,32 @@ def test_configured_towns_have_their_document_pages():
         cfg = config.parse((root / name).read_text())
         assert {o.body for o in cfg.organy if o.zapisy} == {"zmo", "rmo"}
         assert all(host in u for o in cfg.organy for u in o.zapisy.stranky)
+
+
+def test_document_without_votes_builds_a_meeting():
+    """parse.plain + build: every resolution `prijato` as published, no votes and no review."""
+    from petka.usneseni import build, parse
+    doc = {"body": "zmo", "number": 10, "kind": "radne", "date": "2023-12-18", "url": "https://x/10.pdf", "title": "10. ZM"}
+    parsed = parse.plain(DOC, doc, r"\d+/\d+Z/\d{2}")
+    assert parsed["bez_hlasovani"] and not parsed["votes"]
+    m = build.build(doc, DOC, parsed)
+    assert m.status == "ok" and not [i for i in m.issues if i.severity == "error"]
+    assert [r["number"] for r in m.resolutions] == ["156/10Z/23", "157/10Z/23"]
+    assert {r["status"] for r in m.resolutions} == {"prijato"}
+    a = m.resolutions[0]
+    assert a["agenda_title"].startswith("Rozpočtové opatření") and a["text"].startswith("Zastupitelstvo města")
+    assert "\nA) bere na vědomí" in a["text"]          # A), B) start their own lines
+
+
+def test_terms_without_a_registry_come_from_the_elections(monkeypatch):
+    """A town without members.yaml (`sekce.usneseni.clenove`): the terms of the national elections."""
+    import datetime as dt
+
+    from petka.usneseni import members
+    monkeypatch.setattr(members, "own", lambda: None)
+    members.registry.cache_clear()
+    try:
+        assert members.term_for(dt.date(2023, 12, 18)).id == "2022-2026"
+        assert members.term_for(dt.date(2026, 11, 23)).id == "2026-2030"
+    finally:
+        members.registry.cache_clear()

@@ -65,6 +65,9 @@ organy:
 # rozvrh zdroje. Deska obvodu (jednotky: [mo5]) se týká obvodu celá; z desky magistrátu jen to, co
 # obvod jmenuje (parametry.deska_vzor) nebo jeho ulici.
 sekce:
+  usneseni:
+    clenove: config/usneseni      # registr členů (members.yaml z volby.cz), funkce, varianty jmen
+    data: data/usneseni           # zkontrolovaná data z obrazu: zkopírují se do DATA_DIR
   uredni-deska:
     zdroje: [mo5, mmp]
     katalog: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F00274046%2F996543981"

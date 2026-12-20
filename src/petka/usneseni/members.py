@@ -1,6 +1,7 @@
-"""Members of ZMO Pardubice V per term and matching of names as written in the minutes.
+"""Members of the organs per term and matching of names as written in the minutes.
 
-The registry (config/members.yaml) comes from the election results: elected members and
+The registry (`members.yaml` in the directory `sekce.usneseni.clenove` of the configuration;
+MO Pardubice V: config/usneseni) comes from the election results: elected members and
 substitutes of every list that won a seat. Minutes write names many ways – "Ing. Filip
 Vařecha", "Ing. Vařecha", "Ing. F. Vařecha", "J. Rejda, DiS." – so matching works on the
 surname, narrowed by first name or initial, and only among people at that meeting.
@@ -15,7 +16,19 @@ import yaml
 
 from .text import fold, slug, strip_titles
 
-CONFIG = Path(__file__).resolve().parents[3] / "config" / "usneseni"
+ROOT = Path(__file__).resolve().parents[3]
+CONFIG = ROOT / "config" / "usneseni"      # vocabulary of topics (any town)
+
+# Municipal elections in the whole country (the first day of voting): the terms of a town
+# without a registry of members.
+ELECTIONS = ["2010-10-15", "2014-10-10", "2018-10-05", "2022-09-23", "2026-10-09"]
+
+
+def own() -> Path | None:
+    """The town's directory with members.yaml, funkce.yaml, aliases.yaml (`sekce.usneseni.clenove`)."""
+    from .. import config
+    p = (getattr(config.get().sekce.get("usneseni"), "model_extra", None) or {}).get("clenove")
+    return (ROOT / p) if p else None
 
 
 @dataclass(frozen=True)
@@ -47,9 +60,19 @@ class Term:
 
 @cache
 def registry() -> tuple[dict[str, Member], list[Term]]:
-    data = yaml.safe_load((CONFIG / "members.yaml").read_text())
     members: dict[str, Member] = {}
     terms = []
+    d = own()
+    if d is None or not (d / "members.yaml").exists():
+        # no registry: the terms alone, nobody to match names against
+        from .. import config
+        seats = next((o.mandatu for o in config.get().organy if o.typ == "zastupitelstvo"), 0)
+        for i, e in enumerate(ELECTIONS):
+            start = dt.date.fromisoformat(e)
+            end = ELECTIONS[i + 1][:4] if i + 1 < len(ELECTIONS) else str(start.year + 4)
+            terms.append(Term(id=f"{start.year}-{end}", start=start, seats=seats))
+        return members, terms
+    data = yaml.safe_load((d / "members.yaml").read_text())
     for t in data["terms"]:
         term = Term(id=t["id"], start=dt.date.fromisoformat(t["election"]), seats=t["seats"])
         for c in t["candidates"]:
@@ -71,8 +94,8 @@ ROLES = ("starosta", "mistostarosta", "rada")
 def roles() -> dict[str, dict[str, str]]:
     """Term id -> member id -> function (config/usneseni/funkce.yaml): starosta, mistostarosta,
     rada for another member of the board."""
-    p = CONFIG / "funkce.yaml"
-    if not p.exists():
+    p = (own() or CONFIG) / "funkce.yaml"
+    if own() is None or not p.exists():
         return {}
     out = {t: dict(ms or {}) for t, ms in (yaml.safe_load(p.read_text()) or {})["terms"].items()}
     for t, ms in out.items():
@@ -84,8 +107,8 @@ def roles() -> dict[str, dict[str, str]]:
 
 @cache
 def aliases() -> dict[str, str]:
-    p = CONFIG / "aliases.yaml"
-    if not p.exists():
+    p = (own() or CONFIG) / "aliases.yaml"
+    if own() is None or not p.exists():
         return {}
     return {fold(k): v for k, v in (yaml.safe_load(p.read_text()) or {}).items()}
 

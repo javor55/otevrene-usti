@@ -1,11 +1,11 @@
-{#- Seat strip: one tile per seat of the body (ZMO 15, RMO 5). Order pro, proti, zdržel se,
+{#- Seat strip: one tile per seat of the body (its `mandatu` in the configuration). Order pro, proti, zdržel se,
     nehlasoval, then empty seats (absent/excused). A notch marks the votes needed to pass. -#}
 {% macro seats(c, body, size='s', label=True) -%}
 {% if c and c.parts and not c.whole %}
 <span class="part-tiles" role="img" aria-label="Hlasovalo se zvlášť o {{ c.parts }} částech, prošlo {{ c.parts_ok }}" title="Kolečko = jedna část usnesení, o které se hlasovalo zvlášť">{% for _ in range(c.parts_ok) %}<i class="t-pro"></i>{% endfor %}{% for _ in range(c.parts - c.parts_ok) %}<i class="t-proti"></i>{% endfor %}</span>
 <span class="seats-cap">hlasováno zvlášť o {{ c.parts }} částech,<br>prošl{{ 'a' if c.parts_ok == 1 else ('y' if 2 <= c.parts_ok <= 4 else 'o') }} {{ c.parts_ok }}</span>
 {% elif c %}
-{% set total = 15 if body == 'zmo' else 5 %}
+{% set total = ORGANY[body].mandatu if body in ORGANY else (15 if body == 'zmo' else 5) %}
 {% set absent = [total - c.pro - c.proti - c.zdrzel - c.nehl, 0]|max %}
 <span class="seats seats-{{ size }}{{ ' bare' if not label and size == 'l' }}" style="--n: {{ total }}; --q: {{ c.quorum }}" role="img"
       aria-label="{{ c.pro }} pro, {{ c.proti }} proti, {{ c.zdrzel }} se zdrželo{% if c.nehl %}, {{ c.nehl }} nehlasovalo{% endif %}, {{ absent }} chybělo; k přijetí potřeba {{ c.quorum }} z {{ total }}">
@@ -27,8 +27,8 @@
 
 {% macro status_line(r) -%}
 {% set v = r.mainvote %}
-{% set total = 15 if r.body == 'zmo' else 5 %}
-{% if r.status == 'prijato' %}<span class="st st-ok">Prošlo</span>
+{% set total = ORGANY[r.body].mandatu if r.body in ORGANY else (15 if r.body == 'zmo' else 5) %}
+{% if r.status == 'prijato' %}<span class="st st-ok">{{ 'Prošlo' if v else 'Přijato' }}</span>
 {% elif r.status == 'neprijato' %}<span class="st st-no">Nepřijatý návrh</span>, není to usnesení
 {% elif r.status == 'castecne' %}<span class="st st-part">Prošlo zčásti</span>
 {% else %}<span class="st">Výsledek nelze ze zápisu určit</span>{% endif %}
@@ -49,7 +49,7 @@
 
 {#- Full vote with names: tiles carry initials, then a plain-language roll call. -#}
 {% macro vote(v, body, show_sum=True) -%}
-{% set total = 15 if body == 'zmo' else 5 %}
+{% set total = ORGANY[body].mandatu if body in ORGANY else (15 if body == 'zmo' else 5) %}
 <div class="vote">
   <p class="vote-title">
     {% if v.part %}{{ v.part }}{% elif v.subject %}{{ v.subject|capitalize }}{% else %}Hlasování o celém usnesení{% endif %}

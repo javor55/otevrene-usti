@@ -10,7 +10,7 @@
     {% set nrej = m.resolutions|selectattr('status', 'equalto', 'neprijato')|list|length %}
     <h2>{{ m.resolutions|length - nrej }} usnesení{% if nrej %} a {{ nrej }} nepřijat{{ 'ý návrh' if nrej == 1 else 'é návrhy' if nrej < 5 else 'ých návrhů' }}{% endif %}</h2>
     {% if nrej %}<p class="muted small">Nepřijaté návrhy jsou přeškrtnuté. Usneseními nejsou, zápis jim ale přidělil číslo.</p>{% endif %}
-    {{ legend() }}
+    {% if m.resolutions|selectattr('mainvote')|list %}{{ legend() }}{% endif %}
     <ol class="rows">{% for r in m.resolutions %}{{ row(r, False) }}{% endfor %}</ol>
     {% if m.other_votes %}
     <h2>Hlasování bez čísla usnesení</h2>
@@ -27,11 +27,14 @@
     {% endif %}
   </div>
   <aside class="detail-side">
+    {% if m.present or m.excused or m.absent %}
     <h3 class="side-h">Přítomni</h3>
     <p class="people">{% for x in m.present %}<a href="/radnice/zastupitele/{{ x }}">{{ m.names.get(x, x) }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+    {% else %}<p class="muted small">Dokument jednání neuvádí přítomné ani hlasování, jen přijatá usnesení.</p>
+    {% endif %}
     {% if m.excused %}<h3 class="side-h">Omluveni</h3><p class="people">{% for x in m.excused %}<a href="/radnice/zastupitele/{{ x }}">{{ m.names.get(x, x) }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
     {% if m.absent %}<h3 class="side-h">Chyběli</h3><p class="people">{% for x in m.absent %}<a href="/radnice/zastupitele/{{ x }}">{{ m.names.get(x, x) }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
   </aside>
 </div>
-{% call source(usn_updated()) %}Všechno o jednání je ze <a href="{{ m.source_url }}">zápisu na pardubice.eu</a>, který si uchováváme i jako <a href="/radnice/usneseni/pdf/{{ m.id }}.pdf">archivní kopii</a>. Usnesení jako data najdete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
+{% call source(usn_updated()) %}Všechno o jednání je z <a href="{{ m.source_url }}">dokumentu na {{ m.source_url.split('/')[2]|replace('www.', '') if m.source_url.count('/') > 1 else 'webu úřadu' }}</a>, který si uchováváme i jako <a href="/radnice/usneseni/pdf/{{ m.id }}.pdf">archivní kopii</a>. Usnesení jako data najdete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
 {% endblock %}

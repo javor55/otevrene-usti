@@ -416,8 +416,9 @@ def update() -> None:
     changed = pipeline.fetch()
     todo = [mid for mid in pipeline.meeting_ids()
             if store.text_path(mid).exists() or pipeline.source(mid).get("needs_transcription")]
-    todo = [mid for mid in todo if not (store.text_path(mid).exists()
-                                        and store.extracted(mid, "parse") and store.extracted(mid, "enrich"))]
+    enrich = pipeline.can_enrich()       # without a model the meetings load without derived titles
+    todo = [mid for mid in todo if not (store.text_path(mid).exists() and store.extracted(mid, "parse")
+                                        and (store.extracted(mid, "enrich") or not enrich))]
     attempts = _attempts()
     for mid in todo:
         key = f"{mid}:{store.text_sha(mid) if store.text_path(mid).exists() else 'scan'}"
@@ -425,7 +426,7 @@ def update() -> None:
             failures.append(f"{mid}: gave up after {MAX_ATTEMPTS} attempts, needs a person")
             continue
         try:
-            m = pipeline.process(mid, via=llm.default().backend)
+            m = pipeline.process(mid, via=llm.default().backend, enrich=enrich)
             log.info(pipeline.summarize(m))
         except Exception as e:
             log.exception("process %s failed", mid)

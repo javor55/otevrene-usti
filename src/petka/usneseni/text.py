@@ -49,7 +49,7 @@ def clean_block(lines: list[str]) -> str:
     """Turn a slice of `pdftotext -layout` lines into readable text.
 
     Layout mode keeps centring and hanging indents; we drop the indentation, keep line
-    breaks before list items (1., a), -, •) and unwrap everything else into paragraphs.
+    breaks before list items (1., a), A), -, •) and unwrap everything else into paragraphs.
     """
     out: list[str] = []
     for raw in lines:
@@ -60,7 +60,7 @@ def clean_block(lines: list[str]) -> str:
             if out and out[-1] != "":
                 out.append("")
             continue
-        starts_item = bool(re.match(r"^([0-9]+\.|[a-z]\)|[IVX]+\.|[-–•\uf0b7])\s", line))
+        starts_item = bool(re.match(r"^([0-9]+\.|[a-zA-Z]\)|[IVX]+\.|[-–•\uf0b7])\s", line))
         if out and out[-1] != "" and not starts_item:
             prev = out[-1]
             if prev.endswith("-") and not prev.endswith(" -"):

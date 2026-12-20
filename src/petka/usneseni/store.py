@@ -20,7 +20,17 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 # each section keeps its files in its own subdirectory of the portal's data directory
 DATA = Path(os.environ.get("DATA_DIR", ROOT / "data")) / "usneseni"
-SEED = ROOT / "data" / "usneseni"
+
+
+def _seed_dir() -> Path | None:
+    """The reviewed data that comes with the image (`sekce.usneseni.data`, MO Pardubice V:
+    data/usneseni). Another town has none, so nothing of Pardubice gets into its data."""
+    from .. import config
+    p = (getattr(config.get().sekce.get("usneseni"), "model_extra", None) or {}).get("data")
+    return ROOT / p if p else None
+
+
+SEED = _seed_dir()
 
 
 def sources() -> list[dict]:
@@ -72,7 +82,7 @@ def seed() -> set[str]:
     sources.json is merged by URL so the volume keeps documents the image doesn't know.
     """
     changed: set[str] = set()
-    if DATA.resolve() == SEED.resolve() or not SEED.exists():
+    if SEED is None or not SEED.exists() or DATA.resolve() == SEED.resolve():
         return changed
     for src in SEED.rglob("*"):
         if not src.is_file() or src.name == "sources.json":

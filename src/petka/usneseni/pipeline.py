@@ -106,16 +106,32 @@ def meeting(mid: str) -> builder.Meeting | None:
 
 # --- automatic processing (API or claude -p) ------------------------------------------------
 
-def process(mid: str, via: str) -> builder.Meeting:
+def cislo(body: str) -> str | None:
+    """The resolution number of an organ whose documents have no votes (`zapisy.cislo`)."""
+    from .. import config
+    return next((o.zapisy.cislo for o in config.get().organy if o.body == body and o.zapisy and o.zapisy.cislo), None)
+
+
+def can_enrich() -> bool:
+    """Is a model at hand for the derived descriptions? (an API key, or the CLI backend)"""
+    import os
+    return bool(os.environ.get("ANTHROPIC_API_KEY")) or os.environ.get("LLM_BACKEND") == "claude-cli"
+
+
+def process(mid: str, via: str, enrich: bool = True) -> builder.Meeting:
+    """Parse (a document without votes: split by its numbers, no model) and enrich one meeting."""
     src = source(mid)
+    plain = cislo(src["body"])
     if src.get("needs_transcription") and not store.text_path(mid).exists():
         from .. import llm
         store._write(store.text_path(mid), llm.default().transcribe_pdf(store.DATA / "pdf" / f"{mid}.pdf"))
     if not store.extracted(mid, "parse"):
-        store.save_extracted(mid, "parse", parser.PROMPT_VERSION,
-                             parser.parse(store.text(mid)), via)
+        if plain:
+            store.save_extracted(mid, "parse", parser.PLAIN_VERSION, parser.plain(store.text(mid), src, plain), "plain")
+        else:
+            store.save_extracted(mid, "parse", parser.PROMPT_VERSION, parser.parse(store.text(mid)), via)
     m = meeting(mid)
-    if not store.extracted(mid, "enrich"):
+    if enrich and not store.extracted(mid, "enrich"):
         lines, _ = number_lines(store.text(mid))
         result = enricher.enrich(m, lines)
         problems = enricher.check(m, result)

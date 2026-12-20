@@ -205,6 +205,30 @@ def split_plain(text: str, cislo: str) -> list[dict]:
             "number": rx.fullmatch(lines[i])[1],
             "title": " ".join(" ".join(lines[j].split()) for j in title_lines if lines[j].strip()),
             "text": "\n".join(lines[j].rstrip() for j in rest).strip("\n"),
-            "first_line": i + 1, "last_line": (rest[-1] if rest else i) + 1,
+            "first_line": i + 1, "text_line": (rest[0] if rest else i) + 1,
+            "last_line": (rest[-1] if rest else i) + 1,
         })
     return out
+
+
+PLAIN_VERSION = "plain-v1"
+
+
+def plain(text: str, doc: dict, cislo: str) -> dict:
+    """`parse.SCHEMA` output for a document without votes, without a model: the header from the
+    index (`doc`: body, number, kind, date), each resolution its own agenda item titled as in
+    the document, no attendance and no votes (`bez_hlasovani`, petka.usneseni.build)."""
+    res = split_plain(text, cislo)
+    return {
+        "header": {"body": doc["body"], "number": doc["number"], "kind": doc.get("kind") or "radne",
+                   "date": str(doc["date"]), "place": None},
+        "attendance": {"present": [], "excused": [], "absent": []},
+        "presence_events": [],
+        "agenda_items": [{"no": r["number"], "title": r["title"], "line": r["first_line"], "speakers": []}
+                         for r in res],
+        "resolutions": [{"number": r["number"], "agenda_no": r["number"], "first_line": r["text_line"],
+                         "last_line": r["last_line"], "responsible": None, "deadline": None} for r in res],
+        "votes": [],
+        "notes": [] if res else ["v dokumentu není žádné číslo usnesení podle `zapisy.cislo`"],
+        "bez_hlasovani": True,
+    }

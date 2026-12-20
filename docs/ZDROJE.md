@@ -180,4 +180,21 @@ organy:
 - `vzor` vybere z odkazů dokumenty jednání (pozvánky ne) a přečte z názvu číslo a datum
   jednání: skupiny `num`, `d`, `m`, `y`, nepovinně `kind` (mimořádné, ustavující). Bez `vzor`
   se čtou názvy jako „Usnesení z 20. řádného jednání … ze dne 17.12.2025“.
+- **Dokumenty bez hlasování.** Když orgán zveřejňuje jen výpis přijatých usnesení (Ústí),
+  nastavte `cislo`: dokument se nerozebírá jazykovým modelem, ale rozdělí podle čísel usnesení
+  (`parse.plain`). Každé usnesení dostane stav „přijato podle zveřejněného usnesení“, stránky
+  neukazují hlasování, legendu ani docházku a napíšou proč. Bez klíče k modelu se pak
+  zpracování obejde úplně (doplňky jako témata a místa se přeskočí).
+- **Členové a období.** `sekce.usneseni.clenove` je složka s `members.yaml` (členové,
+  funkce, přezdívky v zápisech) a `sekce.usneseni.data` složka s předzpracovanými daty
+  (seed). Obojí je nepovinné: bez `members.yaml` se volební období odvodí z termínů
+  komunálních voleb a počet mandátů z orgánu zastupitelstva.
+
+```yaml
+sekce:
+  usneseni:
+    clenove: config/usneseni    # members.yaml, topics.yaml; nepovinné
+    data: data/usneseni         # seed; nepovinné
+```
+
 - Zatím jedno zastupitelstvo a jedna rada na nasazení.
