@@ -68,11 +68,11 @@ je, co z toho je v `config/priklady/usti.yaml`.
 |---|---|---|---|---|
 | Úřední deska | weby 4 obvodů `…/cz/uredni-deska/` (stejná šablona: řádky `div.news-item` Vyvěšeno, Sejmuto, Dokument) | HTML | **vyzkoušeno 20. 12.** (35–127 položek) | `deska-mesto`, `-nestemice`, `-terasa`, `-strekov` |
 | Úřední deska | magistrát po rubrikách `usti.cz/…/uredni-deska/<rubrika>/` | HTML | **vyzkoušeno 20. 12.** (výběrová řízení teď prázdná) | `deska-vyhlasky`, `-prodeje`, `-rozpocet`, `-ruzne`, `-vyberova-rizeni`; dražby ne (jména dlužníků) |
-| Usnesení ZM, RM | `usti.cz/…/pozvanky-usneseni-zm.html`, `…-rm.html`; PDF `rmzm.mag-ul.cz/sflf/get.php?id=<sha1>` (nové), `usti.cz/files/rm-zm/{NN}zm{YYYY}.pdf`, `z{NN}zm{YYYY}.pdf` (zápisy) | HTML + textové PDF | ověřeno | sekce Usnesení: potřebuje obecný sběr odkazů (plán F7) |
+| Usnesení ZM, RM | `usti.cz/…/pozvanky-usneseni-zm.html`, `…-rm.html`; PDF `rmzm.mag-ul.cz/sflf/get.php?id=<sha1>` (nové), `usti.cz/files/rm-zm/{NN}zm{YYYY}.pdf`, `z{NN}zm{YYYY}.pdf` (zápisy) | HTML + textové PDF | **sběr vyzkoušen 20. 12.** (163 dokumentů ZM a RM, pozvánky vynechány); `rmzm.mag-ul.cz` z tohoto prostředí resetuje TLS spojení, stažení PDF ověřit jinde | `organy[].zapisy` (stránky, `vzor` názvu odkazu, `cislo`); PDF bez hlasování rozdělí `split_plain` (ověřeno na 10. ZM 2023: 18 usnesení) |
 | Hlasování | ZM jen součty pro/proti/zdržel; RM jmenuje zdržené a proti; ZMO bez hlasování | PDF | ověřeno | – |
 | Čísla usnesení | ZM `473/25Z/26`, RM `86/6R/19` (od 2019), dříve `\d+/\d{2}` | | ověřeno | pro parser F7 |
 | Usnesení obvodů | ÚMO město `mesto-ul.cz/files/cz/zastupitelstvo/usneseni-zmo/zmo_{NN}_{YYYY}[a].pdf` (datum brát z textu), Sev. Terasa `…/usn_zmo-{YYYY}-{N}.pdf` (2018 s jmény dlužníků), Neštěmice, Střekov | PDF | ověřeno / odkaz | F7 |
-| Rozpočet | Monitor státní pokladny (IČO 00081531 a IČO příspěvkových organizací) | API, CSV, XML | odkaz | sekce Rozpočet: adaptér Monitoru (zatím GORDIC Pardubic) |
+| Rozpočet | Monitor státní pokladny (IČO 00081531 a IČO příspěvkových organizací) | API, CSV, XML | **20. 12. nedostupné**: `/api/obdobi` vrací `[]`, profil 00081531 chybu 500, extrakty `/data/extrakty/csv/FinM/*.zip` 404 | sekce Rozpočet: adaptér Monitoru zatím ne; zkusit znovu |
 | Rozpočty obvodů | rubriky „Rozpočet…“ na deskách obvodů (přílohy PDF) | PDF | ověřeno | přijdou s deskami obvodů |
 | Smlouvy | Registr smluv, dump `data.smlouvy.gov.cz/index.xml` (filtr IČO) | XML | odkaz | potřebuje filtr podle IČO (velké měsíční soubory) |
 | Zakázky | město E-ZAK `zakazky.usti.cz/profile_display_2.html` (`?page=N`); ÚMO město a Střekov Tender arena; Sev. Terasa uverejnovani.cz | HTML | **vyzkoušeno 20. 12.** (město, 15 na stránce; zakázka = `<tbody>` o dvou řádcích) | `zakazky-mesto` |

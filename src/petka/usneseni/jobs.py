@@ -8,7 +8,7 @@ import json
 import logging
 import sys
 
-from .. import db
+from .. import config, db, obvody
 from . import embed as embedder, members as reg, opendata_schema, pipeline, relations, store
 from .text import fold
 
@@ -359,13 +359,13 @@ def export() -> None:
     store._write(OPENDATA / "places.geojson", json.dumps(
         {"type": "FeatureCollection", "features": feats}, ensure_ascii=False) + "\n")
     store._write(OPENDATA / "datapackage.json", json.dumps({
-        "name": "usneseni-mo-pardubice-v",
-        "title": "Usnesení a hlasování zastupitelstva a rady městského obvodu Pardubice V",
+        "name": f"usneseni-{obvody.DEFAULT.id}",
+        "title": f"Usnesení a hlasování – {', '.join(o.nazev for o in config.get().organy) or obvody.DEFAULT.name}",
         "version": "1.0",
-        "homepage": "https://otevrenapetka.cz/data/usneseni",
+        "homepage": f"{config.get().portal.url}/data/usneseni",
         "licenses": [{"name": "CC-BY-4.0", "path": "https://creativecommons.org/licenses/by/4.0/"}],
-        "sources": [{"title": "Statutární město Pardubice – zápisy z jednání ZMO a RMO Pardubice V",
-                     "path": "https://pardubice.eu/obvod5"}],
+        "sources": [{"title": f"Zápisy a usnesení – {o.nazev}", "path": o.zapisy.stranky[0]}
+                    for o in config.get().organy if o.zapisy],
         "description": "Usnesení, hlasování a hlasy zastupitelů vytěžené z PDF zápisů. Specifikace: "
                        "https://github.com/xaralis/otevrena-petka/blob/main/docs/otevrena-data.md",
         "resources": resources,

@@ -1,0 +1,106 @@
+"""Resolutions of any town from the configuration: the organs' document pages
+(`organy[].zapisy`, petka.usneseni.scrape) and documents without votes split by their numbers
+(petka.usneseni.parse.split_plain). Samples shortened from the real pages and PDFs of
+Ústí nad Labem and MO Pardubice V."""
+
+import lxml.html
+import pytest
+
+from petka import config
+from petka.usneseni import scrape
+from petka.usneseni.parse import split_plain
+
+USTI = r"^(?P<num>\d+)\.\s*ZM\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)"
+
+
+def test_links_by_pattern_skip_invitations():
+    page = lxml.html.document_fromstring("""<div id="data">
+      <a href="https://rmzm.mag-ul.cz/sflf/get.php?id=e14">Pozvánka na 2. zasedání ZM (14.12.2026)</a>
+      <a href="https://rmzm.mag-ul.cz/sflf/get.php?id=5c0">25. ZM Usnesení 473/25Z/26-488/25Z/26 (31.8.2026)</a>
+      <a href="/cz/archiv.html">Archiv &gt;&gt;&gt;</a></div>""")
+    z = config.Zapisy(stranky=["https://www.usti.cz/zm.html"], odkazy="#data a[href]", vzor=USTI)
+    (d,) = scrape.documents(page, "https://www.usti.cz/zm.html", z, "zmo", None)
+    assert (d.meeting_id, d.year, d.kind) == ("zmo-2026-08-31-25", 2026, "radne")
+    assert d.url == "https://rmzm.mag-ul.cz/sflf/get.php?id=5c0"
+
+
+def test_cards_without_pattern_read_as_before():
+    """MO Pardubice V: document cards, the title inside, no `vzor` (parse_title's own rule)."""
+    page = lxml.html.document_fromstring("""<a href="/file/1.pdf" class="document-Card">
+      <span class="document-Card-title">Usnesení z 20. řádného jednání ZMO Pardubice V ze dne 17.12.2025</span></a>
+      <a href="/file/2.pdf" class="document-Card"><span class="document-Card-title">Příloha č. 1</span></a>""")
+    z = config.Zapisy(stranky=["https://pardubice.eu/x"], odkazy="a.document-Card", nazev=".document-Card-title")
+    a, b = scrape.documents(page, "https://pardubice.eu/zmo5-2025", z, "zmo", 2025)
+    assert a.meeting_id == "zmo-2025-12-17-20" and a.url == "https://pardubice.eu/file/1.pdf"
+    assert b.is_attachment and b.meeting_id is None and b.year == 2025
+
+
+def test_pattern_needs_the_meeting_groups():
+    with pytest.raises(ValueError, match="chybí"):
+        config.Zapisy(stranky=["https://x"], vzor=r"(?P<num>\d+)\. ZM")
+
+
+def test_organs_kind_and_code():
+    o = config.Organ(id="zm", nazev="Zastupitelstvo města", jednotka="x", mandatu=37)
+    assert (o.typ, o.body) == ("zastupitelstvo", "zmo")
+    assert config.Organ(id="rm", nazev="Rada", jednotka="x", mandatu=9).body == "rmo"
+    assert config.Organ(id="x", nazev="Rada", jednotka="x", mandatu=9, druh="rada").body == "rmo"
+
+
+DOC = """Statutární město Ústí nad Labem
+
+                                        Usnesení
+                      z 10. zasedání zastupitelstva města Ústí nad Labem,
+                                        dne 18. 12. 2023
+                               Usnesení č. 156/10Z/23 - 157/10Z/23
+
+156/10Z/23
+Rozpočtové opatření ke zreálnění investiční části výdajového rozpočtu
+v roce 2023
+Zastupitelstvo města Ústí nad Labem po projednání
+   A) bere na vědomí
+       1. důvodovou zprávu
+                                                                                     Stránka 1 z 2
+Statutární město Ústí nad Labem
+
+    B) schvaluje
+        1. rozpočtové opatření ve výši 583 500 tis. Kč
+157/10Z/23
+Návrh na pořízení změny Územního plánu
+Zastupitelstvo města Ústí nad Labem po projednání
+   A) souhlasí
+       s návrhem společnosti ŘSD
+                                                                                    T: 30. 4. 2024
+
+
+
+
+         Mgr. et Mgr. Tomáš Vlach                          PhDr. Ing. Petr Nedvědický
+           náměstek primátora                                   primátor města
+
+                                                                                    Stránka 2 z 2
+Příloha usnesení č. 1 k usnesení č. 156/10Z/23
+158/10Z/23 v příloze není usnesení
+"""
+
+
+def test_document_without_votes_is_split_by_numbers():
+    a, b = split_plain(DOC, r"\d+/\d+Z/\d{2}")
+    assert a["number"] == "156/10Z/23"
+    assert a["title"] == "Rozpočtové opatření ke zreálnění investiční části výdajového rozpočtu v roce 2023"
+    assert a["text"].startswith("Zastupitelstvo města Ústí nad Labem po projednání")
+    assert "583 500 tis. Kč" in a["text"] and "Stránka" not in a["text"] and "Statutární" not in a["text"]
+    assert b["title"] == "Návrh na pořízení změny Územního plánu"
+    assert b["text"].endswith("T: 30. 4. 2024") and "primátor" not in b["text"]
+    lines = DOC.splitlines()
+    assert lines[a["first_line"] - 1] == "156/10Z/23" and "T: 30. 4. 2024" in lines[b["last_line"] - 1]
+
+
+def test_configured_towns_have_their_document_pages():
+    """Both example configurations say where their organs publish (no pardubice.eu in the code)."""
+    from pathlib import Path
+    root = Path(__file__).parents[1] / "config" / "priklady"
+    for name, host in (("usti.yaml", "www.usti.cz"), ("pardubice-mo5.yaml", "pardubice.eu")):
+        cfg = config.parse((root / name).read_text())
+        assert {o.body for o in cfg.organy if o.zapisy} == {"zmo", "rmo"}
+        assert all(host in u for o in cfg.organy for u in o.zapisy.stranky)

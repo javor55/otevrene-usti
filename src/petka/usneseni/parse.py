@@ -163,3 +163,48 @@ def counts_in_raw(raw: str) -> dict[str, int | None]:
         m = re.search(pat, flat, re.I)
         out[k] = int(m[1]) if m else None
     return out
+
+
+# --- documents without votes (Ústí nad Labem): split by the resolution numbers ------------
+
+_PAGE = re.compile(r"^\s*Stránka\s+(\d+)(?:\s+z\s+(\d+))?\s*$")
+_ORGAN_LINE = re.compile(r"^\s*(Zastupitelstvo|Rada)\b.*\bpo projednání\s*$", re.I)
+
+
+def split_plain(text: str, cislo: str) -> list[dict]:
+    """Resolutions of a document that has only their wording, each under its number on a line of
+    its own (`cislo`, the organ's `zapisy.cislo`): 156/10Z/23, then the title, then „Zastupitelstvo
+    města … po projednání“ and the wording. No model: the text is cut, never rewritten.
+
+    The resolutions end on the last page of their part („Stránka 9 z 9“); after it come the
+    annexes. Page footers and the repeated page header are left out, and so are the signatures
+    under the last resolution (after three or more empty lines). Lines are numbered from 1, as
+    in `number_lines`. Returns [{number, title, text, first_line, last_line}]."""
+    lines = text.splitlines()
+    end = next((i for i, l in enumerate(lines) if (m := _PAGE.match(l)) and m[2] and m[1] == m[2]), len(lines))
+    head = next((l.strip() for l in lines if l.strip()), "")
+    rx = re.compile(rf"\s*({cislo})\s*")
+    starts = [i for i in range(end) if rx.fullmatch(lines[i])]
+    out = []
+    for k, i in enumerate(starts):
+        stop = starts[k + 1] if k + 1 < len(starts) else end
+        body = [j for j in range(i + 1, stop) if not _PAGE.match(lines[j]) and lines[j].strip() != head]
+        if k + 1 == len(starts):            # the signatures after the last one
+            blank = 0
+            for n, j in enumerate(body):
+                blank = blank + 1 if not lines[j].strip() else 0
+                if blank >= 3:
+                    body = body[:n - 2]
+                    break
+        organ = next((n for n, j in enumerate(body[:8]) if _ORGAN_LINE.match(lines[j])), None)
+        title_lines = body[:organ] if organ is not None else body[:1]
+        rest = body[organ:] if organ is not None else body[1:]
+        while rest and not lines[rest[-1]].strip():
+            rest.pop()
+        out.append({
+            "number": rx.fullmatch(lines[i])[1],
+            "title": " ".join(" ".join(lines[j].split()) for j in title_lines if lines[j].strip()),
+            "text": "\n".join(lines[j].rstrip() for j in rest).strip("\n"),
+            "first_line": i + 1, "last_line": (rest[-1] if rest else i) + 1,
+        })
+    return out

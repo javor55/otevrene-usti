@@ -146,11 +146,64 @@ class Uzemi(_Model):
         return self
 
 
+class Zapisy(_Model):
+    """Where an organ's minutes and resolutions are published (petka.usneseni.scrape): pages with
+    links to the documents; a link whose title fits `vzor` is a meeting's document."""
+    stranky: list[str] = Field(min_length=1, description="Stránky s odkazy na dokumenty (i archiv).")
+    podstranky: str | None = Field(None, description="CSS selektor odkazů na podstránky (např. roky), "
+                                                     "které se projdou o úroveň níž.")
+    odkazy: str = Field("a[href]", description="CSS selektor odkazů na dokumenty.")
+    nazev: str | None = Field(None, description="CSS selektor názvu uvnitř odkazu; jinak text odkazu.")
+    vzor: str | None = Field(
+        None, description="Regulární výraz nad názvem odkazu se skupinami num (číslo jednání), d, m, y "
+                          "(datum) a nepovinně kind; jen odkazy, které mu odpovídají, jsou dokumenty "
+                          "jednání. Bez něj názvy typu „Usnesení z 20. řádného jednání … ze dne 17.12.2025“.")
+    cislo: str | None = Field(
+        None, description="Regulární výraz čísla usnesení na samostatném řádku PDF, např. "
+                          "„\\d+/\\d+Z/\\d{2}“ (Ústí: 156/10Z/23). Jen dokumenty bez hlasování.")
+
+    @field_validator("vzor")
+    @classmethod
+    def _vzor(cls, v):
+        if v:
+            missing = {"num", "d", "m", "y"} - set(_regex(v).groupindex)
+            if missing:
+                raise ValueError(f"vzor potřebuje skupiny (?P<num>…), (?P<d>…), (?P<m>…), (?P<y>…); chybí {', '.join(sorted(missing))}")
+        return v
+
+    @field_validator("cislo")
+    @classmethod
+    def _cislo(cls, v):
+        if v:
+            _regex(v)
+        return v
+
+
+def _regex(v: str) -> re.Pattern:
+    try:
+        return re.compile(v)
+    except re.error as e:
+        raise ValueError(f"neplatný regulární výraz: {e}") from None
+
+
 class Organ(_Model):
     id: str = Field(pattern=_ID, description="Id orgánu, např. zm, rm, zmo, rmo.")
     nazev: str
     jednotka: str = Field(description="Id obce nebo obvodu, jehož je orgán.")
     mandatu: int = Field(gt=0, description="Počet členů; kvorum je nadpoloviční většina.")
+    druh: Literal["zastupitelstvo", "rada"] | None = Field(
+        None, description="Zastupitelstvo, nebo rada; výchozí podle id (z…, r…).")
+    zapisy: Zapisy | None = Field(None, description="Kde orgán zveřejňuje zápisy a usnesení (sběr dokumentů).")
+
+    @property
+    def typ(self) -> str:
+        """zastupitelstvo | rada (from `druh`, else the first letter of the id)."""
+        return self.druh or ("rada" if self.id.startswith("r") else "zastupitelstvo")
+
+    @property
+    def body(self) -> str:
+        """The organ's code in the resolutions' data: zmo (an assembly) or rmo (a council)."""
+        return "rmo" if self.typ == "rada" else "zmo"
 
 
 class Sekce(BaseModel):
@@ -211,6 +264,9 @@ class Config(_Model):
         for o in self.organy:
             if o.jednotka not in known:
                 raise ValueError(f"orgán {o.id}: neznámá jednotka {o.jednotka!r}")
+        kinds = [o.typ for o in self.organy if o.zapisy]
+        if len(set(kinds)) != len(kinds):
+            raise ValueError("zápisy (`zapisy`) zatím umí jen jedno zastupitelstvo a jednu radu")
         ids = [z.id for z in self.zdroje]
         if len(set(ids)) != len(ids):
             raise ValueError("id zdrojů se opakují")

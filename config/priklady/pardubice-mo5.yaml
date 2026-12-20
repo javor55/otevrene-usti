@@ -45,9 +45,21 @@ uzemi:
   weby:
     - {jednotka: mo5, domeny: [otevrenapetka.cz, localhost, 127.0.0.1]}
 
+# Zápisy: vstupní stránka odkazuje stránku každého roku, na ní karty dokumentů
+# („Usnesení z 20. řádného jednání ZMO Pardubice V ze dne 17.12.2025“; bez `vzor` se čtou samy).
 organy:
-  - {id: zmo, nazev: Zastupitelstvo městského obvodu Pardubice V, jednotka: mo5, mandatu: 15}
-  - {id: rmo, nazev: Rada městského obvodu Pardubice V,           jednotka: mo5, mandatu: 5}
+  - id: zmo
+    nazev: Zastupitelstvo městského obvodu Pardubice V
+    jednotka: mo5
+    mandatu: 15
+    zapisy: {stranky: ["https://pardubice.eu/zapisy-z-jednani-zmo5"], podstranky: "a.LinkCell-inner",
+             odkazy: "a.document-Card", nazev: ".document-Card-title"}
+  - id: rmo
+    nazev: Rada městského obvodu Pardubice V
+    jednotka: mo5
+    mandatu: 5
+    zapisy: {stranky: ["https://pardubice.eu/zapisy-z-jednani-rmo5"], podstranky: "a.LinkCell-inner",
+             odkazy: "a.document-Card", nazev: ".document-Card-title"}
 
 # Úřední deska pro lidi: desky jsou zdroje níže. Stahuje je úloha `deska` (deska-update), ne vlastní
 # rozvrh zdroje. Deska obvodu (jednotky: [mo5]) se týká obvodu celá; z desky magistrátu jen to, co

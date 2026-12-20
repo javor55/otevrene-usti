@@ -156,3 +156,28 @@ zdroje:
   celým názvem nebo zkratkou (jinak `uzemi.obvody[].parametry.deska_vzor`, regulární výraz nad
   textem bez diakritiky a malými písmeny) nebo jeho ulici.
 - Druh oznámení (doprava, stavby, rozpočet, ztráty a nálezy…) se odvodí z názvu.
+
+## 8. Usnesení: kde je orgány zveřejňují
+
+Sekce `usneseni` stahuje dokumenty z odkazů na stránkách orgánů (`organy[].zapisy`):
+
+```yaml
+organy:
+  - id: zm
+    nazev: Zastupitelstvo města Ústí nad Labem
+    jednotka: usti
+    mandatu: 37
+    druh: zastupitelstvo          # nebo rada; výchozí podle id (z…, r…)
+    zapisy:
+      stranky: [https://www.usti.cz/…/pozvanky-usneseni-zm.html, https://www.usti.cz/…-archiv.html]
+      podstranky: null            # CSS selektor odkazů na podstránky (třeba roky), projdou se o úroveň níž
+      odkazy: "#data a[href]"     # odkazy na dokumenty
+      nazev: null                 # selektor názvu uvnitř odkazu; jinak text odkazu
+      vzor: '^(?P<num>\d+)\.\s*ZM\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
+      cislo: '\d+/\d+Z/\d{2}'    # číslo usnesení na samostatném řádku (dokumenty bez hlasování)
+```
+
+- `vzor` vybere z odkazů dokumenty jednání (pozvánky ne) a přečte z názvu číslo a datum
+  jednání: skupiny `num`, `d`, `m`, `y`, nepovinně `kind` (mimořádné, ustavující). Bez `vzor`
+  se čtou názvy jako „Usnesení z 20. řádného jednání … ze dne 17.12.2025“.
+- Zatím jedno zastupitelstvo a jedna rada na nasazení.

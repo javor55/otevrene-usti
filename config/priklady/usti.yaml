@@ -35,8 +35,29 @@ uzemi:
     - {jednotka: usti, domeny: [otevreneusti.cz, localhost, 127.0.0.1]}
 
 organy:
-  - {id: zm, nazev: Zastupitelstvo města Ústí nad Labem, jednotka: usti, mandatu: 37}
-  - {id: rm, nazev: Rada města Ústí nad Labem,           jednotka: usti, mandatu: 9}   # ověřit
+  # Usnesení ZM a RM: odkazy „25. ZM Usnesení 473/25Z/26-488/25Z/26 (31.8.2026)“ (pozvánky vzor nechytí).
+  # PDF obsahují jen znění usnesení, bez hlasování; čísla usnesení na samostatném řádku (`cislo`).
+  - id: zm
+    nazev: Zastupitelstvo města Ústí nad Labem
+    jednotka: usti
+    mandatu: 37
+    zapisy:
+      stranky:
+        - https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm.html
+        - https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm-archiv.html
+      odkazy: "#data a[href]"
+      vzor: '^(?P<num>\d+)\.\s*ZM\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
+      cislo: '\d+/\d+Z/\d{2}'
+  - id: rm
+    nazev: Rada města Ústí nad Labem
+    jednotka: usti
+    mandatu: 9   # ověřit
+    zapisy:
+      stranky:
+        - https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/rada-mesta/pozvanky-usneseni-rm.html
+      odkazy: "#data a[href]"
+      vzor: '^(?P<num>\d+)\.\s*RM\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
+      cislo: '\d+/\d+R/\d{2}'
 
 sekce:
   # Úřední deska pro lidi: desky jsou zdroje `deska-*` níže; stahuje je úloha `deska` (rozvrh v `ulohy`).

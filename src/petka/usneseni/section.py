@@ -76,8 +76,8 @@ def _zapisy() -> list[tuple[str, str]]:
     """Where the minutes are (`sekce.usneseni.zapisy` in the configuration, see web/render.py)."""
     from .. import config
     z = getattr(config.get().sekce.get("usneseni"), "zapisy", None) or {}
-    if not z:
-        return [("Zápisy z jednání ZMO a RMO na pardubice.eu", "https://pardubice.eu/zapisy-z-jednani-zmo5")]
+    if not z:      # each organ's first page of documents (`organy[].zapisy`)
+        return [(f"Zápisy a usnesení – {o.nazev}", o.zapisy.stranky[0]) for o in config.get().organy if o.zapisy]
     return [(z.get("nazev") or f"Zápisy a usnesení na {z.get('web') or z['url']}", z["url"])]
 
 
