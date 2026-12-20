@@ -73,10 +73,26 @@ def config_cmd(a) -> int:
     print(f"OK {a.soubor or config.path()}: {c.portal.nazev}, {u.obec.nazev}, "
           f"obvodů {len(u.obvody)}, webů {len(u.weby) or 1}, orgánů {len(c.organy)}, "
           f"vypnuté sekce: {', '.join(k for k, s in c.sekce.items() if not s.zapnuto) or 'žádné'}")
+    if c.sekce_zapnuta("rozpocet"):
+        from .rozpocet import source as budget
+        units = {o.id for o in c.uzemi.obvody} | {c.uzemi.obec.id}
+        if not units & set(budget.UNITS):
+            print("  pozor: sekce rozpocet zatím umí jen rozklikávací rozpočet Pardubic; "
+                  "pro jiné město ji vypněte (sekce: rozpocet: {zapnuto: false})", file=sys.stderr)
     from .beh.ulohy import nezname
     for name in nezname(c):
         print(f"  pozor: ulohy.{name} není žádná úloha (překlep, nebo zdroj bez rozvrhu?)", file=sys.stderr)
     return 0
+
+
+def mesto(a) -> int:
+    from . import mesto as town
+    return town.main(a)
+
+
+def _mesto_args(p) -> None:
+    from . import mesto as town
+    town.args(p)
 
 
 def _config_args(p) -> None:
@@ -86,6 +102,7 @@ def _config_args(p) -> None:
 
 PORTAL = [
     Command("config", "check the configuration file or print its JSON Schema (petka.config)", config_cmd, _config_args),
+    Command("mesto", "print the uzemi block of a new town's configuration from RÚIAN (docs/NOVE-MESTO.md)", mesto, _mesto_args),
     Command("bootstrap", "init container: seed volume from image, load changes", bootstrap),
     Command("serve", "run the web app, API and MCP server", serve, _serve_args),
     Command("beh", "run a scheduled task: record the run, notify, report errors to GlitchTip (petka.beh)",

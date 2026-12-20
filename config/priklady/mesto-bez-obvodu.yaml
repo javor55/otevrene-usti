@@ -16,3 +16,6 @@ uzemi:
 organy:
   - {id: zm, nazev: Zastupitelstvo města, jednotka: decin, mandatu: 27}   # příklad, ověřit
   - {id: rm, nazev: Rada města,           jednotka: decin, mandatu: 9}    # příklad, ověřit
+
+sekce:
+  rozpocet: {zapnuto: false}   # zatím jen rozklikávací rozpočet Pardubic (docs/NOVE-MESTO.md, krok 3)

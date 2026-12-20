@@ -119,6 +119,12 @@ def update(units: list[str] | None = None, years: list[int] | None = None,
     reported and left as it was; the others still update."""
     today = today or dt.date.today()
     report_units = units or [obvody.DEFAULT.id]
+    unknown = [u for u in report_units if u not in source.UNITS]
+    if unknown:
+        # the section reads only the GORDIC rozklikávací rozpočet of Pardubice so far
+        log.warning("rozpočet: jednotka %s v rozklikávacím rozpočtu (%s) není, přeskakuji; "
+                    "pro jiné město sekci vypněte (sekce.rozpocet.zapnuto: false)", ", ".join(unknown), source.BASE)
+        report_units = [u for u in report_units if u in source.UNITS]
 
     def todo(conn, client):
         for unit in report_units:

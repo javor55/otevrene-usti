@@ -1,0 +1,73 @@
+# Šablona nového města: Teplice (návod krok za krokem: docs/NOVE-MESTO.md).
+#
+# Ověřené: blok `uzemi` z RÚIAN (`petka mesto Teplice`, 20. 12. 2026): kód obce, obálky mapy,
+# město bez městských obvodů. Neověřené (weby města odsud nejdou otevřít): orgány, stránky
+# s usneseními, úřední deska a zdroje; jsou níže jako zakomentovaný vzor a mají poznámku „ověřit“.
+# Kontrola souboru: `petka config validate config/priklady/teplice.yaml`.
+
+portal:
+  nazev: Otevřené Teplice              # název portálu (hlavička, titulky, RSS)
+  zkratka: Teplice                     # krátký název (ikona na ploše telefonu)
+  url: https://example.org             # doplnit: veřejná adresa portálu
+  popis: Otevřená data města Teplice srozumitelně na jednom místě.
+  provozovatel: Nezávislý projekt.     # patička dodá „Nejde o oficiální web města.“
+  zdroj_dat: "zdroj: Statutární město Teplice"
+  kontakt: ""                          # doplnit: e-mail (patička, security.txt, soukromí)
+  spravce: ""                          # doplnit: správce osobních údajů (stránka Soukromí)
+  priklad_ulice: Masarykova            # ulice do nápovědy hledání; ověřit, že v Teplicích je
+  znacka: {barva: "#1f6f8b"}           # barva značky; logo `auto` = vygenerovaný monogram
+
+# Z `petka mesto Teplice` (RÚIAN): 7 katastrálních území, bez městských obvodů,
+# web je tedy o celé obci (`weby` netřeba).
+uzemi:
+  obec: {id: teplice, nazev: Teplice, v: v Teplicích, genitiv: Teplic, ruian: 567442}   # ico: doplnit
+  mapa:
+    pmtiles: map/teplice.pmtiles       # výřez podkladu (návod, krok 5); dokud není, mapy jsou prázdné
+    obec: [13.764, 50.609, 13.883, 50.680]
+    uvod: [13.806, 50.634, 13.842, 50.656]
+    max:  [13.730, 50.570, 13.920, 50.710]
+  ulice_aliasy: {}                     # jak dokumenty píšou ulice jinak než RÚIAN: {ČSA: Čs. armády}
+
+# Orgány: zastupitelstvo a rada. Ověřit počet mandátů a stránky s usneseními na webu města,
+# pak odkomentovat. `zapisy` popisuje docs/ZDROJE.md, kap. 8; `cislo` jen když dokumenty
+# neuvádějí hlasování (výpis přijatých usnesení, jako v Ústí).
+organy: []
+#  - id: zm
+#    nazev: Zastupitelstvo města Teplice
+#    jednotka: teplice
+#    mandatu: 33                       # ověřit
+#    zapisy:
+#      stranky: ["https://www.teplice.cz/…"]           # ověřit: stránka se seznamem usnesení
+#      odkazy: "a[href$='.pdf']"
+#      vzor: '^Usnesení\s+(?P<num>\d+)\.\s*ZM.*?(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})'
+#  - id: rm
+#    nazev: Rada města Teplice
+#    jednotka: teplice
+#    mandatu: 11                       # ověřit
+
+sekce:
+  # Rozpočet zatím čte jen rozklikávací rozpočet Pardubic; jinde ho nechte vypnutý.
+  rozpocet: {zapnuto: false}
+  # Úřední deska pro lidi: id zdrojů desek níže (po odkomentování):
+  # uredni-deska: {zdroje: [deska-mesto]}
+
+# Plánované úlohy: jiný rozvrh nebo vypnutí (`petka scheduler --plan` je vypíše).
+ulohy: {}
+
+# Zdroje dat bez programování (docs/ZDROJE.md). Každý vyzkoušet: `petka zdroj vyzkouset <id>`.
+zdroje: []
+#  - id: deska-mesto                   # úřední deska; v otevřených datech (OFN) stačí formát ofn-uredni-deska,
+#    nazev: Úřední deska města Teplice  # jinak format: html a mapovani jako x-deska v usti.yaml
+#    druh: oznameni
+#    jednotky: [teplice]
+#    stranka: https://www.teplice.cz/…                                     # ověřit
+#    citace: Statutární město Teplice
+#    stahovani: {url: "https://www.teplice.cz/…", format: ofn-uredni-deska}  # ověřit
+#  - id: zpravy-mesto
+#    nazev: Aktuality města
+#    druh: zprava
+#    rozvrh: "7 6-22 * * *"
+#    citace: Statutární město Teplice
+#    stahovani: {url: "https://www.teplice.cz/…rss", format: rss}          # ověřit
+#    mapovani: {klic: guid, titulek: title, url: link, text: description, zverejneno: pubDate}
+#    po_zmizeni: ponechat              # kanál ukazuje jen posledních pár zpráv

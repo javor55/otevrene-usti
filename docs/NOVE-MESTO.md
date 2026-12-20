@@ -1,0 +1,149 @@
+# Portál pro nové město
+
+Návod, jak z tohoto repozitáře udělat portál pro další město (příklad: Teplice). Kód se
+nemění, celé město popisuje jeden soubor `konfigurace/portal.yaml`. Hotová šablona je
+[`config/priklady/teplice.yaml`](../config/priklady/teplice.yaml). Další vzory:
+[`usti.yaml`](../config/priklady/usti.yaml) (město s obvody, deset zdrojů ověřených na živých
+stránkách), [`mesto-bez-obvodu.yaml`](../config/priklady/mesto-bez-obvodu.yaml) (nejmenší možná
+konfigurace) a [`pardubice-mo5.yaml`](../config/priklady/pardubice-mo5.yaml) (původní portál
+jednoho obvodu). Popis všech polí: `petka config schema`. Editor s napovídáním je v `/admin`.
+
+Postup: kroky 1–3 dají běžící portál s mapou ulic a dopravou, další kroky přidávají data města.
+Po každém kroku spusťte `petka config validate konfigurace/portal.yaml`.
+
+## 1. Území z RÚIAN
+
+```sh
+petka mesto Teplice > /tmp/uzemi.yaml        # nebo kód obce: petka mesto 567442
+```
+
+Příkaz se zeptá RÚIAN (mapová služba ČÚZK, bez klíče) a vypíše blok `uzemi`. Obsahuje kód obce,
+obálky mapy (`obec`, `uvod`, `max`) a městské obvody s jejich kódy. Když se jménem obce jmenuje
+víc obcí, vypíše jejich kódy a okresy. Doplňte ručně, co RÚIAN nezná:
+
+- `obec.v` (6. pád s předložkou: „v Teplicích“), `obec.genitiv` (2. pád: „Teplic“), `obec.ico`;
+- u obvodů `zkratka` (jak je jmenují texty, např. „ÚMO Neštěmice“), `kratky`, `v`, `genitiv`;
+- `uvod`, pokud má mapa po otevření ukázat jiné místo než střed obce.
+
+**Obvody a weby.** Bez `weby` je portál o celé obci a obvody slouží jen jako filtr. Když má web
+být o jednom obvodu (jako původní Otevřená Pětka o Pardubicích V), uveďte
+`weby: [{jednotka: <id obvodu>, domeny: [...]}]`.
+
+## 2. Portál
+
+Blok `portal` (vzor v šabloně): `nazev`, `zkratka`, `url`, `kontakt`, `spravce`, `zdroj_dat`,
+barva značky (`znacka.barva`) a `priklad_ulice` (ulice, která ve městě opravdu je, pro nápovědu
+hledání). Logo `auto` vygeneruje monogram ze zkratky.
+
+## 3. Sekce, které jinde zatím nejdou
+
+```yaml
+sekce:
+  rozpocet: {zapnuto: false}
+```
+
+Rozpočet zatím čte jen rozklikávací rozpočet Pardubic. U jiného města `petka config validate`
+upozorní, že sekce zapnutá zůstala. Ostatní sekce fungují kdekoli:
+
+| Sekce | Odkud bere data | Co potřebuje v konfiguraci |
+|---|---|---|
+| Ulice | RÚIAN | nic (`uzemi`) |
+| Doprava (uzavírky) | NDIC, celá ČR | nic (`uzemi`) |
+| Místa | OpenStreetMap | nic (`uzemi.obec.nazev`, `mapa.max`) |
+| Úřední deska pro lidi | zdroje desek | `sekce.uredni-deska.zdroje` (krok 6) |
+| Usnesení | dokumenty orgánů | `organy` se `zapisy` (krok 4) |
+| Vlastní sekce, aktuality, zakázky… | zdroje | `zdroje` (krok 7) |
+
+## 4. Orgány a usnesení
+
+```yaml
+organy:
+  - id: zm
+    nazev: Zastupitelstvo města Teplice
+    jednotka: teplice
+    mandatu: 33                      # počet členů: z něj se počítá kvorum
+    zapisy:
+      stranky: ["https://…/usneseni-zastupitelstva"]
+      odkazy: "a[href$='.pdf']"      # CSS selektor odkazů na dokumenty
+      vzor: '…(?P<num>\d+)…(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})'
+      cislo: '\d+/\d+Z/\d{2}'        # jen když dokumenty neuvádějí hlasování
+```
+
+Podrobně v [ZDROJE.md, kap. 8](ZDROJE.md#8-usnesení-kde-je-orgány-zveřejňují):
+- `vzor` vybere z odkazů dokumenty usnesení a přečte z názvu číslo a datum jednání;
+- `cislo` se nastavuje, když město zveřejňuje jen výpis přijatých usnesení bez hlasování. Výpis
+  se pak jen rozdělí podle čísel, bez jazykového modelu;
+- zápisy s hlasováním čte jazykový model (`ANTHROPIC_API_KEY` v `.env`).
+
+Vyzkoušení: `petka fetch` stáhne dokumenty, `petka status` ukáže, co je zpracované.
+Seznam členů (`sekce.usneseni.clenove`) je nepovinný. Bez něj se volební období odvodí
+z termínů voleb.
+
+## 5. Mapový podklad
+
+Mapy potřebují výřez podkladu Protomaps (soubor `.pmtiles`) pro obálku `mapa.max`:
+
+```sh
+# pmtiles: https://github.com/protomaps/go-pmtiles/releases; aktuální build: https://maps.protomaps.com/builds/
+pmtiles extract https://build.protomaps.com/<RRRRMMDD>.pmtiles teplice.pmtiles \
+  --bbox=13.730,50.570,13.920,50.710 --maxzoom=15
+cp teplice.pmtiles src/petka/web/static/map/      # cesta = uzemi.mapa.pmtiles
+```
+
+Soubor patří do obrazu, takže je potřeba obraz znovu sestavit (`docker compose up -d --build`).
+Dokud podklad chybí, stránky fungují, jen mapy jsou prázdné. Tento krok nebyl odsud vyzkoušen:
+build.protomaps.com není v síti, kde návod vznikal, povolený.
+
+Hledání míst z usnesení a desky na mapě (adresy, ulice, parcely) se nastavovat nemusí. Bere se
+z RÚIAN podle kódu obce. Lidové názvy ulic patří do `uzemi.ulice_aliasy`
+([ZDROJE.md, kap. 9](ZDROJE.md#9-místa-z-usnesení-a-úřední-desky-na-mapě)).
+
+## 6. Úřední deska
+
+Každá deska je zdroj s `druh: oznameni`, sekce ji pak vyjmenuje:
+
+```yaml
+sekce:
+  uredni-deska: {zdroje: [deska-mesto]}
+zdroje:
+  - id: deska-mesto
+    nazev: Úřední deska města Teplice
+    druh: oznameni
+    jednotky: [teplice]
+    stahovani: {url: "https://…", format: ofn-uredni-deska}
+```
+
+Když město zveřejňuje desku v otevřených datech (OFN Úřední deska, bývá v Národním katalogu
+otevřených dat), stačí `format: ofn-uredni-deska`. Jinak `format: html` a mapování selektory,
+jako `x-deska` v `usti.yaml` ([ZDROJE.md, kap. 7](ZDROJE.md#7-úřední-deska-pro-lidi-z-libovolných-desek)).
+Desky stahuje úloha `deska`, rozvrh se mění v `ulohy`.
+
+## 7. Další zdroje
+
+Aktuality (RSS), zakázky, hřiště, cokoli v JSON, CSV, XLSX, XML, RSS nebo HTML: [ZDROJE.md](ZDROJE.md).
+Každý zdroj nejdřív vyzkoušejte, nic se přitom neuloží:
+
+```sh
+petka zdroj vyzkouset zpravy-mesto
+petka zdroj stahnout zpravy-mesto
+```
+
+## 8. Spuštění
+
+```sh
+cp config/priklady/teplice.yaml konfigurace/portal.yaml    # nebo váš soubor
+petka config validate konfigurace/portal.yaml
+docker compose up -d --build
+docker compose exec scheduler petka scheduler --plan       # které úlohy poběží a kdy
+```
+
+Podrobnosti o provozu, zálohách a plánovači: [PROVOZ.md](PROVOZ.md).
+
+## Kontrola před zveřejněním
+
+- [ ] `petka config validate` bez chyb a bez upozornění.
+- [ ] Úvodní stránka: hledání ulice najde `priklad_ulice`.
+- [ ] Každý zdroj prošel `petka zdroj vyzkouset`.
+- [ ] Usnesení: `petka status` ukazuje zpracovaná jednání a stránka jednání sedí s dokumentem města.
+- [ ] Mapy mají podklad (krok 5).
+- [ ] Patička: kontakt, správce osobních údajů, zdroj dat.

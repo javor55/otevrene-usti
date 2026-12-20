@@ -109,3 +109,20 @@ zůstávají, protože na nich stojí testy hledání v usneseních a úřední 
 neutrálními daty je další krok. Tabulky smazaných sekcí v databázi zůstávají (migrace se nemění,
 prázdné tabulky nevadí). Odstraněný kód je v historii gitu a v původním repozitáři Otevřené
 Pětky; kdyby ho Pardubice chtěly dál, patří do samostatného pluginu (plán F5).
+
+## 8. Nové město příkazem a návodem (20. 12. 2026)
+
+**Co:** `petka mesto <název nebo kód obce>` vypíše z RÚIAN blok `uzemi`: kód obce, obálky
+mapy a městské obvody s kódy. Návod krok za krokem je v [NOVE-MESTO.md](NOVE-MESTO.md),
+šablona v `config/priklady/teplice.yaml`. Sekce Rozpočet je u Ústí a ve vzorech vypnutá.
+Úloha `rozpocet` přeskočí jednotku, kterou rozklikávací rozpočet nezná, a `petka config
+validate` na to upozorní.
+
+**Proč:** ruční dohledávání kódů a obálek bylo nejpracnější a nejvíc náchylné k chybě. Obálka
+z příkazu pro Ústí sedí přesně na ručně zjištěnou obálku v `usti.yaml`. Rozpočet čte jen
+GORDIC Pardubic, takže Ústí by každý den stahovalo cizí rozpočet a úloha by padala.
+
+**Zatím ne:** pády názvů (v Teplicích, Teplic) a zkratky obvodů z RÚIAN zjistit nejde, příkaz
+je nechává k doplnění. Výřez mapového podkladu se dělá ručně nástrojem `pmtiles` (krok 5
+návodu); v tomto prostředí není build.protomaps.com povolený, a tak nebyl vyzkoušen. Rozpočet
+pro jiné město čeká na Monitor státní pokladny.

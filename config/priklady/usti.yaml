@@ -65,6 +65,9 @@ sekce:
   uredni-deska:
     zdroje: [deska-vyhlasky, deska-prodeje, deska-rozpocet, deska-ruzne, deska-vyberova-rizeni,
              deska-mesto, deska-nestemice, deska-terasa, deska-strekov]
+  # Rozpočet zatím čte jen rozklikávací rozpočet Pardubic (GORDIC); pro Ústí čeká na Monitor
+  # státní pokladny (docs/ZDROJE-USTI.md). Do té doby vypnuto, jinak by úloha stahovala cizí rozpočet.
+  rozpocet: {zapnuto: false}
   usneseni:
     zapisy: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm.html", web: usti.cz}
 

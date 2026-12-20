@@ -222,7 +222,7 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 - `docker-compose.yml`: web, Postgres s pgvectorem, volitelně server embeddingů.
 - `petka scheduler`: spouští zdroje a úlohy podle `rozvrh` z konfigurace; CronJoby pro k3s se
   z konfigurace generují (`petka deploy k8s`).
-- Výřez mapy pro nové město: `petka mapa vyrez` (bbox z polygonu obce v RÚIAN).
+- Výřez mapy pro nové město: obálka z `petka mesto` (RÚIAN), výřez nástrojem `pmtiles extract` (NOVE-MESTO.md, krok 5).
 
 ---
 
@@ -242,7 +242,7 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 | F9 | Administrace | editor, schéma, historie, Vyzkoušet zdroj, přehled úloh, fronta ke schválení, přihlášení | 1,5–2 týdny | **základ hotový**: `/admin` (token), editor s kontrolou při psaní, uložení s historií, Vyzkoušet zdroj, stav zdrojů. Zbývá: editor s napovídáním (CodeMirror + schéma), restart z adminu, fronta ke schválení, spuštění úlohy |
 | F10 | Provoz | `petka scheduler`, docker-compose, generování k8s, výřez mapy | 3–4 dny | **hotovo kromě generování k8s a výřezu mapy**: `petka scheduler` (úlohy sekcí, zdroje s `rozvrh`, hlídač; `ulohy:` v konfiguraci), `docker-compose.yml`, Deployment `zdroje` pro Kubernetes, [docs/PROVOZ.md](PROVOZ.md) |
 | F11 | Spuštění Ústí | `config/usti.yaml`, zdroje podle F0, data, nasazení | 1–2 týdny | |
-| F12 | Dokumentace | „Jak spustit portál pro další město“, katalog formátů a pluginů, popis konfigurace ze schématu | 2 dny | |
+| F12 | Dokumentace | „Jak spustit portál pro další město“, katalog formátů a pluginů, popis konfigurace ze schématu | 2 dny | **návod hotový**: [NOVE-MESTO.md](NOVE-MESTO.md), `petka mesto`, šablona `teplice.yaml` |
 
 Celkem zhruba **3–4 měsíce** práce jednoho vývojáře s pomocí Claude (rozšíření o libovolné
 zdroje, hledání a novinky plán zhruba zdvojnásobilo).

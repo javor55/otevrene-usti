@@ -1,7 +1,8 @@
 # Provoz: jak portál spustit
 
 Dvě cesty: **docker-compose** na jednom stroji (nejjednodušší, pro nové město) nebo **Kubernetes**
-s manifesty v [`deploy/`](../deploy/) (tak běží původní Otevřená Pětka).
+s manifesty v [`deploy/`](../deploy/) (tak běží původní Otevřená Pětka). Jak připravit
+konfiguraci pro nové město: [NOVE-MESTO.md](NOVE-MESTO.md).
 
 ## docker-compose
 

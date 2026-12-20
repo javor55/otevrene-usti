@@ -22,7 +22,8 @@ docker compose up -d --build                             # web na http://localho
 ```
 
 Databáze, web a plánovač úloh (`petka scheduler`) v jedné sestavě, bez Kubernetes. Podrobně
-(konfigurace, rozvrhy, zálohy): [docs/PROVOZ.md](docs/PROVOZ.md).
+(konfigurace, rozvrhy, zálohy): [docs/PROVOZ.md](docs/PROVOZ.md). Portál pro jiné město:
+[docs/NOVE-MESTO.md](docs/NOVE-MESTO.md) (`petka mesto <obec>` vypíše území z RÚIAN).
 
 ## Lokální běh
 
