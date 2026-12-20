@@ -8,7 +8,6 @@ record but drop the name (generic title) and the links to its documents. The OFN
 is not stored at all: on these boards it repeats the title and adds dates of birth.
 """
 
-import json
 import logging
 
 from psycopg.types.json import Jsonb
@@ -29,9 +28,10 @@ def town_streets() -> list[str]:
 
 
 def mo5_streets() -> list[str]:
-    """Names of the streets in MO V (RÚIAN; empty until it has been fetched)."""
+    """Names of the streets in the first web's obvod (RÚIAN; empty until it has been fetched)."""
+    from .. import obvody
     from ..ulice.streets import streets     # late: ulice reads the deska's queries
-    return [s.name for s in streets("mo5").values()]
+    return [s.name for s in streets(obvody.DEFAULT.id).values()]
 
 
 def sync(conn, board: source.Board, rows: list[dict], streets: list[str] | None = None,
@@ -97,7 +97,7 @@ def _unit(b: source.Board, state: dict) -> Unit:
             conn.execute("UPDATE notices SET last_seen = now() WHERE board = %s AND removed_at IS NULL", (b.id,))
             summary = {"unchanged": True}
         else:
-            rows = source.parse(json.loads(f.body), b)
+            rows = source.rows(f, b)
             summary = sync(conn, b, rows)
             conn.execute(
                 """UPDATE notice_boards SET etag = %s, last_modified = %s, n_items = %s,

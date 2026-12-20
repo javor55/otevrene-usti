@@ -3,6 +3,12 @@
 from ..section import Section
 
 
+def _sources() -> list[tuple[str, str]]:
+    """The boards of the configuration (`sekce.uredni-deska.zdroje`), for the list of sources."""
+    from .source import BOARDS
+    return [(b.name, b.page) for b in BOARDS]
+
+
 def _routers() -> list:
     from . import web
     return [web.pages, web.api]
@@ -52,8 +58,7 @@ def _bootstrap() -> None:
 SECTION = Section(
     "uredni-deska", "Úřední deska pro lidi", "Úřední deska pro lidi",
     "Co úřad právě vyvěsil?", "live",
-    sources=[("Úřední deska MO Pardubice V na pardubice.eu", "https://pardubice.eu/uredni-deska/obvody?district=mo5"),
-             ("Úřední deska Magistrátu města Pardubic", "https://pardubice.eu/uredni-deska")],
+    sources=_sources(),
     routers=_routers, front=_front, mcp=_mcp, commands=_commands, template=_template,
     sitemap=_sitemap, home=_home, catalog=_catalog, bootstrap=_bootstrap,
 )

@@ -67,12 +67,19 @@ def zdroj_uloha(z) -> Uloha:
                  cron.parse(z.rozvrh).max_gap() + 2 * H, rozvrh=z.rozvrh)
 
 
+def owned(cfg, have: set[str]) -> set[str]:
+    """Sources a section downloads itself: the boards of the úřední deska (`deska-update`)."""
+    s = cfg.sekce.get("uredni-deska")
+    return set(s.zdroje) if s and "deska-update" in have else set()
+
+
 def sestavit(cfg, have: set[str]) -> list[Uloha]:
     """The tasks that run: those of switched-on sections (a switched-off section's task is neither
     run nor missed) and of scheduled sources, with the configuration's schedules applied."""
     out = [u for u in VSECHNY if u.prikaz[0] in have]
     if "zdroj" in have:
-        out += [zdroj_uloha(z) for z in cfg.zdroje if z.zapnuto and z.rozvrh]
+        mine = owned(cfg, have)
+        out += [zdroj_uloha(z) for z in cfg.zdroje if z.zapnuto and z.rozvrh and z.id not in mine]
     res = []
     for u in out:
         nast = cfg.ulohy.get(u.name)

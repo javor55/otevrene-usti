@@ -39,17 +39,22 @@ organy:
   - {id: rm, nazev: Rada města Ústí nad Labem,           jednotka: usti, mandatu: 9}   # ověřit
 
 sekce:
+  # Úřední deska pro lidi: desky jsou zdroje `deska-*` níže; stahuje je úloha `deska` (rozvrh v `ulohy`).
+  uredni-deska:
+    zdroje: [deska-vyhlasky, deska-prodeje, deska-rozpocet, deska-ruzne, deska-vyberova-rizeni,
+             deska-mesto, deska-nestemice, deska-terasa, deska-strekov]
   usneseni:
     zapisy: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm.html", web: usti.cz}
 
 # Plánované úlohy (docs/PROVOZ.md): jiný rozvrh nebo vypnutí; `petka scheduler --plan` je vypíše.
-# ulohy:
-#   deska: {rozvrh: "7 6-22 * * *"}
+ulohy:
+  deska: {rozvrh: "7 6-22 * * *"}     # úřední desky magistrátu a obvodů (zdroje deska-*)
 
 # Zdroje dat bez programování (docs/ZDROJE.md). Inventura zdrojů: docs/ZDROJE-USTI.md.
 # Všech pět samosprávných webů má stejnou šablonu úřední desky (CMS města): řádky `div.news-item`
 # se třemi sloupci Vyvěšeno | Sejmuto | Dokument (odkaz s názvem, kurzívou popis), bez stránkování.
 # Ověřeno na živých stránkách 20. 12. 2026 (`petka zdroj vyzkouset <id>`). Odkaz vede přímo na přílohu.
+# Desky nemají vlastní `rozvrh`: jsou v `sekce.uredni-deska.zdroje`, stahuje je úloha `deska`.
 x-deska: &deska
   polozky: ".news-ud > .row"          # i záhlaví: nemá odkaz, takže se přeskočí, ale prázdná
                                       # rubrika (třeba bez výběrových řízení) tak není chyba stránky
@@ -120,7 +125,6 @@ zdroje:
   - id: deska-mesto
     nazev: Úřední deska ÚMO Ústí nad Labem-město
     druh: oznameni
-    rozvrh: "17 6-22 * * *"
     jednotky: [mesto]
     stranka: https://www.mesto-ul.cz/cz/uredni-deska/
     citace: "Úřední deska ÚMO Ústí nad Labem-město"
@@ -129,7 +133,6 @@ zdroje:
   - id: deska-nestemice
     nazev: Úřední deska ÚMO Neštěmice
     druh: oznameni
-    rozvrh: "19 6-22 * * *"
     jednotky: [nestemice]
     stranka: https://www.nestemice.eu/cz/uredni-deska/     # pozor: nestemice.cz není web obvodu
     stahovani: {url: "https://www.nestemice.eu/cz/uredni-deska/", format: html}
@@ -137,7 +140,6 @@ zdroje:
   - id: deska-terasa
     nazev: Úřední deska ÚMO Severní Terasa
     druh: oznameni
-    rozvrh: "21 6-22 * * *"
     jednotky: [terasa]
     stranka: https://www.severni-terasa.cz/cz/uredni-deska/
     stahovani: {url: "https://www.severni-terasa.cz/cz/uredni-deska/", format: html}
@@ -145,7 +147,6 @@ zdroje:
   - id: deska-strekov
     nazev: Úřední deska ÚMO Střekov
     druh: oznameni
-    rozvrh: "23 6-22 * * *"
     jednotky: [strekov]
     stranka: https://www.strekov.cz/cz/uredni-deska/
     stahovani: {url: "https://www.strekov.cz/cz/uredni-deska/", format: html}
@@ -155,35 +156,30 @@ zdroje:
   - id: deska-vyhlasky
     nazev: Úřední deska města – vyhlášky a nařízení
     druh: oznameni
-    rozvrh: "27 6-22 * * *"
     stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/verejne-vyhlasky-ozv-narizeni-mesta/
     stahovani: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/verejne-vyhlasky-ozv-narizeni-mesta/", format: html}
     mapovani: *deska
   - id: deska-prodeje
     nazev: Úřední deska města – prodeje a pronájmy
     druh: oznameni
-    rozvrh: "29 6-22 * * *"
     stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/prodeje-pronajmy/
     stahovani: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/prodeje-pronajmy/", format: html}
     mapovani: *deska
   - id: deska-rozpocet
     nazev: Úřední deska města – rozpočet a hospodaření
     druh: oznameni
-    rozvrh: "31 6-22 * * *"
     stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/rozpocet-zaverecny-ucet-hospodareni/
     stahovani: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/rozpocet-zaverecny-ucet-hospodareni/", format: html}
     mapovani: *deska
   - id: deska-ruzne
     nazev: Úřední deska města – různé
     druh: oznameni
-    rozvrh: "33 6-22 * * *"
     stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/ruzne/
     stahovani: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/ruzne/", format: html}
     mapovani: *deska
   - id: deska-vyberova-rizeni
     nazev: Úřední deska města – výběrová řízení
     druh: oznameni
-    rozvrh: "35 6-22 * * *"
     stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/vyberova-rizeni-magistrat/
     stahovani: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/uredni-deska/vyberova-rizeni-magistrat/", format: html}
     mapovani: *deska

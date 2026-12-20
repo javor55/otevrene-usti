@@ -1,18 +1,18 @@
-"""The official boards as machine-readable data: the open formal norm (OFN) "Úřední deska",
-JSON-LD, https://ofn.gov.cz/úřední-desky/2021-07-20/.
+"""The official boards (úřední desky) the section shows, from the configuration.
 
-Statutární město Pardubice publishes one export endpoint for all its boards:
+A board is a source (`zdroje:` in the configuration, petka.zdroje) named in
+`sekce.uredni-deska.zdroje`; its format is anything petka.zdroje reads. The open formal norm
+(OFN) "Úřední deska" (`format: ofn-uredni-deska`, https://ofn.gov.cz/úřední-desky/2021-07-20/)
+gives the richest notices: file number, department, agenda, attachments. A board on a web page
+(`format: html`, CSS selectors) gives the title, link and dates.
 
-    https://pardubice.eu/export/official-board-json                 board of the Magistrát
-                                                                    (registered in NKOD)
-    https://pardubice.eu/export/official-board-json?district_id=5   board of ÚMO Pardubice V
-                                                                    (district_id 1–8 = MO I–VIII)
+The boards are fetched by `deska-update` into the `notices` table, not by the source's own
+`zdroj-<id>` task (petka.beh.ulohy leaves them out), so a notice is never listed twice.
 
-The district board is the úřední deska of MO Pardubice V itself: everything the district
-office posts, plus decisions of the Magistrát or other offices it posts because they concern
-its territory (traffic orders, deliveries to residents). The Magistrát board carries the rest
-of the city. Both send `Cache-Control: no-store` and no ETag or Last-Modified; we still send
-the conditional headers in case that changes.
+A board of a source whose `jednotky` hold the web's obvod concerns that obvod as a whole; on
+the other boards (the city's) a notice concerns it when its texts name the obvod (`vzor`, from
+the obvod's `parametry.deska_vzor` or its names) or one of its streets. A web about the whole
+town takes every notice.
 
 The feed is a snapshot of what is posted right now: a notice that disappears from it was
 taken down (sejmuto). History is kept by the job, not by the source.
@@ -26,38 +26,72 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from .. import obvody
+from .. import config, obvody
 from ..usneseni.text import fold
-
-FEED = "https://pardubice.eu/export/official-board-json"
+from ..zdroje.model import Zdroj
 
 
 @dataclass(frozen=True)
 class Board:
     id: str
     name: str
-    url: str        # the JSON feed
+    url: str        # the machine-readable feed (or the page the notices are read from)
     page: str       # the board for people
-    mo5: bool       # everything on it concerns MO Pardubice V
+    mo5: bool       # everything on it concerns the web's own unit (historical name: MO Pardubice V)
+    zdroj: Zdroj | None = None
+
+    @property
+    def obvod(self) -> obvody.TownObvod | None:
+        """The obvod whose own board this is (its source's only unit), else None (the city's)."""
+        units = [obvody.TOWN_BY_ID[j] for j in (self.zdroj.jednotky if self.zdroj else []) if j in obvody.TOWN_BY_ID]
+        return units[0] if len(units) == 1 else None
+
+    @property
+    def short(self) -> str:
+        """Who posted it, in a few words: „MO Pardubice V“, „ÚMO Střekov“, „magistrát“."""
+        return self.obvod.abbr if self.obvod else "magistrát"
+
+    @property
+    def ofn(self) -> bool:
+        return self.zdroj is not None and self.zdroj.stahovani.format == "ofn-uredni-deska"
 
 
-def obvod_board(o: obvody.Obvod) -> Board:
-    """The úřední deska of an obvod: its own board in the city's feed."""
-    return Board(o.id, f"Úřední deska {o.abbr}", f"{FEED}?district_id={o.district_id}",
-                 f"https://pardubice.eu/uredni-deska/obvody?district={o.id}", True)
+def board(z: Zdroj, unit: obvody.Obvod | None = None) -> Board:
+    """The board of source `z`, as seen from the web of `unit` (default: the first web)."""
+    unit = unit or obvody.DEFAULT
+    url = str(httpx.URL(z.stahovani.url, params=z.stahovani.parametry or None))
+    return Board(z.id, z.nazev, url, z.stranka or z.stahovani.url, unit.whole_town or unit.id in z.jednotky, z)
 
 
-BOARDS = [
-    obvod_board(obvody.DEFAULT),
-    Board("mmp", "Úřední deska Magistrátu města Pardubic", FEED,
-          "https://pardubice.eu/uredni-deska", False),
-]
+def configured(cfg: config.Config | None = None) -> list[Board]:
+    """The boards named in `sekce.uredni-deska.zdroje`, in that order."""
+    cfg = cfg or config.get()
+    s = cfg.sekce.get("uredni-deska")
+    by_id = {z.id: z for z in cfg.zdroje}
+    return [board(by_id[i]) for i in (s.zdroje if s else []) if i in by_id]
+
+
+BOARDS = configured()
 BY_ID = {b.id: b for b in BOARDS}
-NKOD = "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F00274046%2F996543981"
+def own(board_id: str) -> bool:
+    """Is it an obvod's own board (not the city's)? Its copy of a notice goes first."""
+    b = BY_ID.get(board_id)
+    return bool(b and b.obvod)
+
+
+def hosts(boards: list[Board] | None = None) -> str:
+    """The webs the boards are on, for a sentence: „usti.cz, mesto-ul.cz a strekov.cz“."""
+    hs = list(dict.fromkeys(urlparse(b.page).hostname.removeprefix("www.") for b in (boards or BOARDS)
+                            if urlparse(b.page).hostname))
+    return " a ".join([", ".join(hs[:-1]), hs[-1]]) if len(hs) > 1 else (hs[0] if hs else "webu úřadu")
+
+
+# where the boards' data are listed in the national catalogue (NKOD), if the section says so
+NKOD = (getattr(config.get().sekce.get("uredni-deska"), "model_extra", None) or {}).get("katalog")
 OFN = "https://ofn.gov.cz/úřední-desky/2021-07-20/"
 
 TIMEOUT = httpx.Timeout(30, connect=10)
-HEADERS = {"User-Agent": "otevrena-petka (+https://otevrenapetka.cz)",
+HEADERS = {"User-Agent": f"otevrena-petka (+{config.get().portal.url})",
            "Accept": "application/ld+json, application/json"}
 
 
@@ -67,6 +101,7 @@ class Fetched:
     body: bytes = b""
     etag: str | None = None
     last_modified: str | None = None
+    encoding: str | None = None
 
     @property
     def sha256(self) -> str:
@@ -75,20 +110,18 @@ class Fetched:
 
 def fetch(board: Board, etag: str | None = None, last_modified: str | None = None,
           client: httpx.Client | None = None) -> Fetched:
-    """Download one board; raises on network errors and non-2xx answers."""
-    headers = dict(HEADERS)
-    if etag:
-        headers["If-None-Match"] = etag
-    if last_modified:
-        headers["If-Modified-Since"] = last_modified
+    """Download one board (its source's URL, parameters and headers); raises on network errors
+    and non-2xx answers."""
+    from ..zdroje.jobs import download
+    z = board.zdroj or Zdroj(id=board.id, nazev=board.name, druh="oznameni",
+                             stahovani={"url": board.url, "format": "ofn-uredni-deska"})
     own = client is None
     client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=True)
     try:
-        r = client.get(board.url, headers=headers)
+        r = download(z, client, etag, last_modified)
         if r.status_code == 304:
             return Fetched(304, etag=etag, last_modified=last_modified)
-        r.raise_for_status()
-        return Fetched(r.status_code, r.content, r.headers.get("etag"), r.headers.get("last-modified"))
+        return Fetched(r.status_code, r.content, r.headers.get("etag"), r.headers.get("last-modified"), r.encoding)
     finally:
         if own:
             client.close()
@@ -128,14 +161,28 @@ def notice_id(board: str, url: str) -> str:
     return f"{board}-{hashlib.sha1(url.encode()).hexdigest()[:12]}"
 
 
-# MO V named explicitly: "MO Pardubice V", "ÚMO 5", "ZMO Pardubice V", "OE UMO5/…" and
-# "městský obvod / obvodu Pardubice V". Roman V must stand alone ("Pardubice VII" is not V),
-# and "Pardubice v …" with the preposition needs the MO/obvod in front to count.
-MO5 = re.compile(r"\b[uzr]?mo\s*(pardubice\s*)?(v|5)\b|\bobvod\w*\s+pardubice\s+v\b")
+def vzor(unit: obvody.Obvod | None = None) -> re.Pattern | None:
+    """How texts name the obvod of a web (accents and case folded): its `parametry.deska_vzor`
+    (a regular expression; MO Pardubice V: „MO Pardubice V“, „ÚMO 5“, „OE UMO5/…“, never
+    „Pardubice VII“), else its full name and abbreviation as whole words. None for the whole town."""
+    unit = unit or obvody.DEFAULT
+    if unit.whole_town:
+        return None
+    if unit.params.get("deska_vzor"):
+        return re.compile(unit.params["deska_vzor"])
+    names = sorted({fold(n) for n in (unit.name, unit.abbr) if n}, key=len, reverse=True)
+    return re.compile("|".join(rf"(?<![a-z0-9]){re.escape(n)}(?![a-z0-9])" for n in names))
+
+
+def mentions(unit: obvody.Obvod | None, *texts: str | None) -> bool:
+    """Do these texts name the obvod of `unit` (default: the first web's)? Always for the whole town."""
+    rx = vzor(unit)
+    return rx is None or bool(rx.search(fold(" ".join(t for t in texts if t))))
 
 
 def mentions_mo5(*texts: str | None) -> bool:
-    return bool(MO5.search(fold(" ".join(t for t in texts if t))))
+    """`mentions` for the first web's unit (the name stays from MO Pardubice V)."""
+    return mentions(None, *texts)
 
 
 def _spans(t: str, name: str) -> list[tuple[int, int]]:
@@ -165,11 +212,12 @@ def names_street(title: str, streets: list[str], town: list[str] = ()) -> bool:
 KINDS = [
     ("doruceni", "Doručení písemnosti", r"pisemnost|vyzvednuti silnicniho vozidla"),
     ("jednani", "Zasedání a jednání", r"pozvank|zasedani|ustavujic|jednani zastupitelstva"),
+    ("nalezy", "Ztráty a nálezy", r"nalez(eni|y|u)\b|ztrat\w* a nalez|\bnalezen\w* vec"),
     ("volby", "Volby", r"\bvol(b|eb|ic)"),
     ("doprava", "Doprava a uzavírky", r"uprav\w* provozu|uzavirk|objizd|dopravni"),
     ("energie", "Přerušení dodávek energií", r"preruseni dodav|odstavk\w* (elektr|plyn|vod)"),
     ("dotace", "Dotace", r"dotac|grant"),
-    ("rozpocet", "Rozpočet a hospodaření", r"rozpoc(e)?t|zaverecn\w* uc(e)?t|hospodareni"),
+    ("rozpocet", "Rozpočet a hospodaření", r"rozpoc(e)?t|zaverecn\w* uc(e)?t|hospodareni|\bro\d{6}\b"),
     ("poplatky", "Místní poplatky", r"poplat|predpisn\w* seznam"),
     ("drazby", "Dražby a aukce", r"drazb|drazebni|aukc"),
     ("zakazky", "Zakázky", r"vyberov\w* rizeni|zakazk"),
@@ -177,7 +225,7 @@ KINDS = [
      r"zamer\w* (o |na )?(prod|pronaj|smen|propacht|pacht|vypujc|darov|bezuplat)|prodej|pronaj|pacht|vypujck|nebytov|^zverejneni c"),
     ("prostredi", "Životní prostředí", r"nakladani s vodami|odpadni\w* vod|\blesu\b|lesni|stromov|kacen|drevin|odchyt|ochran\w* prirody"),
     ("stavby", "Stavby a řízení", r"stavb|stavebn|rizeni|uzemn|kolaudac|podklad\w* rozhodnuti|cyklostezk|chodnik"),
-    ("predpisy", "Vyhlášky a předpisy", r"obecne zavazn|pravni\w* predpis|narizeni|smernic"),
+    ("predpisy", "Vyhlášky a předpisy", r"obecne zavazn|\bozv\b|pravni\w* predpis|narizeni|smernic"),
     ("informace", "Poskytnuté informace", r"106/1999|zadost|odpoved|sdeleni"),
 ]
 KIND_LABEL = {k: label for k, label, _ in KINDS} | {"ostatni": "Ostatní"}
@@ -227,3 +275,42 @@ def parse(doc: dict, board: Board) -> list[dict]:
             "is_mo5": board.mo5 or mentions_mo5(title, department, reference, *agenda),
         })
     return out
+
+
+# „č.j.: MMUL/ODM/SÚ/501794/2026/GuKa“, „č.j. MeUVM 139437/2026“ (a code, then the number)
+_CJ = re.compile(r"\bč\.\s*j\.\s*:?\s*([^\s,;]*\d[^\s,;]*|[A-Za-zÚú]{2,8}\s+\d[^\s,;]*)", re.I)
+
+
+def from_records(recs, board: Board) -> list[dict]:
+    """Rows for the `notices` table from the records of a board in any other format (petka.zdroje):
+    title, link and dates; the file number („č. j.: MMUL/ODM/…“) from the title or text. The text
+    itself is not stored (as with the OFN `popis`): it only helps to tell whom a notice concerns."""
+    out, seen = [], set()
+    for r in recs:
+        url = r.url or ""
+        nid = notice_id(board.id, url) if url else f"{board.id}-{r.klic[:20]}"
+        if nid in seen or not r.titulek:
+            continue
+        seen.add(nid)
+        published = r.zverejneno.date() if r.zverejneno else None
+        valid_until = r.plati_do.date() if r.plati_do else None
+        ref = r.atributy.get("cislo_jednaci") or next(
+            (m.group(1) for t in (r.titulek, r.text) if t for m in [_CJ.search(t)] if m), None)
+        out.append({
+            "id": nid, "board": board.id, "url": url, "title": r.titulek,
+            "published": published, "valid_until": valid_until, "agenda": [],
+            "kind": kind(r.titulek, published, valid_until), "reference": ref,
+            "file_mark": r.atributy.get("spisova_znacka"), "department": r.atributy.get("odbor"),
+            "attachments": [], "is_mo5": board.mo5 or mentions_mo5(r.titulek, r.text, ref),
+        })
+    return out
+
+
+def rows(f: Fetched, board: Board) -> list[dict]:
+    """The notices of one downloaded board: OFN read in full, any other format through the
+    board source's mapping."""
+    if board.zdroj is None or board.ofn:
+        import json
+        return parse(json.loads(f.body), board)
+    from ..zdroje.formaty import records
+    return from_records(records(f.body, board.zdroj, f.encoding), board)

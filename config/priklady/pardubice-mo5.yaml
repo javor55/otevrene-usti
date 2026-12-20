@@ -38,7 +38,7 @@ uzemi:
     - {id: mo2, nazev: Městský obvod Pardubice II,   zkratka: MO Pardubice II,   ruian_momc: 555126, parametry: {deska_district_id: 2}}
     - {id: mo3, nazev: Městský obvod Pardubice III,  zkratka: MO Pardubice III,  ruian_momc: 557064, parametry: {deska_district_id: 3}}
     - {id: mo4, nazev: Městský obvod Pardubice IV,   zkratka: MO Pardubice IV,   ruian_momc: 555096, parametry: {deska_district_id: 4}}
-    - {id: mo5, nazev: Městský obvod Pardubice V,    zkratka: MO Pardubice V,    kratky: Pardubice V, v: v Pardubicích V, genitiv: Pardubic V, ruian_momc: 557072, parametry: {deska_district_id: 5, gordic: "05274046"}}
+    - {id: mo5, nazev: Městský obvod Pardubice V,    zkratka: MO Pardubice V,    kratky: Pardubice V, v: v Pardubicích V, genitiv: Pardubic V, ruian_momc: 557072, parametry: {deska_district_id: 5, gordic: "05274046", deska_vzor: '\b[uzr]?mo\s*(pardubice\s*)?(v|5)\b|\bobvod\w*\s+pardubice\s+v\b'}}
     - {id: mo6, nazev: Městský obvod Pardubice VI,   zkratka: MO Pardubice VI,   ruian_momc: 555100, parametry: {deska_district_id: 6}}
     - {id: mo7, nazev: Městský obvod Pardubice VII,  zkratka: MO Pardubice VII,  ruian_momc: 555118, parametry: {deska_district_id: 7}}
     - {id: mo8, nazev: Městský obvod Pardubice VIII, zkratka: MO Pardubice VIII, ruian_momc: 575020, parametry: {deska_district_id: 8}}
@@ -49,8 +49,31 @@ organy:
   - {id: zmo, nazev: Zastupitelstvo městského obvodu Pardubice V, jednotka: mo5, mandatu: 15}
   - {id: rmo, nazev: Rada městského obvodu Pardubice V,           jednotka: mo5, mandatu: 5}
 
+# Úřední deska pro lidi: desky jsou zdroje níže. Stahuje je úloha `deska` (deska-update), ne vlastní
+# rozvrh zdroje. Deska obvodu (jednotky: [mo5]) se týká obvodu celá; z desky magistrátu jen to, co
+# obvod jmenuje (parametry.deska_vzor) nebo jeho ulici.
+sekce:
+  uredni-deska:
+    zdroje: [mo5, mmp]
+    katalog: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F00274046%2F996543981"
+
 # Příklad konektoru bez kódu (ADR 0004): deska magistrátu ve formátu OFN jako záznamy.
 zdroje:
+  - id: mo5
+    nazev: Úřední deska MO Pardubice V
+    druh: oznameni
+    jednotky: [mo5]
+    stahovani: {url: "https://pardubice.eu/export/official-board-json", parametry: {district_id: "5"}, format: ofn-uredni-deska}
+    stranka: https://pardubice.eu/uredni-deska/obvody?district=mo5
+    licence: CC BY 4.0
+    citace: Statutární město Pardubice
+  - id: mmp
+    nazev: Úřední deska Magistrátu města Pardubic
+    druh: oznameni
+    stahovani: {url: "https://pardubice.eu/export/official-board-json", format: ofn-uredni-deska}
+    stranka: https://pardubice.eu/uredni-deska
+    licence: CC BY 4.0
+    citace: Statutární město Pardubice
   - id: deska-magistrat
     nazev: Úřední deska Magistrátu města Pardubic
     druh: oznameni

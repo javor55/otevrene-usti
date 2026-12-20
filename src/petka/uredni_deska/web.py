@@ -47,7 +47,7 @@ def home(request: Request, q: str = "", kde: str = "", sejmute: str = "", dlouho
         **state, "mo5": mo5, "active": active, "long_term": long_term, "official": official, "url": url,
         "more_long_term": more, "fresh_days": queries.FRESH_DAYS,
         "rows": rows, "total": total, "strana": strana, "pages": -(-total // PER_PAGE),
-        "kinds": queries.kinds(mo5, active, split), "stats": queries.stats(), "boards": source.BOARDS,
+        "kinds": queries.kinds(mo5, active, split), "stats": queries.stats(), "boards": source.BOARDS, "board_hosts": source.hosts(),
         "canonical": "/radnice/uredni-deska",
     })
 
@@ -87,14 +87,16 @@ def data_csv():
 
 @pages.get("/rss.xml")
 def rss(zneni: str = ""):
-    """RSS 2.0 of what is posted for MO V now, newest first. Our plain-language card where there
+    """RSS 2.0 of what is posted for the web's unit now, newest first. Our plain-language card where there
     is one (`?zneni=uredni`: the office's titles only). A delivery never carries the addressee's
     name: readers keep items for good, and we drop the name once the notice is taken down."""
     import os
     from email.utils import format_datetime
     from datetime import datetime, time, timezone
     from xml.sax.saxutils import escape
-    base = os.environ.get("PUBLIC_URL", "https://otevrenapetka.cz").rstrip("/")
+    from .. import config, obvody
+    base = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
+    unit = obvody.DEFAULT
     official = zneni == "uredni"
     rows, _ = queries.search("", True, True, None, limit=50)
     items = []
@@ -107,18 +109,20 @@ def rss(zneni: str = ""):
         elif d:
             title, text = d["headline"], d["summary"] + f"\n\nÚředně: {n['title']}"
         else:
-            title, text = n["title"], f"{n['kind_label']} – vyvěsil {'MO Pardubice V' if n['board'] == 'mo5' else 'Magistrát města Pardubic'}"
+            title, text = n["title"], f"{n['kind_label']} – {n['board_name']}"
         if n["reference"] and n["kind"] != "doruceni":
             text += f" (č. j. {n['reference']})"
         when = format_datetime(datetime.combine(n["published"], time(8), timezone.utc)) if n["published"] else ""
         items.append(f"""<item><title>{escape(title)}</title><link>{link}</link><guid isPermaLink="false">{guid}</guid>
 <description>{escape(text)}</description><category>{escape(n['kind_label'])}</category>{f'<pubDate>{when}</pubDate>' if when else ''}</item>""")
-    name = "Úřední deska MO Pardubice V (úřední znění)" if official else "Úřední deska pro lidi – MO Pardubice V"
+    name = f"Úřední deska – {unit.short} (úřední znění)" if official else f"Úřední deska pro lidi – {unit.short}"
+    about = ("se týká " + ("města " if unit.whole_town else "") + unit.gen)
+    where = ", ".join(sorted({b.page.split("/")[2].removeprefix("www.") for b in source.BOARDS})) or "webu úřadu"
     xml = f"""<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
 <title>{name}</title><link>{base}/radnice/uredni-deska</link>
 <atom:link href="{base}/radnice/uredni-deska/rss.xml{'?zneni=uredni' if official else ''}" rel="self" type="application/rss+xml"/>
-<description>Co právě visí na úřední desce a týká se městského obvodu Pardubice V. Závazné jsou dokumenty na pardubice.eu.</description>
+<description>Co právě visí na úřední desce a {escape(about)}. Závazné jsou dokumenty na {escape(where)}.</description>
 <language>cs</language>
 {chr(10).join(items)}
 </channel></rss>"""
@@ -131,8 +135,8 @@ def rss(zneni: str = ""):
 def api_notices(q: str = "", mo5: bool = True, active: bool = True, kind: str | None = None,
                 limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
     """Oznámení z úřední desky, nejnovější první. `mo5=true` (výchozí) = jen to, co se týká
-    MO Pardubice V (vše z desky obvodu + oznámení magistrátu, která obvod výslovně jmenují);
-    `mo5=false` = i celá deska magistrátu. `active=false` = sejmutá oznámení (archiv).
+    obvodu webu (vše z jeho desky + oznámení z desky města, která obvod jmenují nebo jeho ulici;
+    web celého města: vše); `mo5=false` = i celá deska města. `active=false` = sejmutá oznámení (archiv).
     `q` hledá v názvu, čísle jednacím a odboru (bez diakritiky, předpony slov).
     U dopravních opatření obvodu je `measure`: platnost (`valid_from`, `valid_to`), důvod, kódy
     značek a jedna věta, co opatření dělá, přečtené z přiloženého PDF (jinak null)."""
@@ -150,7 +154,7 @@ def api_notice(nid: str):
 
 @api.get("/boards")
 def api_boards():
-    """Zdrojové desky (OFN JSON na pardubice.eu), kdy jsme je naposledy stáhli a počty."""
+    """Zdrojové desky (podle konfigurace), kdy jsme je naposledy stáhli a počty."""
     return queries.stats()
 
 

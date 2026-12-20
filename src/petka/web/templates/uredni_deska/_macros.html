@@ -2,7 +2,7 @@
     files. Taken-down delivery notices are redacted (no name, no link). -#}
 {% macro official(n, files=True) -%}
     <h3>{% if n.redacted %}{{ n.title }}{% else %}<a href="{{ n.url }}">{{ n.title }}</a>{% endif %}</h3>
-    <p class="row-meta">{{ n.kind_label }} – vyvěšeno {{ n.published|d }}{% if n.removed_at %}, sejmuto nejpozději {{ n.removed_on|d }}{% elif n.valid_until and n.valid_until.year < 2100 %}, visí do {{ n.valid_until|d }}{% endif %}{% if n.board != 'mo5' and n.department %}; {{ 'o' ~ n.department[1:] if n.department.startswith('Odbor') else n.department }}{% endif %}</p>
+    <p class="row-meta">{{ n.kind_label }} – vyvěšeno {{ n.published|d }}{% if n.removed_at %}, sejmuto nejpozději {{ n.removed_on|d }}{% elif n.valid_until and n.valid_until.year < 2100 %}, visí do {{ n.valid_until|d }}{% endif %}{% if not n.board_obvod and n.department %}; {{ 'o' ~ n.department[1:] if n.department.startswith('Odbor') else n.department }}{% endif %}</p>
     {% if files and n.attachments %}
     <ul class="notice-files" aria-label="Přílohy">
       {% for a in n.attachments %}{% set ext = a.url.rsplit('.', 1)[-1] %}<li><a href="{{ a.url }}">{{ a.title|replace('_', ' ') }}</a>{% if ext|length <= 4 %} <span class="file-ext">{{ ext|upper }}</span>{% endif %}</li>{% endfor %}
@@ -21,7 +21,7 @@
     the plain-language cards. Taken-down delivery notices are redacted (no name, no link). -#}
 {% macro notice(n, files=True, icon=False) -%}
 <li class="row" id="{{ n.id }}">
-  <div class="row-no">{% if n.published %}<span class="notice-day">{{ n.published.day }}. {{ n.published.month }}.</span> <span class="notice-year">{{ n.published.year }}</span>{% endif %}<span class="notice-board">vyvěsil {{ 'MO V' if n.board == 'mo5' else 'magistrát' }}</span></div>
+  <div class="row-no">{% if n.published %}<span class="notice-day">{{ n.published.day }}. {{ n.published.month }}.</span> <span class="notice-year">{{ n.published.year }}</span>{% endif %}<span class="notice-board">vyvěsil {{ n.board_short }}</span></div>
   {% if icon %}<div class="row-body card-body">{{ kind_icon(n.kind, 'card-vis-raw') }}<div class="card-text">{{ official(n, files) }}</div></div>
   {% else %}<div class="row-body">{{ official(n, files) }}</div>{% endif %}
   {% if files and n.reference %}<p class="notice-ref"><span>č. j.</span> {{ n.reference }}</p>{% endif %}
@@ -53,7 +53,7 @@
 {% macro card(n, preview=False) -%}
 {% set d = n.digest %}{% set t = card_thumb(d) %}
 <li class="row card-row" id="{{ n.id }}">
-  <div class="row-no">{% if n.published %}<span class="notice-day">{{ n.published.day }}. {{ n.published.month }}.</span> <span class="notice-year">{{ n.published.year }}</span>{% endif %}<span class="notice-board">vyvěsil {{ 'MO V' if n.board == 'mo5' else 'magistrát' }}</span></div>
+  <div class="row-no">{% if n.published %}<span class="notice-day">{{ n.published.day }}. {{ n.published.month }}.</span> <span class="notice-year">{{ n.published.year }}</span>{% endif %}<span class="notice-board">vyvěsil {{ n.board_short }}</span></div>
   <div class="row-body card-flip">
     <div class="card-face card-front card-body">
       <span class="card-vis card-vis-{{ t.kind }}" aria-hidden="true">{% if t.kind == 'sign' %}<img src="{{ t.src }}" alt="" width="52" height="52" loading="lazy">{% elif t.kind == 'photo' %}<img src="{{ '/radnice/uredni-deska/navrhy/obrazky/' if preview else '/radnice/uredni-deska/obrazky/' }}{{ n.id }}/{{ t.file }}" alt="" width="60" height="60" loading="lazy">{% else %}<svg width="26" height="26"><use href="{{ asset('deska-ikony.svg') }}#{{ t.id }}"/></svg>{% endif %}</span>
@@ -206,7 +206,7 @@
 <p class="note ai-note">{% if d.cluster == 'doruceni' %}Text je jednotná šablona bez údajů z oznámení.{% elif d.reviewed_by == 'model' %}Polidštěnou verzi připravil jazykový model Claude z oznámení a jeho příloh. Vyšla po automatické kontrole, člověk ji před zveřejněním nečetl.{% else %}Polidštěnou verzi připravil jazykový model Claude z oznámení a jeho příloh a před zveřejněním ji zkontroloval člověk.{% endif %} Závazné je vždy originální oznámení níže. Chyba? Napište na <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.</p>
 <section class="original" aria-labelledby="original-h">
   <h2 id="original-h">Originál na úřední desce</h2>
-  <p class="muted">Takhle oznámení vyvěsil úřad. Odkaz vede na pardubice.eu, přílohy jsou původní PDF.</p>
+  <p class="muted">Takhle oznámení vyvěsil úřad. Odkaz vede na web úřadu, přílohy jsou původní dokumenty.</p>
   <ol class="rows notices">{{ notice(n) }}</ol>
   {% if members %}
   <details>

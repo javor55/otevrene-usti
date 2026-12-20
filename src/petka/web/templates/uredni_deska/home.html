@@ -4,7 +4,7 @@
 {% set S = SECTION['uredni-deska'] %}
 {% block title %}Co úřad právě vyvěsil?{% endblock %}
 {% block head %}<link rel="alternate" type="application/rss+xml" title="Úřední deska pro lidi – {{ obvod.abbr }}" href="/radnice/uredni-deska/rss.xml">{% endblock %}
-{% block description %}Co právě visí na úřední desce – {{ obvod.label }} a magistrát: vyhledávání, archiv sejmutých oznámení, otevřená data a API. Stahováno z oficiálních dat města.{% endblock %}
+{% block description %}Co právě visí na úřední desce – {{ obvod.label }}{% if not obvod.whole_town %} a magistrát{% endif %}: vyhledávání, archiv sejmutých oznámení, otevřená data a API. Stahováno z oficiálních dat města.{% endblock %}
 {% block hero %}
 {% call band(S.question|jednotka, 'Co úřad vyvěsil a týká se ' ~ ('obvodu' if obvod.momc else 'města') ~ ', srozumitelně a s odkazem na úřední znění, které je vždy závazné.') %}
 {% call search_box("q", "/radnice/uredni-deska", "Hledat na úřední desce", "Hledat v oznámeních", q) %}
@@ -19,10 +19,12 @@
 {% block main %}
 
 <div class="deska-switches">
+  {% if not obvod.whole_town %}
   <nav class="switch" aria-label="Čí oznámení">
     <a href="{{ url(kde='') }}" {% if mo5 %}aria-current="page"{% endif %}>{{ obvod.short }}</a>
     <a href="{{ url(kde='mesto') }}" {% if not mo5 %}aria-current="page"{% endif %}>Celé město</a>
   </nav>
+  {% endif %}
   <nav class="switch" aria-label="Nová, dlouhodobě vyvěšená nebo sejmutá">
     <a href="{{ url(sejmute='', dlouhodobe='') }}" {% if active and not long_term %}aria-current="page"{% endif %}>Vyvěšená</a>
     <a href="{{ url(sejmute='', dlouhodobe='1') }}" {% if long_term %}aria-current="page"{% endif %}>Dlouhodobě</a>
@@ -55,7 +57,7 @@
                  else ('vyvěšené' if one else 'vyvěšená' if few else 'vyvěšených') if active else ('sejmuté' if one else 'sejmutá' if few else 'sejmutých') %}
   {%- set where = (', které se týká ' ~ obvod.gen if one else ', která se týkají ' ~ obvod.gen) if mo5 else ' z desky obvodu a magistrátu' %}
   <h2 class="results-head">{% if q %}Hledání „{{ q }}“: {% endif %}{{ total }} {{ what }} oznámení{{ where }}</h2>
-  <p class="note">{% if stats.checked_local %}Staženo z pardubice.eu {{ stats.checked_local|d }} v {{ stats.checked_local.strftime('%H:%M') }}. {% endif %}{% if long_term %}Visí na desce déle než {{ fresh_days }} dní a dál platí: rozpočty a závěrečné účty (musí viset do schválení dalších), směrnice a pravidla, na desce magistrátu i odpovědi na žádosti o informace, které tam město nechává deset i více let. Proto je neukazujeme mezi novými. {% elif active %}Vyvěšená v posledních {{ fresh_days }} dnech a dopravní opatření, která právě platí. {% endif %}{% if not active and stats.since %}Sejmutí zaznamenáváme od {{ stats.since|d }}. {% endif %}Druh oznámení odvozujeme z názvu.{% if not official %} Polidštěné znění připravuje jazykový model a kontroluje druhý běh modelu, sporné karty i člověk; kde ještě není, ukazujeme úřední.{% endif %}</p>
+  <p class="note">{% if stats.checked_local %}Staženo z {{ board_hosts }} {{ stats.checked_local|d }} v {{ stats.checked_local.strftime('%H:%M') }}. {% endif %}{% if long_term %}Visí na desce déle než {{ fresh_days }} dní a dál platí: rozpočty a závěrečné účty (musí viset do schválení dalších), směrnice a pravidla, na desce magistrátu i odpovědi na žádosti o informace, které tam město nechává deset i více let. Proto je neukazujeme mezi novými. {% elif active %}Vyvěšená v posledních {{ fresh_days }} dnech a dopravní opatření, která právě platí. {% endif %}{% if not active and stats.since %}Sejmutí zaznamenáváme od {{ stats.since|d }}. {% endif %}Druh oznámení odvozujeme z názvu.{% if not official %} Polidštěné znění připravuje jazykový model a kontroluje druhý běh modelu, sporné karty i člověk; kde ještě není, ukazujeme úřední.{% endif %}</p>
   {% if rows %}
   <ol class="rows notices">
     {% for n in rows %}{% if n.digest and not official %}{{ card(n) }}{% else %}{{ notice(n, icon=True) }}{% endif %}{% endfor %}
@@ -65,8 +67,8 @@
   {% endif %}
   {% else %}
   <div class="empty">
-    {% if not stats.total %}<p>Desku jsme zatím nestáhli. Mezitím ji najdete na <a href="{{ boards[0].page }}">pardubice.eu</a>.</p>
-    {% elif q %}<p>Nic takového tu není. Zkuste kratší nebo jiné slovo{% if mo5 %}, <a href="{{ url(kde='mesto') }}">hledat na celé desce města</a>{% endif %}{% if active %} nebo <a href="{{ url(sejmute='1') }}">mezi sejmutými</a>{% endif %}.</p>
+    {% if not stats.total %}<p>Desku jsme zatím nestáhli. {% if boards %}Mezitím ji najdete na <a href="{{ boards[0].page }}">{{ board_hosts }}</a>.{% endif %}</p>
+    {% elif q %}<p>Nic takového tu není. Zkuste kratší nebo jiné slovo{% if mo5 and not obvod.whole_town %}, <a href="{{ url(kde='mesto') }}">hledat na celé desce města</a>{% endif %}{% if active %} nebo <a href="{{ url(sejmute='1') }}">mezi sejmutými</a>{% endif %}.</p>
     {% elif not active %}<p>Zatím jsme nezaznamenali žádné sejmuté oznámení. Archiv vedeme od {{ stats.since|d }}.</p>
     {% elif more_long_term %}<p>Za posledních {{ fresh_days }} dní nic takového vyvěšeno nebylo. <a href="{{ url(dlouhodobe='1') }}">Dlouhodobě vyvěšených je {{ more_long_term }}</a>.</p>
     {% else %}<p>Na desce teď nic takového nevisí.</p>{% endif %}
@@ -81,6 +83,6 @@
   {% endif %}
 </section>
 
-{% call source(stats.checked_local) %}Pravidelně stahujeme oficiální strojově čitelnou úřední desku <a href="{{ boards[0].page }}">{{ obvod.gen }}</a> a <a href="{{ boards[1].page }}">magistrátu</a> podle <a href="https://ofn.gov.cz/úřední-desky/2021-07-20/">otevřené formální normy</a>; pod „Pardubice V“ je všechno z desky obvodu a z desky magistrátu to, co obvod výslovně jmenuje, a sejmutá oznámení zůstávají v archivu. Seznam jako <a href="/radnice/uredni-deska/data/notices.csv">CSV</a>, <a href="/radnice/uredni-deska/data/notices.json">JSON</a> a <a href="/radnice/uredni-deska/rss.xml">RSS</a> najdete i v části <a href="/data#uredni-deska">Data a API</a>.{% endcall %}
+{% call source(stats.checked_local) %}Pravidelně stahujeme {{ 'úřední desku' if boards|length == 1 else 'úřední desky' }} {% for b in boards %}<a href="{{ b.page }}">{{ b.name|replace('Úřední deska ', '') }}</a>{{ ', ' if loop.revindex > 2 else ' a ' if loop.revindex == 2 }}{% endfor %}{% if boards|selectattr('ofn')|list %} (kde to jde, v <a href="https://ofn.gov.cz/úřední-desky/2021-07-20/">otevřené formální normě</a>){% endif %}{% if not obvod.whole_town %}; pod „{{ obvod.short }}“ je všechno z desky obvodu a z ostatních desek to, co obvod výslovně jmenuje nebo jeho ulici{% endif %}. Sejmutá oznámení zůstávají v archivu. Seznam jako <a href="/radnice/uredni-deska/data/notices.csv">CSV</a>, <a href="/radnice/uredni-deska/data/notices.json">JSON</a> a <a href="/radnice/uredni-deska/rss.xml">RSS</a> najdete i v části <a href="/data#uredni-deska">Data a API</a>.{% endcall %}
 {% endblock %}
 {% block scripts %}<script src="{{ asset('flip.js') }}" defer></script>{% endblock %}

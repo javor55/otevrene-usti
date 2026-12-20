@@ -45,7 +45,7 @@ CLUSTERS = {
     "majetek": "Majetek města", "rozpocet": "Rozpočet a hospodaření", "predpisy": "Pravidla a vyhlášky",
     "dotace": "Dotace", "informace": "Odpovědi na dotazy", "drazby": "Dražby",
     "doruceni": "Doručení písemnosti", "prostredi": "Životní prostředí", "volby": "Volby",
-    "poplatky": "Poplatky", "jednani": "Jednání zastupitelstva", "ostatni": "Ostatní",
+    "poplatky": "Poplatky", "jednani": "Jednání zastupitelstva", "nalezy": "Ztráty a nálezy", "ostatni": "Ostatní",
 }
 
 
@@ -113,13 +113,13 @@ def groups(items: list[dict]) -> list[list[dict]]:
     for ks in keys_by_ref.values():
         ks = [k for k in dict.fromkeys(ks) if k in by]
         if len({n["board"] for k in ks for n in by[k]}) > 1:
-            into = next((k for k in ks if any(n["board"] == "mo5" for n in by[k])), ks[0])
+            into = next((k for k in ks if any(source.own(n["board"]) for n in by[k])), ks[0])
             for k in ks:
                 if k != into:
                     by[into] += by.pop(k)
     out = []
     for g in by.values():
-        g.sort(key=lambda n: (bool(re.search(r"příloha", n["title"], re.I)), n["board"] != "mo5", n["id"]))
+        g.sort(key=lambda n: (bool(re.search(r"příloha", n["title"], re.I)), not source.own(n["board"]), n["id"]))
         out.append(g)
     return sorted(out, key=lambda g: g[0]["published"] or "", reverse=True)
 
@@ -283,7 +283,7 @@ def prompt(group: list[dict], today: dt.date | None = None, fixes: list[str] | N
              "Oznámení z úřední desky (jedno nebo balíček souvisejících):"]
     for n in group:
         lines.append(f"- {n['title']} (vyvěšeno {n['published']}, visí do {n['valid_until']}, "
-                     f"deska {'MO Pardubice V' if n['board'] == 'mo5' else 'magistrátu'}, "
+                     f"deska {source.BY_ID[n['board']].short if n['board'] in source.BY_ID else n['board']}, "
                      f"odbor: {n.get('department') or '–'}, druh podle názvu: {n['kind']})")
     lines.append("Názvy souborů příloh začínají id oznámení. Připrav podklad pro kartu „pro lidi“.")
     if fixes:

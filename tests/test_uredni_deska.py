@@ -231,3 +231,54 @@ def test_long_posted_notices_are_listed_apart(board_rows):
     page = c.get("/radnice/uredni-deska?dlouhodobe=1").text
     assert "garáží na Dukle" in page and "Pozvánka na zasedání" not in page
     assert "2 dlouhodobě vyvěšená oznámení" in page
+
+
+# --- boards from the configuration (any format) ------------------------------------------------
+
+def test_boards_come_from_the_configuration():
+    """`sekce.uredni-deska.zdroje` names the boards; the obvod's own board (its source's only unit)
+    concerns the web's obvod as a whole."""
+    assert [b.id for b in source.BOARDS] == ["mo5", "mmp"]
+    assert MO5.mo5 and MO5.ofn and MO5.short == "MO Pardubice V" and source.own("mo5")
+    assert not MMP.mo5 and MMP.short == "magistrát" and not source.own("mmp")
+    assert source.hosts() == "pardubice.eu"
+
+
+def test_board_on_a_web_page_gives_notices():
+    """A board read by CSS selectors (Ústí): title, link, dates, the file number from the title;
+    the obvod named by its name, not just any „obvod“."""
+    from petka.zdroje.model import Zdroj
+    z = Zdroj(id="deska-mesta", nazev="Úřední deska magistrátu", druh="oznameni",
+              stahovani={"url": "https://www.example.org/deska/", "format": "html"},
+              mapovani={"polozky": ".row", "titulek": "div:nth-child(3) > a", "url": "div:nth-child(3) > a@href",
+                        "text": "div:nth-child(3) em", "zverejneno": "div:nth-child(1)", "do": "div:nth-child(2)"})
+    b = source.board(z)
+    page = """<meta charset="utf-8"><div class="row"><div>16.12.2026</div><div>2.1.2027</div>
+      <div><a href="/p.php?did=1">Veřejná vyhláška č.j.: MMUL/ODM/SÚ/501794/2026/GuKa</a><em>uzavírka ulice</em></div></div>
+      <div class="row"><div>18.12.2026</div><div>8.1.2027</div>
+      <div><a href="/p.php?did=2">Oznámení o nalezení věci</a><em>pro MO Pardubice V</em></div></div>""".encode()
+    a, c = source.rows(source.Fetched(200, page, encoding="utf-8"), b)
+    assert a["id"].startswith("deska-mesta-") and a["url"] == "https://www.example.org/p.php?did=1"
+    assert (a["published"], a["valid_until"]) == (dt.date(2026, 12, 16), dt.date(2027, 1, 2))
+    assert a["reference"] == "MMUL/ODM/SÚ/501794/2026/GuKa" and a["attachments"] == []
+    assert not a["is_mo5"] and c["is_mo5"] and c["kind"] == "nalezy"
+
+
+def test_default_pattern_names_the_obvod_whole():
+    from petka import obvody
+    o = obvody.BY_ID["mo5"]
+    plain = type(o)(**{**o.__dict__, "params": {}})
+    assert source.mentions(plain, "Rozpočet MO Pardubice V") and not source.mentions(plain, "MO Pardubice VII")
+    assert source.mentions(obvody.TOWN_UNIT, "cokoli")          # the whole town takes every notice
+
+
+def test_board_sources_are_fetched_by_the_board_task():
+    """A board's source has no `zdroj-<id>` task of its own: `deska` fetches it."""
+    from petka import config
+    from petka.beh import ulohy
+    text = (Path(__file__).parents[1] / "config" / "priklady" / "usti.yaml").read_text()
+    cfg = config.parse(text.replace("  - id: deska-mesto\n", '  - id: deska-mesto\n    rozvrh: "17 * * * *"\n'))
+    assert next(z for z in cfg.zdroje if z.id == "deska-mesto").rozvrh
+    names = {u.name for u in ulohy.sestavit(cfg, {"zdroj", "deska-update"})}
+    assert "deska" in names and "zdroj-zpravy-mesto" in names
+    assert not any(n.startswith("zdroj-deska-") for n in names)

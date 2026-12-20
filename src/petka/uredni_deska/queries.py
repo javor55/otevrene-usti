@@ -107,7 +107,7 @@ def related(rows: list[dict], posted: list[dict]) -> list[dict]:
     read as the same thing twice otherwise). `posted`: id, board, reference, title, headline, text
     of every posted notice."""
     by_ref: dict[str, dict] = {}
-    for p in sorted(posted, key=lambda p: (p["board"] != "mo5", p["id"])):   # the obvod's copy first
+    for p in sorted(posted, key=lambda p: (not (p["board"] in BY_ID and BY_ID[p["board"]].obvod), p["id"])):   # the obvod's copy first
         by_ref.setdefault(_norm(p["reference"]), p)
     for r in rows:
         own = _norm(r.get("reference"))
@@ -133,7 +133,9 @@ def with_related(rows: list[dict], conn) -> list[dict]:
 
 def _row(r: dict) -> dict:
     return {**r, "kind_label": KIND_LABEL.get(r["kind"], r["kind"]),
-            "board_name": BY_ID[r["board"]].name if r["board"] in BY_ID else r["board"]}
+            "board_name": BY_ID[r["board"]].name if r["board"] in BY_ID else r["board"],
+            "board_short": BY_ID[r["board"]].short if r["board"] in BY_ID else r["board"],
+            "board_obvod": bool(r["board"] in BY_ID and BY_ID[r["board"]].obvod)}
 
 
 def members(ids: list[str]) -> list[dict]:

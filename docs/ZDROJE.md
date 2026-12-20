@@ -124,3 +124,35 @@ Stránka bude na `/<skupina>/<slug>` (tady `/mesto/akce`): nejnovější záznam
 přepínač obvodů (záznam celého města je v každém obvodu), u záznamu odkaz na originál a na mapu,
 dole odkazy na stejná data jako JSON a GeoJSON a na stránky zdrojů. Slug nesmí být stejný jako
 sekce s kódem (`usneseni`, `uredni-deska`…); editor v `/admin` to zkontroluje.
+
+## 7. Úřední deska pro lidi z libovolných desek
+
+Sekce `uredni-deska` (vyhledávání, archiv sejmutých oznámení, druhy, polidštěné karty, RSS)
+bere desky ze zdrojů. Desku popíšete jako zdroj (OFN, HTML stránka, RSS… cokoli z kap. 1) a
+jeho id dáte do sekce:
+
+```yaml
+sekce:
+  uredni-deska:
+    zdroje: [deska-magistrat, deska-strekov]   # pořadí = pořadí v přehledu
+    katalog: "https://data.gov.cz/…"            # nepovinné: záznam desky v NKOD
+
+zdroje:
+  - id: deska-strekov
+    nazev: Úřední deska ÚMO Střekov
+    druh: oznameni
+    jednotky: [strekov]          # deska obvodu: týká se obvodu celá
+    stranka: https://www.strekov.cz/cz/uredni-deska/
+    stahovani: {url: "https://www.strekov.cz/cz/uredni-deska/", format: html}
+    mapovani: {…}                # jako v kap. 2
+```
+
+- Takové zdroje stahuje úloha `deska` (`deska-update`, rozvrh v `ulohy.deska`), ne jejich
+  vlastní `rozvrh`: oznámení jsou v tabulce desky, ne podruhé mezi záznamy.
+- Formát `ofn-uredni-deska` dá nejvíc: číslo jednací, odbor, agendu a přílohy. Z ostatních
+  formátů je název, odkaz a data; číslo jednací se vezme z názvu nebo textu („č.j.: …“).
+- **Čeho se oznámení týká.** Web celého města ukazuje všechno. Web obvodu ukazuje celou desku
+  obvodu (zdroj s `jednotky: [obvod]`) a z ostatních desek oznámení, která obvod jmenují
+  celým názvem nebo zkratkou (jinak `uzemi.obvody[].parametry.deska_vzor`, regulární výraz nad
+  textem bez diakritiky a malými písmeny) nebo jeho ulici.
+- Druh oznámení (doprava, stavby, rozpočet, ztráty a nálezy…) se odvodí z názvu.
