@@ -1,0 +1,286 @@
+# Nasazení portálu: krok za krokem (pilot i ostrý provoz)
+
+Návod vede od prázdného serveru k běžícímu portálu na vlastní doméně s HTTPS. Příklady jsou pro
+Ústí nad Labem (`config/priklady/usti.yaml`), pro jiné město platí stejně, jen se konfigurace
+připraví podle [NOVE-MESTO.md](NOVE-MESTO.md). Podrobnosti k plánovači a Kubernetes:
+[PROVOZ.md](PROVOZ.md).
+
+Na konci je [kontrolní seznam před spuštěním](#10-kontrolní-seznam-před-spuštěním) a
+[stav připravenosti pro Ústí](#11-stav-pro-ústí-prosinec-2026).
+
+---
+
+## 1. Co budete potřebovat
+
+| Co | Doporučení | Poznámka |
+|---|---|---|
+| Server | Linux (Debian/Ubuntu), **2 vCPU, 4 GB RAM, 30 GB disk** | změřeno: web ~90 MB a databáze ~40 MB paměti v klidu, obraz 1,3 GB; s vlastním serverem pro vyhledávání podle významu (`EMBED_URL`) počítejte s +2–3 GB RAM |
+| Docker | Docker Engine + Compose **2.24 nebo novější** | `docker compose version`; starší Compose nezná `!reset` v HTTPS sestavě |
+| Doména | např. `otevreneusti.cz` | záznam A (a AAAA) na IP serveru |
+| Porty | dovnitř 80 a 443 (443/udp pro HTTP/3), SSH | port 8080 ven nepouštět |
+| Odchozí internet | weby města a obvodů, ČÚZK, OpenStreetMap a další zdroje | seznam v [kroku 9](#9-když-něco-nejde) |
+| Klíč Claude API | nepovinný | bez něj vše běží, jen chybí srozumitelné karty úřední desky a názvy či shrnutí usnesení (krok 3) |
+
+## 2. Příprava serveru
+
+```sh
+# Docker podle https://docs.docker.com/engine/install/ (balíček docker-ce + docker-compose-plugin)
+sudo apt-get update && sudo apt-get install -y git
+sudo usermod -aG docker $USER          # pak se odhlásit a přihlásit
+sudo ufw allow OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw allow 443/udp && sudo ufw enable
+
+git clone https://github.com/javor55/otevrene-usti /srv/portal
+cd /srv/portal
+```
+
+## 3. Proměnné prostředí: `.env`
+
+```sh
+cp .env.example .env
+chmod 600 .env
+openssl rand -hex 24      # vygeneruje heslo databáze; stejně ADMIN_TOKEN
+```
+
+`.env` obsahuje hesla, do gitu nepatří (je v `.gitignore`). Do konfigurace (`portal.yaml`) hesla
+nepište: konfigurace je vidět v /admin a v historii verzí.
+
+| Proměnná | Povinná | K čemu | Bez ní |
+|---|---|---|---|
+| `DB_PASSWORD` | **ano** | heslo databáze | sestava nenastartuje; **jen písmena a číslice** (jde do URL databáze), proto `openssl rand -hex` |
+| `DOMENA` | pro HTTPS | doména portálu (krok 6) | HTTPS sestava nenastartuje |
+| `ADMIN_TOKEN` | ne | zapne `/admin` (editor konfigurace); dlouhý náhodný řetězec, slouží jako heslo | `/admin` je vypnutá (404) |
+| `ANTHROPIC_API_KEY` | ne | zpracování jazykovým modelem: karty úřední desky „lidsky“, názvy, shrnutí, témata a místa u usnesení | stránky fungují; deska ukazuje původní názvy oznámení, usnesení mají názvy z dokumentu |
+| `LLM_MODEL` | ne | jiný model Claude (např. levnější) | výchozí model v `src/petka/llm.py` |
+| `EMBED_URL`, `EMBED_MODEL` | ne | vyhledávání podle významu: server s rozhraním `/v1/embeddings` (např. Ollama s modelem `bge-m3`, výchozí `EMBED_MODEL`) | hledání jen podle slov (fulltext), funguje dobře, jen nenajde synonyma |
+| `NDIC_URL`, `NDIC_USER`, `NDIC_PASSWORD` | ne | uzavírky silnic z NDIC (ŘSD), předplatné na dopravniinfo.gov.cz | sekce Uzavírky je prázdná, úloha se přeskočí |
+| `SENTRY_DSN` | ne | hlášení chyb (Sentry / GlitchTip) | chyby jen v logu |
+| `NTFY_URL`, `NTFY_TOKEN` | ne | upozornění na selhané úlohy (ntfy) | jen v logu a v tabulce `beh` |
+| `KUMA_PUSH_URL` | ne | „jsem naživu“ pro Uptime Kuma | |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | ne | upozornění v prohlížeči (Můj přehled); vytvoří `docker compose run --rm web petka muj-prehled-vapid` | upozornění nejsou |
+| `PORT` | ne | port webu bez HTTPS sestavy (výchozí 8080) | |
+
+**Kolik stojí model.** Platí se podle spotřebovaných tokenů. První běh zpracuje všechna
+usnesení od data `sekce.usneseni.od` (u Ústí od 1. 10. 2022 je to **512 jednání** města a
+obvodů, řádově miliony tokenů). Potom jde o pár jednání a desítky oznámení týdně. Náklady
+sníží levnější model (`LLM_MODEL`) nebo pozdější `od`. První dávku lze také pustit bez klíče
+a klíč doplnit později: usnesení se zobrazí hned a doplňky dostanou při příštím běhu.
+
+## 4. Konfigurace portálu: `konfigurace/portal.yaml`
+
+```sh
+mkdir -p konfigurace
+cp config/priklady/usti.yaml konfigurace/portal.yaml
+```
+
+Co v ní **před spuštěním vyplnit nebo ověřit** (u Ústí):
+
+| Klíč | Co tam patří | Proč |
+|---|---|---|
+| `portal.url` | `https://<vaše doména>` | kanonické odkazy, feed, sitemap, MCP |
+| `portal.kontakt` | kontaktní e-mail | patička, stránka Soukromí, `security.txt` |
+| `portal.spravce` | kdo je správce osobních údajů (jméno nebo spolek) | povinná informace podle GDPR na stránce Soukromí |
+| `portal.provozovatel` | kdo web provozuje | patička |
+| `portal.indexovat` | `false` na uzavřený pilot | robots.txt zakáže vše, stránky dostanou `noindex`; před ostrým spuštěním smazat nebo dát `true` |
+| `uzemi.weby[].domeny` | vaše doména (a `www.` varianta) | podle domény web pozná, o kterou jednotku jde |
+| `uzemi.mapa.pmtiles` | soubor mapového podkladu (krok 5) | jinak budou mapy bez podkladu |
+| `organy[].mandatu` | počty členů, u Ústí ověřit **RM (9)** a **ZMO Střekov (15)** | počty se zobrazují v metodice |
+| `sekce.usneseni.od` | od kdy brát usnesení (`2022-10-01`) | starší dokumenty se nestahují ani neposílají modelu |
+| `sekce.<sekce>.zapnuto` | vypnout, co nechcete (`rozpocet` je u Ústí vypnutý, viz kap. 11) | |
+
+Kontrola souboru (hlásí i prázdný kontakt, správce a chybějící mapu):
+
+```sh
+docker compose run --rm web petka config validate
+```
+
+Popis všech polí je v [config/schema.json](../config/schema.json) a zdroje dat v
+[ZDROJE.md](ZDROJE.md). Konfiguraci lze upravovat i v `/admin` (krok 8).
+
+## 5. Mapový podklad
+
+Mapy (úvod, ulice, místa, usnesení na mapě) používají vlastní výřez podkladu Protomaps, který
+se nestahuje z cizího serveru při každém zobrazení. Výřez je potřeba udělat jednou (na
+libovolném počítači s internetem):
+
+```sh
+# nástroj pmtiles: https://github.com/protomaps/go-pmtiles/releases
+# aktuální build planety: https://maps.protomaps.com/builds/  (datum RRRRMMDD)
+pmtiles extract https://build.protomaps.com/<RRRRMMDD>.pmtiles usti.pmtiles \
+  --bbox=13.90,50.55,14.19,50.75 --maxzoom=15        # = uzemi.mapa.max
+cp usti.pmtiles src/petka/web/static/map/usti.pmtiles
+```
+
+Soubor bude mít desítky MB (Pardubice V: 10 MB). Patří do obrazu, proto se obraz musí sestavit
+znovu (`--build` v kroku 6). Licence podkladu: © OpenStreetMap, Protomaps; uvádí je mapa sama.
+
+## 6. Spuštění s HTTPS
+
+```sh
+echo "DOMENA=otevreneusti.cz" >> .env
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.https.yml logs -f bootstrap caddy
+```
+
+Pro pohodlí si sestavu uložte do proměnné (dál v návodu `dc`):
+
+```sh
+echo 'alias dc="docker compose -f docker-compose.yml -f docker-compose.https.yml"' >> ~/.bashrc && . ~/.bashrc
+```
+
+Co sestava obsahuje:
+
+| Služba | Co dělá |
+|---|---|
+| `caddy` | HTTPS na 80/443; certifikát Let's Encrypt vyřídí sám (DNS musí mířit na server); HTTP/2 a 3, komprese, HSTS |
+| `db` | Postgres 17 s pgvectorem (svazek `db`) |
+| `bootstrap` | při startu: migrace databáze, data z obrazu; skončí |
+| `web` | web, API (`/api/v1`), MCP (`/mcp`), `/admin` |
+| `scheduler` | stahuje a zpracovává data podle rozvrhu (krok 7) |
+
+Ověřeno: [Caddyfile](../deploy/compose/Caddyfile) před webem Ústí (HTTP/2, gzip, HSTS,
+přesměrování z http, kanonické odkazy podle `portal.url`).
+
+**Uzavřený pilot s heslem:** v `deploy/compose/Caddyfile` odkomentovat `basic_auth`, hash hesla
+vytvoří `dc run --rm caddy caddy hash-password --plaintext '<heslo>'`, pak `dc restart caddy`. Spolu s
+`portal.indexovat: false` web neuvidí nikdo bez hesla ani vyhledávače.
+
+**Bez HTTPS** (jen zkouška na vlastním počítači): `docker compose up -d --build`, web je pak na
+<http://localhost:8080>.
+
+## 7. První naplnění daty
+
+Plánovač po startu začne sám, ale první běh je lepší spustit ručně a sledovat:
+
+```sh
+dc exec scheduler petka scheduler --plan        # co kdy poběží
+dc exec scheduler petka beh deska               # úřední desky města a obvodů (minuty)
+dc exec scheduler petka beh ulice               # ulice z RÚIAN (jednou měsíčně; ~650 ulic)
+dc exec scheduler petka beh mista               # hřiště, parky… z OpenStreetMap
+dc exec scheduler petka beh update              # usnesení: stažení, rozdělení, (model), načtení
+dc exec scheduler petka beh zdroj-zpravy-mesto  # libovolný zdroj z konfigurace: zdroj-<id>
+```
+
+`update` stahuje při prvním běhu stovky PDF a s klíčem k modelu poběží i hodiny. Pokud se
+přeruší, další běh pokračuje tam, kde skončil (zpracované se neopakuje; dokument, který
+selže třikrát, čeká na člověka a hlásí ho hlídač).
+
+Rozvrh u Ústí (místní čas, mění se v `ulohy:` konfigurace, viz [PROVOZ.md](PROVOZ.md#plánovač)):
+
+| Úloha | Kdy | Co |
+|---|---|---|
+| `deska`, `zdroj-zpravy-*` | každou hodinu 6–22 h | úřední desky, zprávy města a obvodů |
+| `zdroj-zakazky-mesto` | 7, 13, 19 h | veřejné zakázky |
+| `deska-karty` | 7, 11, 14, 18 h | srozumitelné karty oznámení (jen s klíčem k modelu) |
+| `update` | denně 6:15 | usnesení |
+| `mista` | denně 4:40 | místa z OpenStreetMap |
+| `zdroj-hriste` | v pondělí | hřiště |
+| `ulice` | 2. den v měsíci | ulice z RÚIAN |
+| `doprava` | každých 10 min | uzavírky (jen s NDIC) |
+| `hlidac` | každých 15 min | hlídá, že úlohy proběhly; hlásí do ntfy |
+
+## 8. Provoz
+
+**Kontrola, že vše běží**
+
+```sh
+dc ps                                        # všechny služby "running" / "healthy"
+dc logs --since 1h scheduler | grep -i error
+dc exec db psql -U app app -c "SELECT uloha, max(konec), bool_and(ok) FROM beh WHERE zacatek > now() - interval '1 day' GROUP BY 1 ORDER BY 1"
+curl -sI https://<doména>/robots.txt
+```
+
+**Administrace:** `https://<doména>/admin`, přihlášení tokenem z `ADMIN_TOKEN`. Editor hlídá
+chyby při psaní (i duplicitní klíče), každé uložení je verze v `konfigurace/historie/` a dá se
+vrátit. Po uložení je potřeba restart: `dc restart web scheduler`.
+
+**Zálohy** (cron serveru, např. denně ve 2:30):
+
+```sh
+30 2 * * * cd /srv/portal && docker compose exec -T db pg_dump -U app app | gzip > /srv/zalohy/db-$(date +\%F).sql.gz && find /srv/zalohy -name 'db-*.sql.gz' -mtime +30 -delete
+```
+
+Zálohovat také `konfigurace/` a `.env`. Svazek `data` (stažená PDF, mezivýsledky modelu) lze
+obnovit novým stažením, ale zpracování modelem by se platilo znovu: při delším provozu ho
+zálohujte taky (`docker run --rm -v portal_data:/d -v /srv/zalohy:/z alpine tar czf /z/data-$(date +%F).tgz -C /d .`;
+název svazku ukáže `docker volume ls`).
+
+Obnova databáze: `gunzip -c db-RRRR-MM-DD.sql.gz | dc exec -T db psql -U app app` (do prázdné databáze).
+
+**Aktualizace aplikace**
+
+```sh
+cd /srv/portal && git pull
+dc run --rm web petka config validate      # nová verze může přidat nebo hlídat pole
+dc up -d --build                           # bootstrap provede migrace databáze
+```
+
+## 9. Když něco nejde
+
+| Příznak | Příčina a řešení |
+|---|---|
+| `caddy` nedostane certifikát | DNS ještě nemíří na server, nebo jsou zavřené porty 80/443; `dc logs caddy` |
+| `bootstrap` skončí chybou | `dc logs bootstrap`; nejčastěji neplatná konfigurace: `dc run --rm web petka config validate` |
+| mapy jsou šedé | chybí `.pmtiles` (krok 5), nebo nesouhlasí cesta s `uzemi.mapa.pmtiles` |
+| úloha opakovaně selhává | `dc exec scheduler petka beh <úloha>` ukáže chybu; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
+| `update` hlásí „gave up after 3 attempts“ | dokument se nepodařilo zpracovat; `dc exec web usneseni check <id>`; po opravě smazat záznam z `attempts.json` ve svazku `data` |
+| usnesení bez názvů a shrnutí | chybí `ANTHROPIC_API_KEY`; po doplnění `dc restart scheduler`, doplní se při dalším `update` |
+
+**Kam aplikace přistupuje** (pro firewall s omezeným odchozím provozem): weby a soubory města a
+obvodů (`www.usti.cz`, `rmzm.mag-ul.cz`, `www.mesto-ul.cz`, `www.nestemice.eu`,
+`www.severni-terasa.cz`, `www.strekov.cz`, `zakazky.usti.cz`, `mapy.usti.cz`), ČÚZK
+(`ags.cuzk.gov.cz`, RÚIAN), OpenStreetMap (`overpass-api.de`), Claude API
+(`api.anthropic.com`), volitelně server `EMBED_URL`, NDIC, Sentry, ntfy, Let's Encrypt (Caddy). Přesný seznam pro
+jiné město plyne z `zdroje:` a `organy:` v konfiguraci.
+
+## 10. Kontrolní seznam před spuštěním
+
+Před pilotem (uzavřeným nebo pro pár lidí):
+
+- [ ] `petka config validate` bez „pozor“ (kontakt, správce, mapa).
+- [ ] `portal.url` a `uzemi.weby[].domeny` mají skutečnou doménu.
+- [ ] HTTPS funguje, `http://` přesměruje na `https://`.
+- [ ] `portal.indexovat: false` a případně heslo v Caddy.
+- [ ] První běhy z kroku 7 doběhly; `/radnice/usneseni/jednani` ukazuje jednání města i obvodů,
+      `/radnice/uredni-deska` oznámení.
+- [ ] Zálohy běží (zkusit i obnovu na jiném stroji).
+- [ ] `ADMIN_TOKEN` je dlouhý a náhodný, `.env` má práva 600.
+
+Před ostrým (veřejným) spuštěním navíc:
+
+- [ ] Stránka Soukromí (`/soukromi`) a Přístupnost (`/pristupnost`) odpovídají skutečnosti.
+- [ ] Prošli jste vzorek usnesení a karet úřední desky proti originálům (metodika `/radnice/usneseni/metodika`).
+- [ ] Hlídání: ntfy nebo Uptime Kuma, hlášení chyb do Sentry/GlitchTipu.
+- [ ] `portal.indexovat` zpět na `true`, heslo v Caddy odstraněné.
+- [ ] Je jasné, kdo portál spravuje, opravuje chyby a odpovídá na podněty z `portal.kontakt`.
+
+## 11. Stav pro Ústí (prosinec 2026)
+
+**Připravené a vyzkoušené** (docker-compose od nuly s konfigurací Ústí, 37 stránek bez chyb,
+752 automatických testů):
+
+- **Usnesení** zastupitelstva a rady města a všech čtyř obvodů (10 orgánů, 857 dokumentů v
+  indexu): sběr, rozdělení podle čísel, stránky jednání a usnesení, vyhledávání, filtr podle
+  orgánu, vazby „zrušeno usnesením …“.
+- **Úřední deska** magistrátu a obvodů (9 desek), **zprávy** města a obvodů (RSS),
+  **veřejné zakázky**, **hřiště**, **ulice** (647 stránek z RÚIAN), mapy podle území.
+- Otevřená data, REST API, MCP server, administrace konfigurace, plánovač s hlídačem, HTTPS.
+
+**Ověřit až na serveru** (z vývojového prostředí to nešlo, kód je stejný jako u ověřených částí):
+
+- stažení PDF usnesení města a Severní Terasy z `rmzm.mag-ul.cz` (server ukončoval spojení);
+- místa z OpenStreetMap (`overpass-api.de`);
+- výřez mapového podkladu (krok 5).
+
+**Chybí nebo je vypnuté:**
+
+- **Rozpočet:** sekce zatím umí jen pardubický rozklikávací rozpočet; pro Ústí čeká na napojení
+  Monitoru státní pokladny. V `usti.yaml` je vypnutá.
+- **Uzavírky:** potřebují předplatné NDIC.
+- **Hlasování a docházka zastupitelů:** Ústí a obvody zveřejňují jen přijatá usnesení bez
+  hlasování, takže stránky zastupitelů zůstanou prázdné, dokud nebudou k dispozici zápisy s hlasováním.
+- **Kubernetes manifesty** v `deploy/` jsou ještě pardubické; pro Ústí použijte docker-compose.
+- Městské obvody Ústí zanikají k 30. 4. 2027 (usnesení ZM 12/2Z/26). Do té doby konfiguraci
+  neměnit, potom obvody z `uzemi.obvody` odebrat a jejich zdroje vypnout; jejich usnesení
+  zůstanou na portálu jako archiv ([ZDROJE-USTI.md](ZDROJE-USTI.md)).
+
+Co by šlo dál zlepšit a proč: [ZLEPSENI.md](ZLEPSENI.md).

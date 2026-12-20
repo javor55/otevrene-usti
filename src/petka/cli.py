@@ -79,6 +79,23 @@ def config_cmd(a) -> int:
         if not units & set(budget.UNITS):
             print("  pozor: sekce rozpocet zatím umí jen rozklikávací rozpočet Pardubic; "
                   "pro jiné město ji vypněte (sekce: rozpocet: {zapnuto: false})", file=sys.stderr)
+    od = (getattr(c.sekce.get("usneseni"), "model_extra", None) or {}).get("od")
+    if od:
+        import datetime as dt
+        try:
+            dt.date.fromisoformat(str(od))
+        except ValueError:
+            print(f"  pozor: sekce.usneseni.od „{od}“ není datum RRRR-MM-DD", file=sys.stderr)
+    # what a public launch needs and the schema can't require (empty in the examples on purpose)
+    if not c.portal.kontakt:
+        print("  pozor: portal.kontakt je prázdný (patička, stránka Soukromí, security.txt)", file=sys.stderr)
+    if not c.portal.spravce:
+        print("  pozor: portal.spravce je prázdný (správce osobních údajů na stránce Soukromí)", file=sys.stderr)
+    from pathlib import Path
+    tiles = Path(__file__).parent / "web" / "static" / c.uzemi.mapa.pmtiles
+    if not tiles.exists():
+        print(f"  pozor: mapový podklad {c.uzemi.mapa.pmtiles} chybí ve static/, mapy budou bez podkladu "
+              "(docs/NOVE-MESTO.md, krok 5)", file=sys.stderr)
     from .beh.ulohy import nezname
     for name in nezname(c):
         print(f"  pozor: ulohy.{name} není žádná úloha (překlep, nebo zdroj bez rozvrhu?)", file=sys.stderr)

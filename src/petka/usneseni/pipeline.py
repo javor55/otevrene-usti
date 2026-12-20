@@ -33,12 +33,23 @@ def pdf_text(pdf: bytes) -> str:
                               text=True, check=True).stdout
 
 
+def since() -> dt.date | None:
+    """`sekce.usneseni.od`: meetings before this date are left out (a new portal needn't take, and
+    pay the model for, ten years of history at once). Without it everything the pages list."""
+    from .. import config
+    v = (getattr(config.get().sekce.get("usneseni"), "model_extra", None) or {}).get("od")
+    return dt.date.fromisoformat(str(v)) if v else None
+
+
 def fetch(only: str | None = None, force: bool = False) -> list[str]:
     """Index the organs' pages, download new/changed PDFs, extract text. Returns changed ids."""
     known = {d["url"]: d for d in store.sources()}
     changed = []
+    od = since()
     with scrape.client() as http:
         docs = scrape.index(http)
+        if od:
+            docs = [d for d in docs if d.date is None or d.date >= od]
         out = []
         for d in docs:
             rec = {"id": d.meeting_id, "body": d.body, "organ": d.organ, "year": d.year, "url": d.url,

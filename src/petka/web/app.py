@@ -251,6 +251,8 @@ def service_worker():
 
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
+    if not config.get().portal.indexovat:          # a closed pilot: nothing for search engines
+        return PlainTextResponse("User-agent: *\nDisallow: /\n")
     # The API and MCP are for programs; the bulk files are linked from /data
     return PlainTextResponse(f"User-agent: *\nDisallow: /api/\nDisallow: /mcp\n\nSitemap: {PUBLIC_URL}/sitemap.xml\n")
 

@@ -162,6 +162,9 @@ sekce:
   # státní pokladny (docs/ZDROJE-USTI.md). Do té doby vypnuto, jinak by úloha stahovala cizí rozpočet.
   rozpocet: {zapnuto: false}
   usneseni:
+    # Od začátku volebního období 2022–2026; starší dokumenty (od 2014) se nestahují ani neposílají
+    # modelu. Smazáním řádku se doplní celá historie, kterou weby orgánů uvádějí.
+    od: 2022-10-01
     zapisy: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm.html", web: usti.cz}
 
 # Plánované úlohy (docs/PROVOZ.md): jiný rozvrh nebo vypnutí; `petka scheduler --plan` je vypíše.

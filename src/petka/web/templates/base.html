@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% if not PORTAL.indexovat %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <title>{% block title %}{{ SITE_NAME }}{% endblock %} – {{ SITE_NAME }}</title>
 {% set desc %}{% block description %}{{ PORTAL.popis or ("Co se děje " ~ obvod.v ~ ", srozumitelně a s odkazem na zdroj. Otevřená data, API a MCP.") }}{% endblock %}{% endset %}
 <meta name="description" content="{{ desc|trim }}">

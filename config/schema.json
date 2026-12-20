@@ -430,7 +430,7 @@
       "additionalProperties": false,
       "properties": {
         "id": {
-          "description": "Id orgánu, např. zm, rm, zmo, rmo.",
+          "description": "Id orgánu, např. zm, rm, zmo, rmo, zmo-nestemice. Je v adresách jednání; usnesení orgánů jiné jednotky, než o které je web, ho mají i v adrese.",
           "pattern": "^[a-z][a-z0-9_-]{0,31}$",
           "title": "Id",
           "type": "string"
@@ -438,6 +438,19 @@
         "nazev": {
           "title": "Nazev",
           "type": "string"
+        },
+        "zkratka": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Zkratka v textech, např. ZMO Střekov; výchozí id velkými písmeny.",
+          "title": "Zkratka"
         },
         "jednotka": {
           "description": "Id obce nebo obvodu, jehož je orgán.",
@@ -449,6 +462,35 @@
           "exclusiveMinimum": 0,
           "title": "Mandatu",
           "type": "integer"
+        },
+        "druh": {
+          "anyOf": [
+            {
+              "enum": [
+                "zastupitelstvo",
+                "rada"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Zastupitelstvo, nebo rada; výchozí podle id (z…, r…).",
+          "title": "Druh"
+        },
+        "zapisy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Zapisy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kde orgán zveřejňuje zápisy a usnesení (sběr dokumentů)."
         }
       },
       "required": [
@@ -541,6 +583,12 @@
             "favicon": "auto",
             "barva": "#de091c"
           }
+        },
+        "indexovat": {
+          "default": true,
+          "description": "Smí portál indexovat vyhledávače? Na uzavřený pilot `false` (robots.txt zakáže vše, stránky dostanou noindex).",
+          "title": "Indexovat",
+          "type": "boolean"
         },
         "casove_pasmo": {
           "default": "Europe/Prague",
@@ -806,6 +854,14 @@
           },
           "title": "Weby",
           "type": "array"
+        },
+        "ulice_aliasy": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Lidové nebo starší názvy ulic v dokumentech → název v RÚIAN, např. „ČSA“: „Čs. armády“ (hledání míst z usnesení a úřední desky na mapě).",
+          "title": "Ulice Aliasy",
+          "type": "object"
         }
       },
       "required": [
@@ -855,6 +911,84 @@
         "jednotka"
       ],
       "title": "Web",
+      "type": "object"
+    },
+    "Zapisy": {
+      "additionalProperties": false,
+      "description": "Where an organ's minutes and resolutions are published (petka.usneseni.scrape): pages with\nlinks to the documents; a link whose title fits `vzor` is a meeting's document.",
+      "properties": {
+        "stranky": {
+          "description": "Stránky s odkazy na dokumenty (i archiv).",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Stranky",
+          "type": "array"
+        },
+        "podstranky": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSS selektor odkazů na podstránky (např. roky), které se projdou o úroveň níž.",
+          "title": "Podstranky"
+        },
+        "odkazy": {
+          "default": "a[href]",
+          "description": "CSS selektor odkazů na dokumenty.",
+          "title": "Odkazy",
+          "type": "string"
+        },
+        "nazev": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSS selektor názvu uvnitř odkazu; jinak text odkazu.",
+          "title": "Nazev"
+        },
+        "vzor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Regulární výraz nad názvem odkazu se skupinami num (číslo jednání), d, m, y (datum; m i slovem – „září“) a nepovinně kind (ustavující jednání smí být bez num); jen odkazy, které mu odpovídají, jsou dokumenty jednání. Bez něj názvy typu „Usnesení z 20. řádného jednání … ze dne 17.12.2025“.",
+          "title": "Vzor"
+        },
+        "cislo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Regulární výraz čísla usnesení na samostatném řádku PDF, např. „\\d+/\\d+Z/\\d{2}“ (Ústí: 156/10Z/23). Jen dokumenty bez hlasování.",
+          "title": "Cislo"
+        }
+      },
+      "required": [
+        "stranky"
+      ],
+      "title": "Zapisy",
       "type": "object"
     },
     "Zdroj": {

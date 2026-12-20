@@ -21,6 +21,8 @@ mkdir -p konfigurace && cp config/priklady/usti.yaml konfigurace/portal.yaml
 docker compose up -d --build                             # web na http://localhost:8080
 ```
 
+**Nasazení na server s doménou a HTTPS, co kde nastavit, kontrolní seznam: [docs/NASAZENI.md](docs/NASAZENI.md).**
+
 Databáze, web a plánovač úloh (`petka scheduler`) v jedné sestavě, bez Kubernetes. Podrobně
 (konfigurace, rozvrhy, zálohy): [docs/PROVOZ.md](docs/PROVOZ.md). Portál pro jiné město:
 [docs/NOVE-MESTO.md](docs/NOVE-MESTO.md) (`petka mesto <obec>` vypíše území z RÚIAN).

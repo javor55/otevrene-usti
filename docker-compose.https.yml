@@ -1,0 +1,25 @@
+# HTTPS přes Caddy: web už není vidět na portu 8080, jen přes https://<DOMENA>.
+#
+#   DOMENA=otevreneusti.cz          # do .env; DNS záznam A/AAAA musí mířit na tento server
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+#
+# Potřeba Docker Compose 2.24+ (kvůli `!reset`). Návod: docs/NASAZENI.md, krok 6.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMENA: ${DOMENA:?doplňte DOMENA v .env}
+    volumes:
+      - ./deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+
+  web:
+    ports: !reset []
+
+volumes:
+  caddy_data:
+  caddy_config:

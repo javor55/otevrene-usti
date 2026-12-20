@@ -1,0 +1,23 @@
+# HTTPS před webem portálu (docker-compose.https.yml). Certifikát od Let's Encrypt vyřídí Caddy sám:
+# stačí, aby DNS záznam domény (DOMENA v .env) mířil na tento server a porty 80 a 443 byly otevřené.
+{$DOMENA} {
+	encode zstd gzip
+	# Uzavřený pilot: odkomentovat a doplnit hash hesla z `docker compose run --rm caddy caddy hash-password`
+	# basic_auth {
+	# 	pilot <hash>
+	# }
+	reverse_proxy web:8080
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}
+
+# Druhá doména se přesměruje na hlavní, např. www:
+# www.{$DOMENA} {
+# 	redir https://{$DOMENA}{uri} permanent
+# }

@@ -194,3 +194,25 @@ obvodů (8 vazeb, 0 falešných) a v Dockeru: stránka usnesení 887/53R/26 RMO 
 „803/48R/26“, schůze 48 byla ale v roce 2025); starší čísla Neštěmic (`Z/76/15`) a „184/mim.“
 se nerozpoznají.
 
+## 12. Připraveno k nasazení: HTTPS, pilot, hlídání konfigurace (20. 12. 2026)
+
+**Co:**
+- [NASAZENI.md](NASAZENI.md): nasazení od prázdného serveru po HTTPS, všechny proměnné
+  prostředí s tím, co se stane bez nich, co v konfiguraci vyplnit, zálohy, kontrolní seznam.
+- `docker-compose.https.yml` + `deploy/compose/Caddyfile`: HTTPS s automatickým certifikátem,
+  web pak není vidět na portu 8080. Vyzkoušeno s Caddy 2 před webem Ústí (HTTP/2, gzip, HSTS,
+  přesměrování z http).
+- `portal.indexovat: false`: uzavřený pilot bez vyhledávačů (robots.txt, `noindex`).
+- `sekce.usneseni.od`: od kdy brát usnesení. U Ústí od 1. 10. 2022 (512 jednání ze 857), aby
+  první běh nestahoval a neplatil modelu deset let historie.
+- Konfigurace odmítne klíč uvedený dvakrát v jedné mapě (YAML by první tiše zahodil; stalo se
+  to při psaní tohoto návodu se `sekce.usneseni`). `config validate` upozorní na prázdný
+  kontakt a správce osobních údajů a na chybějící mapový podklad.
+
+**Proč:** doteď šlo portál spustit na `localhost`; k pilotu chyběla cesta na skutečnou doménu s
+HTTPS, možnost pilot skrýt a jistota, že konfigurace neobsahuje tichou chybu. Ty tři věci by
+správce řešil jako první.
+
+**Zatím ne:** Kubernetes manifesty (`deploy/`) zůstávají pardubické; mapový podklad pro Ústí
+je potřeba vyříznout na serveru s přístupem k build.protomaps.com.
+

@@ -59,6 +59,8 @@ class Portal(_Model):
     uvodni_stranka: str = Field("ulice", description="Sekce, která dělá úvodní stránku (musí mít `front`).")
     priklad_ulice: str = Field("Masarykova", description="Ulice do nápovědy hledání („Napište ulici, třeba …“).")
     znacka: Znacka = Znacka()
+    indexovat: bool = Field(True, description="Smí portál indexovat vyhledávače? Na uzavřený pilot `false` "
+                                              "(robots.txt zakáže vše, stránky dostanou noindex).")
     casove_pasmo: str = Field("Europe/Prague", description="Časové pásmo rozvrhů úloh a zdrojů (IANA).")
 
     @field_validator("casove_pasmo")
@@ -317,10 +319,28 @@ class ConfigError(ValueError):
         super().__init__(f"{path}: " + "; ".join(f"{loc}: {msg}" if loc else msg for loc, msg in errors))
 
 
+class _Loader(yaml.SafeLoader):
+    """safe_load that refuses a key twice in one mapping: YAML would quietly keep the last one, and
+    a second `usneseni:` under `sekce` would throw away the first block without a word."""
+
+    def construct_mapping(self, node, deep=False):
+        if isinstance(node, yaml.MappingNode):
+            seen = set()
+            for k, _ in node.value:
+                if k.tag == "tag:yaml.org,2002:merge":       # << anchors may override, on purpose
+                    continue
+                key = self.construct_object(k, deep=True)
+                if key in seen:
+                    raise yaml.constructor.ConstructorError(
+                        None, None, f"klíč „{key}“ je v jedné mapě dvakrát (platil by jen poslední)", k.start_mark)
+                seen.add(key)
+        return super().construct_mapping(node, deep)
+
+
 def parse(text: str, path: str = "<text>") -> Config:
     """A configuration from YAML text; raises ConfigError listing every problem."""
     try:
-        data = yaml.safe_load(text)
+        data = yaml.load(text, Loader=_Loader)   # a SafeLoader (no arbitrary objects)
     except yaml.YAMLError as e:
         raise ConfigError(path, [("", f"neplatný YAML: {e}")]) from None
     if not isinstance(data, dict):

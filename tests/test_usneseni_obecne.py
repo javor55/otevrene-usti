@@ -259,3 +259,16 @@ def test_revocations_with_the_meeting_in_the_number():
     # another resolution's number in between: not a link across two resolutions
     assert links("mění a 687/48R/24 Revokace usnesení č. 657/46R/24", "rmo") == []
     assert links("mění obecně závazná vyhláška č. 3/2022 o místním poplatku", "rmo") == []
+
+
+def test_history_starts_at_the_configured_date(monkeypatch):
+    """`sekce.usneseni.od`: older meetings are neither indexed nor downloaded."""
+    import datetime as dt
+
+    from petka.usneseni import pipeline
+    cfg = config.get()
+    assert pipeline.since() is None
+    sekce = dict(cfg.sekce)
+    sekce["usneseni"] = config.Sekce(od="2022-10-01")
+    monkeypatch.setattr(config, "get", lambda: cfg.model_copy(update={"sekce": sekce}))
+    assert pipeline.since() == dt.date(2022, 10, 1)

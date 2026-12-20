@@ -88,3 +88,28 @@ def test_x_blocks_are_shared_through_anchors():
     desky = [z for z in c.zdroje if z.id.startswith("deska-")]
     assert len(desky) >= 5 and len({z.mapovani.polozky for z in desky}) == 1      # one shared block
     assert "^x-" in config.schema()["patternProperties"]
+
+
+def test_a_closed_pilot_is_not_indexed(monkeypatch):
+    """`portal.indexovat: false`: robots.txt forbids everything (a pilot before the launch)."""
+    from petka import config
+    from petka.web import app as web_app
+    cfg = config.get()
+    assert cfg.portal.indexovat and "Disallow: /api/" in web_app.robots().body.decode()
+    closed = cfg.model_copy(update={"portal": cfg.portal.model_copy(update={"indexovat": False})})
+    monkeypatch.setattr(config, "get", lambda: closed)
+    assert web_app.robots().body.decode() == "User-agent: *\nDisallow: /\n"
+
+
+def test_a_key_twice_is_an_error():
+    """YAML keeps the last of two equal keys; the configuration says so instead of losing a block."""
+    import pytest
+
+    from petka import config
+    with pytest.raises(config.ConfigError) as e:
+        config.parse("portal: {nazev: A}\nsekce:\n  usneseni: {od: 2022-10-01}\n  usneseni: {zapnuto: true}\n")
+    assert "usneseni" in e.value.errors[0][1] and "dvakrát" in e.value.errors[0][1]
+    # anchors with << may override keys on purpose
+    data = yaml_ok = "x-a: &a {k: 1, m: 2}\nb:\n  <<: *a\n  k: 3\n"
+    import yaml
+    assert yaml.load(yaml_ok, Loader=config._Loader)["b"] == {"k": 3, "m": 2} and data

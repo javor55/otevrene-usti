@@ -2,7 +2,8 @@
 
 Dvě cesty: **docker-compose** na jednom stroji (nejjednodušší, pro nové město) nebo **Kubernetes**
 s manifesty v [`deploy/`](../deploy/) (tak běží původní Otevřená Pětka). Jak připravit
-konfiguraci pro nové město: [NOVE-MESTO.md](NOVE-MESTO.md).
+konfiguraci pro nové město: [NOVE-MESTO.md](NOVE-MESTO.md). Nasazení na server krok za krokem
+(doména, HTTPS, proměnné, zálohy, kontrolní seznam): [NASAZENI.md](NASAZENI.md).
 
 ## docker-compose
 
