@@ -31,8 +31,8 @@ _LINK_MEETING = re.compile(
     _VERB + r"\s+(?P<between>(?:(?!\d+/\d+[ZR]/\d{2})[^;]){0,120}?)\busn(?:esení|\.)\s+(?:[^;]{0,120}?\s)?č\.\s*"
     r"(?P<num>\d+\s*/\s*\d+\s*[ZR]\s*/\s*\d{2})\b"
     r"(?P<post>\s*,?\s*(?:v\s+)?(?:bod\w*|část\w*)\s*[^.;]{0,80})?",
-    re.I)
-_PART = re.compile(r"\b(?:bod\w*|část\w*)\b.*", re.I)
+    re.IGNORECASE)
+_PART = re.compile(r"\b(?:bod\w*|část\w*)\b.*", re.IGNORECASE)
 
 TYPES = {"revok": "rusi", "ruší": "rusi", "zrušuje": "rusi", "mění": "meni", "doplňuje": "meni"}
 
