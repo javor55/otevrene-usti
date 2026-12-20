@@ -41,7 +41,7 @@ def fetch(only: str | None = None, force: bool = False) -> list[str]:
         docs = scrape.index(http)
         out = []
         for d in docs:
-            rec = {"id": d.meeting_id, "body": d.body, "year": d.year, "url": d.url,
+            rec = {"id": d.meeting_id, "body": d.body, "organ": d.organ, "year": d.year, "url": d.url,
                    "title": d.title, "number": d.number, "kind": d.kind,
                    "date": d.date.isoformat() if d.date else None,
                    "is_attachment": d.is_attachment}
@@ -106,10 +106,12 @@ def meeting(mid: str) -> builder.Meeting | None:
 
 # --- automatic processing (API or claude -p) ------------------------------------------------
 
-def cislo(body: str) -> str | None:
-    """The resolution number of an organ whose documents have no votes (`zapisy.cislo`)."""
-    from .. import config
-    return next((o.zapisy.cislo for o in config.get().organy if o.body == body and o.zapisy and o.zapisy.cislo), None)
+def cislo(key: str) -> str | None:
+    """The resolution number of an organ whose documents have no votes (`zapisy.cislo`); `key`:
+    the organ's id, or its type zmo | rmo for sources indexed before organs had ids."""
+    from . import organy
+    o = organy.get(key) or organy.organ(key)
+    return o.zapisy.cislo if o and o.zapisy and o.zapisy.cislo else None
 
 
 def can_enrich() -> bool:
@@ -121,7 +123,7 @@ def can_enrich() -> bool:
 def process(mid: str, via: str, enrich: bool = True) -> builder.Meeting:
     """Parse (a document without votes: split by its numbers, no model) and enrich one meeting."""
     src = source(mid)
-    plain = cislo(src["body"])
+    plain = cislo(src.get("organ") or src["body"])
     if src.get("needs_transcription") and not store.text_path(mid).exists():
         from .. import llm
         store._write(store.text_path(mid), llm.default().transcribe_pdf(store.DATA / "pdf" / f"{mid}.pdf"))

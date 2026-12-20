@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "usneseni/_macros.html" import vote, row, legend %}{% from "_portal.html" import band, source %}
 {% set kind = {'radne':'řádné','mimoradne':'mimořádné','ustavujici':'ustavující'}[m.kind] %}
-{% block title %}{{ m.number }}. jednání {{ 'zastupitelstva' if m.body == 'zmo' else 'rady' }} {{ m.date|d }}{% endblock %}
-{% block hero %}{{ band(m.number ~ '. ' ~ kind ~ ' jednání ' ~ ('zastupitelstva' if m.body == 'zmo' else 'rady'), ('Jednání ' ~ (m.date|d) ~ (', ' ~ m.place if m.place else '') ~ '.'), tabs=section_tabs(request.url.path), label='Usnesení') }}{% endblock %}
+{% block title %}{{ m.number }}. jednání {{ kdo(m, 2) }} {{ m.date|d }}{% endblock %}
+{% block hero %}{{ band(m.number ~ '. ' ~ kind ~ ' jednání ' ~ kdo(m, 2), ('Jednání ' ~ (m.date|d) ~ (', ' ~ m.place if m.place else '') ~ '.'), tabs=section_tabs(request.url.path), label='Usnesení') }}{% endblock %}
 {% block main %}
 <div class="detail">
   <div class="detail-main">
@@ -16,7 +16,7 @@
     <h2>Hlasování bez čísla usnesení</h2>
     <p class="muted">Program, procedurální návrhy a návrhy, které neprošly ani nedostaly číslo, včetně protinávrhů.</p>
     {% for v in m.other_votes %}
-      {{ vote(v, m.body) }}
+      {{ vote(v, m.organ or m.body) }}
       {% if v.motion_text or v.proposer %}<div class="motion">{% if v.proposer %}<p class="muted small">Navrhl{{ 'a' if v.proposer.split()[-1].endswith('á') }} {{ v.proposer }}:</p>{% endif %}{% if v.motion_text %}<blockquote>{{ v.motion_text }}</blockquote>{% endif %}</div>{% endif %}
     {% endfor %}
     {% endif %}

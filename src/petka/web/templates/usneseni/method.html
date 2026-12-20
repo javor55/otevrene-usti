@@ -4,7 +4,7 @@
 {% block hero %}{{ band("Metodika", "Odkud data o usneseních pocházejí, jak je čteme a co z nich odvozujeme.", tabs=section_tabs(request.url.path), label="Usnesení") }}{% endblock %}
 {% block main %}
 <div class="prose wide">
-{% set organs = [ORGANY.zmo, ORGANY.rmo]|select|list if ORGANY else [] %}
+{% set organs = ORGANY_ZAPISY %}
 {% set plain = organs|selectattr('zapisy')|selectattr('zapisy.cislo')|list %}
 {% set voted = organs|reject('in', plain)|list %}
 <ul class="method">

@@ -60,6 +60,99 @@ organy:
       vzor: '^(?P<num>\d+)\.\s*RM\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
       cislo: '\d+/\d+R/\d{2}'
 
+  # Usnesení zastupitelstev a rad obvodů (weby obvodů, stav 12/2026). Formát PDF jako u města: jen
+  # znění, čísla „187/21Z/26“ na samostatném řádku. Čísla se mezi orgány opakují, adresa usnesení
+  # proto nese id orgánu (/radnice/usneseni/zmo-strekov-141-21z-26). Počty členů ze stránek
+  # „Složení ZMO/RMO“. Odkazy na .docx (Neštěmice 2014) se přeskakují, pdftotext je nepřečte.
+  - id: zmo-mesto
+    nazev: Zastupitelstvo městského obvodu Ústí nad Labem-město
+    zkratka: ZMO Ústí-město
+    jednotka: mesto
+    mandatu: 21
+    zapisy:
+      stranky: [https://www.mesto-ul.cz/cz/zastupitelstvo/usneseni-zmo/]
+      odkazy: 'a[href$=".pdf"]'
+      # „Usnesení z 21. zasedání Zastupitelstva MO Ústí nad Labem - město konaného dne 16. září 2026“
+      vzor: 'Usnesení z (?P<num>\d+)\.\s+(?:(?P<kind>ustavujícího)\s+)?zasedání\b.*?konaného dne (?P<d>\d{1,2})\.\s*(?P<m>\w+)\s+(?P<y>\d{4})'
+      cislo: '\d+/\d+Z/\d{2}'
+  - id: rmo-mesto
+    nazev: Rada městského obvodu Ústí nad Labem-město
+    zkratka: RMO Ústí-město
+    jednotka: mesto
+    mandatu: 7
+    zapisy:
+      stranky: [https://www.mesto-ul.cz/cz/rada/usneseni-rmo/]
+      odkazy: 'a[href$=".pdf"]'
+      # „Usnesení z 61. schůze Rady MO Ústí n.L. - město konané dne 19. listopadu 2026“
+      vzor: 'Usnesení z (?P<num>\d+)\.\s+schůze\b.*?konané dne (?P<d>\d{1,2})\.\s*(?P<m>\w+)\s+(?P<y>\d{4})'
+      cislo: '\d+/\d+R/\d{2}'
+  - id: zmo-nestemice
+    nazev: Zastupitelstvo městského obvodu Ústí nad Labem-Neštěmice
+    zkratka: ZMO Neštěmice
+    jednotka: nestemice
+    mandatu: 15
+    zapisy:
+      stranky: [https://www.nestemice.eu/cz/zastupitelstvo/usneseni-zmo/]
+      odkazy: 'a[href$=".pdf"]'
+      # „20. usnesení ZMO ze dne 23. 9. 2026“, „1. ustavující usnesení ZMO ze dne 4. 11. 2026“
+      vzor: '^(?P<num>\d+)\.\s+(?:(?P<kind>ustavující)\s+)?usnesení\s+(?:ustavujícího\s+)?ZMO\s+(?:ze|konané)\s+dne\s+(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})'
+      cislo: '\d+/\d+Z/\d{2}'
+  - id: rmo-nestemice
+    nazev: Rada městského obvodu Ústí nad Labem-Neštěmice
+    zkratka: RMO Neštěmice
+    jednotka: nestemice
+    mandatu: 5
+    zapisy:
+      stranky: [https://www.nestemice.eu/cz/rada/usneseni-rmo/]
+      odkazy: 'a[href$=".pdf"]'
+      vzor: '^(?P<num>\d+)\.\s+usnesení\s+RMO\s+(?:ze|konané)\s+dne\s+(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})'
+      cislo: '\d+/\d+R/\d{2}'
+  # Severní Terasa zveřejňuje od 11/2022 přes systém magistrátu (rmzm.mag-ul.cz) jako město;
+  # starší PDF (2014–2022, „Usnesení z 19. zasedání ZMO ze dne 7. 9. 2022“) vzor nebere:
+  # obsahují jména fyzických osob (kupující bytů), neanonymizovaná.
+  - id: zmo-terasa
+    nazev: Zastupitelstvo městského obvodu Ústí nad Labem-Severní Terasa
+    zkratka: ZMO Severní Terasa
+    jednotka: terasa
+    mandatu: 15
+    zapisy:
+      stranky: [https://www.severni-terasa.cz/cz/zastupitelstvo/usneseni-zmo/]
+      odkazy: 'a[href*="rmzm.mag-ul.cz"]'
+      # „20. ZMO Usnesení 93/20Z/26-100/20Z/26 (9.9.2026)“
+      vzor: '^(?P<num>\d+)\.\s*ZMO\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
+      cislo: '\d+/\d+Z/\d{2}'
+  - id: rmo-terasa
+    nazev: Rada městského obvodu Ústí nad Labem-Severní Terasa
+    zkratka: RMO Severní Terasa
+    jednotka: terasa
+    mandatu: 5
+    zapisy:
+      stranky: [https://www.severni-terasa.cz/cz/rada/usneseni-rmo/]
+      odkazy: 'a[href*="rmzm.mag-ul.cz"]'
+      vzor: '^(?P<num>\d+)\.\s*RMO\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
+      cislo: '\d+/\d+R/\d{2}'
+  - id: zmo-strekov
+    nazev: Zastupitelstvo městského obvodu Ústí nad Labem-Střekov
+    zkratka: ZMO Střekov
+    jednotka: strekov
+    mandatu: 15   # ověřit: stránka složení ukazuje období 2014–2018
+    zapisy:
+      stranky: [https://www.strekov.cz/cz/zastupitelstvo/usneseni-zmo/usneseni-zastupitelstva.html]
+      odkazy: 'a[href$=".pdf"]'
+      # „21. zasedání ZMO Střekov dne 16. 9. 2026“, „1. (ustavující) zasedání ZMO Střekov dne 5. 11. 2018“
+      vzor: '^(?P<num>\d+)\.\s+(?:\((?P<kind>ustavující)\)\s+)?zasedání\s+ZMO\b.*?\bdne\s+(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})'
+      cislo: '\d+/\d+Z/\d{2}'
+  - id: rmo-strekov
+    nazev: Rada městského obvodu Ústí nad Labem-Střekov
+    zkratka: RMO Střekov
+    jednotka: strekov
+    mandatu: 5
+    zapisy:
+      stranky: [https://www.strekov.cz/cz/rada/usneseni/usneseni-rady.html]
+      odkazy: 'a[href$=".pdf"]'
+      vzor: '^(?P<num>\d+)\.\s+schůze\s+RMO\b.*?\bdne\s+(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})'
+      cislo: '\d+/\d+R/\d{2}'
+
 sekce:
   # Úřední deska pro lidi: desky jsou zdroje `deska-*` níže; stahuje je úloha `deska` (rozvrh v `ulohy`).
   uredni-deska:

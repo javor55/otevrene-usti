@@ -197,7 +197,21 @@ sekce:
     data: data/usneseni         # seed; nepovinné
 ```
 
-- Zatím jedno zastupitelstvo a jedna rada na nasazení.
+- **Víc orgánů: město i obvody.** Každá obec a každý obvod smí mít jedno zastupitelstvo a
+  jednu radu (`jednotka` = id obce nebo obvodu); dvě zastupitelstva jedné jednotky konfigurace
+  odmítne. Jednání mají v adrese id orgánu (`/radnice/usneseni/jednani/zmo-strekov-2026-09-16-21`).
+  Čísla usnesení se mezi orgány opakují (město i obvod mají své 12/3R/26), proto usnesení
+  orgánu **jiné jednotky, než o které web je**, nese id orgánu i v adrese
+  (`/radnice/usneseni/zmo-strekov-141-21z-26`); usnesení vlastních orgánů webu mají adresu
+  jen podle čísla jako dřív. Stránky jmenují cizí orgán celým názvem („Rada městského obvodu
+  Ústí nad Labem-město“), filtr „Orgán“ a přehled jednání nabídnou každý orgán zvlášť, `zkratka`
+  orgánu je jeho popisek v přehledu („ZMO Střekov“). Zrušení usnesení se dohledává jen v rámci
+  téhož orgánu.
+- **Měsíc slovem.** Skupina `m` ve `vzor` smí zachytit i „září“, „listopadu“ (2. pád); rozhoduje
+  začátek slova, takže projde i překlep „květnana“. Ustavující jednání smí být bez `num`
+  (je vždy č. 1), jiný název bez čísla se přeskočí. Nečitelné datum dokument přeskočí s varováním.
+- Docházku a hlasování (stránky zastupitelů) mají jen orgány, jejichž dokumenty hlasování
+  obsahují; orgány bez hlasování (`cislo`) je nemají.
 
 ## 9. Místa z usnesení a úřední desky na mapě
 

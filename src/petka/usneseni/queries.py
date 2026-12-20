@@ -69,7 +69,7 @@ def meeting(mid: str) -> dict | None:
         m["agenda"] = conn.execute(
             "SELECT * FROM agenda_items WHERE meeting_id = %s ORDER BY seq", (mid,)).fetchall()
         m["resolutions"] = conn.execute(
-            """SELECT r.uid, r.number, r.body, r.title, r.status, r.agenda_no, r.agenda_title, r.summary,
+            """SELECT r.uid, r.number, r.body, r.organ, r.title, r.status, r.agenda_no, r.agenda_title, r.summary,
                  left(r.text || '', 300) AS text_start, (SELECT json_build_object('pro', v.n_pro, 'proti', v.n_proti, 'zdrzel', v.n_zdrzel,
                 'nehl', coalesce(v.n_nehlasoval, 0), 'quorum', v.quorum, 'present', v.n_present,
                 'parts', (SELECT count(*) FROM votes p WHERE p.resolution_uid = r.uid AND p.part IS NOT NULL),
@@ -88,13 +88,13 @@ def meeting(mid: str) -> dict | None:
 def meetings(body: str | None = None, year: int | None = None) -> list[dict]:
     with db.pool().connection() as conn:
         return conn.execute(
-            """SELECT m.id, m.body, m.number, m.kind, m.date, m.status, m.term,
+            """SELECT m.id, m.body, m.organ, m.number, m.kind, m.date, m.status, m.term,
                  (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status <> 'neprijato') AS n_resolutions,
                  (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status = 'neprijato') AS n_rejected,
                  (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status = 'castecne') AS n_partial
                FROM meetings m
-               WHERE (%s::text IS NULL OR m.body = %s) AND (%s::int IS NULL OR extract(year FROM m.date) = %s)
-               ORDER BY m.date DESC, m.body""", (body, body, year, year)).fetchall()
+               WHERE (%s::text IS NULL OR m.body = %s OR m.organ = %s) AND (%s::int IS NULL OR extract(year FROM m.date) = %s)
+               ORDER BY m.date DESC, m.body""", (body, body, body, year, year)).fetchall()
 
 
 def members(term: str | None = None) -> list[dict]:
@@ -152,7 +152,7 @@ def places_geojson(f) -> dict:
     where, params = (f or Filters()).sql()
     with db.pool().connection() as conn:
         rows = conn.execute(
-            f"""SELECT p.kind, p.label, p.geometry, r.uid, r.number, r.title, r.date, r.status, r.body
+            f"""SELECT p.kind, p.label, p.geometry, r.uid, r.number, r.title, r.date, r.status, r.body, r.organ
                 FROM resolution_places p JOIN resolutions r ON r.uid = p.uid
                 JOIN meetings m ON m.id = r.meeting_id
                 WHERE {where} ORDER BY r.date, r.seq""", params).fetchall()
@@ -249,7 +249,7 @@ def opendata_tables() -> list[dict]:
 def latest_meetings(n: int = 4) -> list[dict]:
     with db.pool().connection() as conn:
         return conn.execute(
-            """SELECT m.id, m.body, m.number, m.kind, m.date,
+            """SELECT m.id, m.body, m.organ, m.number, m.kind, m.date,
                  (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status <> 'neprijato') AS n_resolutions,
                  (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status = 'neprijato') AS n_rejected
                FROM meetings m ORDER BY m.date DESC, m.body LIMIT %s""", (n,)).fetchall()

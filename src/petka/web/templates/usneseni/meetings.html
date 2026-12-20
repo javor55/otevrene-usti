@@ -7,6 +7,7 @@
   <a href="/radnice/usneseni/jednani" {% if not organ %}aria-current="page"{% endif %}>Obojí</a>
   <a href="/radnice/usneseni/jednani?organ=zmo" {% if organ=='zmo' %}aria-current="page"{% endif %}><i class="key key-zmo" aria-hidden="true"></i>Zastupitelstvo</a>
   <a href="/radnice/usneseni/jednani?organ=rmo" {% if organ=='rmo' %}aria-current="page"{% endif %}><i class="key key-rmo" aria-hidden="true"></i>Rada</a>
+  {% if ORGANY_ZAPISY|map(attribute='jednotka')|unique|list|length > 1 %}{% for o in ORGANY_ZAPISY %}<a href="/radnice/usneseni/jednani?organ={{ o.id }}" {% if organ==o.id %}aria-current="page"{% endif %}>{{ o.zkratka or o.id|upper }}</a>{% endfor %}{% endif %}
 </nav>
 {% for year, group in meetings|groupby('date.year')|reverse %}
 <section class="year">
@@ -16,7 +17,7 @@
     <li class="cal-{{ m.body }}">
       <a href="/radnice/usneseni/jednani/{{ m.id }}">
         <span class="cal-date">{{ m.date.day }}. {{ m.date.month }}.</span>
-        <span class="cal-what">{{ 'Zastupitelstvo' if m.body=='zmo' else 'Rada' }}{% if m.kind=='mimoradne' %}, mimořádné{% endif %}</span>
+        <span class="cal-what">{{ kdo(m) }}{% if m.kind=='mimoradne' %}, mimořádné{% endif %}</span>
         <span class="cal-n">{{ m.n_resolutions }} usnesení{% if m.n_partial %} ({{ m.n_partial }} zčásti){% endif %}{% if m.n_rejected %}, {{ m.n_rejected }} nepřijat{{ 'ý návrh' if m.n_rejected == 1 else 'é návrhy' if m.n_rejected < 5 else 'ých návrhů' }}{% endif %}{% if m.status != 'ok' %}, čeká na kontrolu{% endif %}</span>
       </a>
     </li>

@@ -160,7 +160,7 @@ class Zapisy(_Model):
     nazev: str | None = Field(None, description="CSS selektor názvu uvnitř odkazu; jinak text odkazu.")
     vzor: str | None = Field(
         None, description="Regulární výraz nad názvem odkazu se skupinami num (číslo jednání), d, m, y "
-                          "(datum) a nepovinně kind; jen odkazy, které mu odpovídají, jsou dokumenty "
+                          "(datum; m i slovem – „září“) a nepovinně kind (ustavující jednání smí být bez num); jen odkazy, které mu odpovídají, jsou dokumenty "
                           "jednání. Bez něj názvy typu „Usnesení z 20. řádného jednání … ze dne 17.12.2025“.")
     cislo: str | None = Field(
         None, description="Regulární výraz čísla usnesení na samostatném řádku PDF, např. "
@@ -191,8 +191,10 @@ def _regex(v: str) -> re.Pattern:
 
 
 class Organ(_Model):
-    id: str = Field(pattern=_ID, description="Id orgánu, např. zm, rm, zmo, rmo.")
+    id: str = Field(pattern=_ID, description="Id orgánu, např. zm, rm, zmo, rmo, zmo-nestemice. Je v adresách "
+                                             "jednání; usnesení orgánů jiné jednotky, než o které je web, ho mají i v adrese.")
     nazev: str
+    zkratka: str | None = Field(None, description="Zkratka v textech, např. ZMO Střekov; výchozí id velkými písmeny.")
     jednotka: str = Field(description="Id obce nebo obvodu, jehož je orgán.")
     mandatu: int = Field(gt=0, description="Počet členů; kvorum je nadpoloviční většina.")
     druh: Literal["zastupitelstvo", "rada"] | None = Field(
@@ -268,9 +270,12 @@ class Config(_Model):
         for o in self.organy:
             if o.jednotka not in known:
                 raise ValueError(f"orgán {o.id}: neznámá jednotka {o.jednotka!r}")
-        kinds = [o.typ for o in self.organy if o.zapisy]
+        kinds = [(o.jednotka, o.typ) for o in self.organy if o.zapisy]
         if len(set(kinds)) != len(kinds):
-            raise ValueError("zápisy (`zapisy`) zatím umí jen jedno zastupitelstvo a jednu radu")
+            raise ValueError("každá obec a každý obvod má se zápisy (`zapisy`) nejvýš jedno zastupitelstvo a jednu radu")
+        ids = [o.id for o in self.organy]
+        if len(set(ids)) != len(ids):
+            raise ValueError("id orgánů se opakují")
         ids = [z.id for z in self.zdroje]
         if len(set(ids)) != len(ids):
             raise ValueError("id zdrojů se opakují")

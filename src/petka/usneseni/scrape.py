@@ -11,6 +11,7 @@ slugs, `/zmo5-2026`, `/2019-548`), each lists `a.document-Card` links titled
 
 import hashlib
 import html
+import logging
 import datetime as dt
 import re
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ import httpx
 
 from .. import config
 
+log = logging.getLogger(__name__)
 UA = f"otevrena-petka (+{config.get().portal.url})"
 
 _YEAR = re.compile(r"\b(19|20)\d{2}\b")
@@ -28,6 +30,18 @@ _YEAR = re.compile(r"\b(19|20)\d{2}\b")
 _MEETING = re.compile(
     r"(?:(?P<num>\d+)\.\s*|\b)(?:(?P<kind>řádné|mimořádné|ustavující)\w*\s+)?(?:jednání|zasedání)"
     r".*?ze dne\s+(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})", re.I | re.S)
+
+
+# months in the 2. pád, as titles write them („konaného dne 24. listopadu 2026“)
+MONTHS = {m: i for i, m in enumerate(["ledna", "února", "března", "dubna", "května", "června", "července",
+                                     "srpna", "září", "října", "listopadu", "prosince"], 1)}
+
+
+def _month(m: str) -> int:
+    """„9“, „září“; the beginning decides („květnana“, a typo on a district's page, is May)."""
+    if m.isdigit():
+        return int(m)
+    return next(i for name, i in MONTHS.items() if m.lower().startswith(name))
 
 
 @dataclass
@@ -40,12 +54,13 @@ class Document:
     kind: str | None = None   # radne | mimoradne | ustavujici
     date: dt.date | None = None
     is_attachment: bool = False
+    organ: str = ""    # the organ's id (petka.config.Organ.id); empty in sources.json written before
 
     @property
     def meeting_id(self) -> str | None:
         if self.number is None or self.date is None:
             return None
-        return f"{self.body}-{self.date:%Y-%m-%d}-{self.number}"
+        return f"{self.organ or self.body}-{self.date:%Y-%m-%d}-{self.number}"
 
 
 def parse_title(title: str, vzor: str | None = None) -> dict | None:
@@ -57,9 +72,16 @@ def parse_title(title: str, vzor: str | None = None) -> dict | None:
         if not m:
             return None
         kind = (m.groupdict().get("kind") or "").lower()
-        out.update(number=int(m["num"]),
-                   kind={"mimořádné": "mimoradne", "ustavující": "ustavujici"}.get(kind, "radne"),
-                   date=dt.date(int(m["y"]), int(m["m"]), int(m["d"])))
+        kind = {"mimořádné": "mimoradne", "ustavující": "ustavujici", "ustavujícího": "ustavujici",
+                "mimořádného": "mimoradne"}.get(kind, "radne")
+        if not m["num"] and kind != "ustavujici":
+            return None       # a number-less title other than the constituent meeting's (always no. 1)
+        try:
+            date = dt.date(int(m["y"]), _month(m["m"]), int(m["d"]))
+        except (StopIteration, ValueError):
+            log.warning("nečitelné datum v názvu „%s“, dokument přeskočen", title)
+            return None
+        out.update(number=int(m["num"] or 1), kind=kind, date=date)
         return out
     m = _MEETING.search(title)
     if m and (m["num"] or (m["kind"] or "").lower() == "ustavující"):
@@ -86,7 +108,7 @@ def _page(http: httpx.Client, url: str):
     return lxml.html.document_fromstring(r.content)
 
 
-def documents(page, base: str, z: config.Zapisy, body: str, year: int | None) -> list["Document"]:
+def documents(page, base: str, z: config.Zapisy, body: str, year: int | None, organ: str = "") -> list["Document"]:
     """The meeting documents linked from one page (an lxml document)."""
     out = []
     for a in page.cssselect(z.odkazy):
@@ -101,7 +123,7 @@ def documents(page, base: str, z: config.Zapisy, body: str, year: int | None) ->
         if info is None:
             continue
         y = year or (info["date"].year if info.get("date") else None)
-        out.append(Document(body=body, year=y, url=urljoin(base, href), title=title, **info))
+        out.append(Document(body=body, year=y, url=urljoin(base, href), title=title, organ=organ, **info))
     return out
 
 
@@ -111,7 +133,7 @@ def index_organ(http: httpx.Client, organ: config.Organ) -> list["Document"]:
     for url in z.stranky:
         page = _page(http, url)
         if not z.podstranky:
-            docs += documents(page, url, z, organ.body, None)
+            docs += documents(page, url, z, organ.body, None, organ.id)
             continue
         subs = [(a.get("href"), _text(a)) for a in page.cssselect(z.podstranky) if a.get("href")]
         if not subs:
@@ -119,7 +141,7 @@ def index_organ(http: httpx.Client, organ: config.Organ) -> list["Document"]:
         for href, label in subs:
             y = _YEAR.search(label)
             sub = urljoin(url, href)
-            docs += documents(_page(http, sub), sub, z, organ.body, int(y[0]) if y else None)
+            docs += documents(_page(http, sub), sub, z, organ.body, int(y[0]) if y else None, organ.id)
     if not docs:
         raise RuntimeError(f"{organ.id}: žádný dokument jednání na {', '.join(z.stranky)} – změnila se stránka?")
     return docs

@@ -72,10 +72,10 @@ def load_meeting(conn, mid: str) -> str:
                                 VALUES (%s, %s, '', %s, %s) ON CONFLICT DO NOTHING""",
                              (pid, p["name"], p["name"], fold(p["name"])))
         conn.execute(
-            """INSERT INTO meetings (id, body, term, number, kind, date, place, source_url,
+            """INSERT INTO meetings (id, body, organ, term, number, kind, date, place, source_url,
                  source_title, status, issues, model_notes, present, excused, absent, parsed_via)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (m.id, m.body, m.term, m.number, m.kind, m.date, m.place, m.source_url,
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (m.id, m.body, m.organ or m.body, m.term, m.number, m.kind, m.date, m.place, m.source_url,
              m.source_title, m.status, json.dumps([i.__dict__ for i in m.issues], ensure_ascii=False),
              json.dumps(m.model_notes, ensure_ascii=False), m.attendance["present"],
              m.attendance["excused"], m.attendance["absent"], parsed_via))
@@ -86,11 +86,11 @@ def load_meeting(conn, mid: str) -> str:
         for seq, r in enumerate(m.resolutions, 1):
             e = by_number.get(r["number"], {})
             conn.execute(
-                f"""INSERT INTO resolutions (uid, number, meeting_id, body, date, seq, agenda_no,
+                f"""INSERT INTO resolutions (uid, number, meeting_id, body, organ, date, seq, agenda_no,
                       agenda_title, text, responsible, deadline, status, verbs, title, summary,
                       keywords, topics, kind, places, parcels, organizations, amounts)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                (r["uid"], r["number"], m.id, m.body, m.date, seq, r["agenda_no"], r["agenda_title"],
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                (r["uid"], r["number"], m.id, m.body, m.organ or m.body, m.date, seq, r["agenda_no"], r["agenda_title"],
                  r["text"], r["responsible"], r["deadline"], r["status"], r["verbs"],
                  e.get("title"), e.get("summary"), e.get("keywords", []), e.get("topics", []),
                  e.get("kind"), e.get("places", []), e.get("parcels", []),
@@ -188,8 +188,9 @@ def _places(conn) -> int:
 def _relations(conn) -> int:
     """Recompute revoke/amend links across the whole database (targets may be in any meeting)."""
     conn.execute("DELETE FROM resolution_relations")
-    rows = conn.execute("SELECT uid, number, body, status, text FROM resolutions").fetchall()
-    by_number = {r["number"]: r["uid"] for r in rows}
+    rows = conn.execute("SELECT uid, number, body, organ, status, text FROM resolutions").fetchall()
+    # numbers repeat between organs (the city's and a district's 12/3R/26): an organ revokes its own
+    by_number = {(r["organ"], r["number"]): r["uid"] for r in rows}
     n = 0
     for r in rows:
         for link in relations.links(r["text"], r["body"]):
@@ -199,7 +200,7 @@ def _relations(conn) -> int:
                 """INSERT INTO resolution_relations (source_uid, type, target_number, target_uid,
                      scope, detail, effective) VALUES (%s,%s,%s,%s,%s,%s,%s)
                    ON CONFLICT DO NOTHING""",
-                (r["uid"], link["type"], link["target"], by_number.get(link["target"]),
+                (r["uid"], link["type"], link["target"], by_number.get((r["organ"], link["target"])),
                  link["scope"], link["detail"], r["status"] in ("prijato", "castecne")))
             n += 1
     return n
@@ -291,11 +292,11 @@ def embed() -> None:
 # --- open data ----------------------------------------------------------------------------
 
 EXPORTS = {
-    "meetings": """SELECT id, body, term, number, kind, date, place, status, source_url,
+    "meetings": """SELECT id, body, organ, term, number, kind, date, place, status, source_url,
                      array_to_string(present, ';') AS present, array_to_string(excused, ';') AS excused,
                      array_to_string(absent, ';') AS absent
                    FROM meetings ORDER BY date, body""",
-    "resolutions": """SELECT uid, number, meeting_id, body, date, agenda_no, agenda_title, status,
+    "resolutions": """SELECT uid, number, meeting_id, body, organ, date, agenda_no, agenda_title, status,
                         text, responsible, deadline, array_to_string(verbs, ';') AS verbs,
                         title, summary, array_to_string(keywords, ';') AS keywords,
                         array_to_string(topics, ';') AS topics, kind,

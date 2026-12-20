@@ -8,7 +8,7 @@
 <form class="sentence" method="get" action="/radnice/usneseni/mapa" aria-label="Filtry mapy">
   <p>
     <span class="seg"><span class="w">Ukázat usnesení</span><span class="m">Orgán</span>
-    <select name="organ" aria-label="Orgán"><option value="">zastupitelstva i rady</option><option value="zmo" {{ 'selected' if f.organ=='zmo' }}>jen zastupitelstva</option><option value="rmo" {{ 'selected' if f.organ=='rmo' }}>jen rady</option></select></span>
+    <select name="organ" aria-label="Orgán"><option value="">zastupitelstva i rady</option><option value="zmo" {{ 'selected' if f.organ=='zmo' }}>jen zastupitelstva</option><option value="rmo" {{ 'selected' if f.organ=='rmo' }}>jen rady</option>{% if ORGANY_ZAPISY|map(attribute='jednotka')|unique|list|length > 1 %}{% for o in ORGANY_ZAPISY %}<option value="{{ o.id }}" {{ 'selected' if f.organ==o.id }}>{{ o.nazev }}</option>{% endfor %}{% endif %}</select></span>
     <span class="seg"><span class="w">z</span><span class="m">Rok</span>
     <select name="rok" aria-label="Rok"><option value="">kteréhokoli roku</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if f.rok==y }}>roku {{ y }}</option>{% endfor %}</select><span class="w">,</span></span>
     <span class="seg"><span class="m">Výsledek</span>

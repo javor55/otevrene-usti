@@ -24,7 +24,7 @@ SEMANTIC_MARGIN_WITH_WORDS = 0.05
 
 @dataclass
 class Filters:
-    body: str | None = None        # zmo | rmo
+    body: str | None = None        # zmo | rmo (a type), or an organ's id (zmo-strekov)
     term: str | None = None
     year: int | None = None
     date_from: str | None = None
@@ -38,7 +38,7 @@ class Filters:
     def sql(self) -> tuple[str, list]:
         w, p = [], []
         if self.body:
-            w.append("r.body = %s"); p.append(self.body)
+            w.append("r.body = %s" if self.body in ("zmo", "rmo") else "r.organ = %s"); p.append(self.body)
         if self.term:
             w.append("m.term = %s"); p.append(self.term)
         if self.year:
@@ -134,7 +134,7 @@ def tsquery(q: str, op: str = "&") -> str | None:
 
 # `|| ''` detoasts the whole value first: Postgres 16 slices compressed TOAST text by bytes
 # for left()/substr() and fails when the cut lands inside a multibyte character.
-COLUMNS = """r.uid, r.number, r.body, r.date, r.meeting_id, r.status, r.title, r.summary,
+COLUMNS = """r.uid, r.number, r.body, r.organ, r.date, r.meeting_id, r.status, r.title, r.summary,
              r.agenda_title, r.topics, r.kind, r.keywords, left(r.text || '', 400) AS text_start,
              (SELECT string_agg(x.type || ':' || x.scope || ':' || s.number, ';')
                 FROM resolution_relations x JOIN resolutions s ON s.uid = x.source_uid

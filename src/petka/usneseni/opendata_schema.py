@@ -31,6 +31,7 @@ TABLES = {
         "fields": [
             f("id", "string", "Identifikátor jednání: <orgán>-<datum>-<číslo jednání>, např. zmo-2025-12-17-20.", required=True),
             f("body", "string", "Orgán: zmo = zastupitelstvo, rmo = rada.", enum=BODY, required=True),
+            f("organ", "string", "Id orgánu z konfigurace portálu (např. zm, zmo-strekov)."),
             f("term", "string", "Volební období, např. 2022-2026.", required=True),
             f("number", "integer", "Pořadové číslo jednání v rámci období.", required=True),
             f("kind", "string", "Druh jednání.", enum=["radne", "mimoradne", "ustavujici"], required=True),
@@ -53,6 +54,7 @@ TABLES = {
             f("number", "string", "Číslo usnesení, jak ho uvádí zápis: 154/2025 Z (Z = zastupitelstvo, R = rada).", required=True),
             f("meeting_id", "string", "Jednání (meetings.id).", required=True),
             f("body", "string", "Orgán.", enum=BODY, required=True),
+            f("organ", "string", "Id orgánu (meetings.organ)."),
             f("date", "date", "Datum jednání.", required=True),
             f("agenda_no", "string", "Číslo bodu programu."),
             f("agenda_title", "string", "Název bodu programu."),

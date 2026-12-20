@@ -6,7 +6,7 @@
 {% set eff_full = eff|rejectattr('scope', 'equalto', 'cast')|list %}
 {% block hero %}
 {% set pre %}<p class="no no-big no-{{ r.status }}{% if eff_full %} no-revoked{% elif eff %} no-amended{% endif %}">{{ r.number }}</p>{% endset %}
-{% set lead %}{{ 'Nepřijatý návrh' if r.status == 'neprijato' else 'Usnesení' }} <a href="/radnice/usneseni/jednani/{{ r.meeting_id }}">{{ r.meeting_number }}. {{ 'mimořádného ' if r.meeting_kind == 'mimoradne' }}jednání {{ 'zastupitelstva' if r.body == 'zmo' else 'rady' }} z {{ r.date|d }}</a>{% if r.agenda_title and r.agenda_no != r.number %}, bod {{ r.agenda_no }}{% endif %}.{% endset %}
+{% set lead %}{{ 'Nepřijatý návrh' if r.status == 'neprijato' else 'Usnesení' }} <a href="/radnice/usneseni/jednani/{{ r.meeting_id }}">{{ r.meeting_number }}. {{ 'mimořádného ' if r.meeting_kind == 'mimoradne' }}jednání {{ kdo(r, 2) }} z {{ r.date|d }}</a>{% if r.agenda_title and r.agenda_no != r.number %}, bod {{ r.agenda_no }}{% endif %}.{% endset %}
 {{ band(('Návrh: ' if r.status == 'neprijato' else '') ~ (r.title or r.agenda_title or ('Usnesení ' ~ r.number)), lead, tabs=section_tabs(request.url.path), pre=pre, label='Usnesení') }}
 {% endblock %}
 {% block main %}
@@ -14,10 +14,10 @@
   <div class="detail-main">
     {% set mv = r.votes|rejectattr('part')|list|last %}
     {% set nparts = r.votes|selectattr('part')|list|length %}
-    {% set total = ORGANY[r.body].mandatu if r.body in ORGANY else (15 if r.body == 'zmo' else 5) %}
+    {% set total = ORGANY[r.organ or r.body].mandatu if (r.organ or r.body) in ORGANY else (15 if r.body == 'zmo' else 5) %}
     <p class="verdict v-{{ r.status }}">
       {% if r.status == 'prijato' and not r.votes %}<b>Přijato.</b>{% elif r.status == 'prijato' %}<b>Prošlo.</b>{% elif r.status == 'neprijato' %}<b>Neprošlo.</b>Nejde tedy o usnesení: návrh nezískal potřebnou většinu, zápis mu ale přidělil číslo {{ r.number }}, pod kterým ho tu najdete.{% elif r.status == 'castecne' %}<b>Prošlo zčásti.</b>O částech se hlasovalo zvlášť a některé neprošly.{% else %}<b>Nejasné.</b>Výsledek ze zápisu určit nejde, chybí u něj jednoznačné hlasování.{% endif %}
-      <span class="verdict-sub">{{ 'Zastupitelstvo' if r.body == 'zmo' else 'Rada' }}, {{ r.date|d }}{% if not r.votes and r.status == 'prijato' %}, podle zveřejněného usnesení{% endif %}{% if mv %}: {{ mv.n_pro }} pro, {{ mv.n_proti }} proti, {{ mv.n_zdrzel }} se zdrželo, potřeba bylo {{ mv.quorum }} z {{ total }}{% endif %}.</span>
+      <span class="verdict-sub">{{ kdo(r) }}, {{ r.date|d }}{% if not r.votes and r.status == 'prijato' %}, podle zveřejněného usnesení{% endif %}{% if mv %}: {{ mv.n_pro }} pro, {{ mv.n_proti }} proti, {{ mv.n_zdrzel }} se zdrželo, potřeba bylo {{ mv.quorum }} z {{ total }}{% endif %}.</span>
     </p>
     {% if mv %}<div class="verdict-seats">{{ seats({'pro': mv.n_pro, 'proti': mv.n_proti, 'zdrzel': mv.n_zdrzel, 'nehl': mv.n_nehlasoval or 0, 'quorum': mv.quorum, 'parts': 0}, r.body, 'l', False) }}</div>
     {% elif nparts %}
@@ -49,13 +49,13 @@
     {% endif %}
 
     <h2>Hlasování</h2>
-    {% for v in r.votes %}{{ vote(v, r.body, r.votes|length > 1) }}{% else %}<p class="note">{% if r.status == 'prijato' %}Dokument, ze kterého usnesení máme, hlasování neuvádí: obsahuje jen přijatá usnesení. Jak kdo hlasoval, tu proto není.{% else %}K usnesení se v zápisu nenašlo hlasování.{% endif %}</p>{% endfor %}
+    {% for v in r.votes %}{{ vote(v, r.organ or r.body, r.votes|length > 1) }}{% else %}<p class="note">{% if r.status == 'prijato' %}Dokument, ze kterého usnesení máme, hlasování neuvádí: obsahuje jen přijatá usnesení. Jak kdo hlasoval, tu proto není.{% else %}K usnesení se v zápisu nenašlo hlasování.{% endif %}</p>{% endfor %}
     {% if r.votes %}<p class="note"><sup>*</sup> Zápisy jmenují jen ty, kdo hlasovali jinak než většina. Ostatní přítomní jsou dopočítaní ze součtů. <a href="/radnice/usneseni/metodika">Jak to počítáme</a></p>{% endif %}
   </div>
 
   <aside class="detail-side">
     <dl class="facts">
-      {% set org = ORGANY.get(r.body) %}<dt>Rozhodl{{ 'a' if org and org.nazev.startswith('Rada') else 'o' }}</dt><dd>{{ org.nazev if org else r.body }}, <a href="/radnice/usneseni/jednani/{{ r.meeting_id }}">{{ r.meeting_number }}. jednání {{ r.date|d }}</a></dd>
+      {% set org = ORGANY.get(r.organ or r.body) %}<dt>Rozhodl{{ 'a' if org and org.nazev.startswith('Rada') else 'o' }}</dt><dd>{{ org.nazev if org else r.body }}, <a href="/radnice/usneseni/jednani/{{ r.meeting_id }}">{{ r.meeting_number }}. jednání {{ r.date|d }}</a></dd>
       {% if r.agenda_title and r.agenda_no != r.number %}<dt>Bod programu</dt><dd>{{ r.agenda_no }} {{ r.agenda_title }}</dd>{% elif r.agenda_title and r.title %}<dt>Název v dokumentu</dt><dd>{{ r.agenda_title }}</dd>{% endif %}
       {% if r.places %}<dt>Kde</dt><dd>{{ r.places|join(', ') }}</dd>{% endif %}
       {% if r.parcels %}<dt>Pozemky</dt><dd>{{ r.parcels|join('; ') }}</dd>{% endif %}

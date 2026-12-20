@@ -27,7 +27,7 @@
 
 {% macro status_line(r) -%}
 {% set v = r.mainvote %}
-{% set total = ORGANY[r.body].mandatu if r.body in ORGANY else (15 if r.body == 'zmo' else 5) %}
+{% set total = ORGANY[r.organ or r.body].mandatu if (r.organ or r.body) in ORGANY else (15 if r.body == 'zmo' else 5) %}
 {% if r.status == 'prijato' %}<span class="st st-ok">{{ 'Prošlo' if v else 'Přijato' }}</span>
 {% elif r.status == 'neprijato' %}<span class="st st-no">Nepřijatý návrh</span>, není to usnesení
 {% elif r.status == 'castecne' %}<span class="st st-part">Prošlo zčásti</span>
@@ -40,10 +40,10 @@
   <div class="row-no">{{ number(r) }}</div>
   <div class="row-body">
     <h3><a href="/radnice/usneseni/{{ r.uid }}">{% if r.status == 'neprijato' %}Návrh: {% endif %}{{ r.title or r.agenda_title or ('Usnesení ' ~ r.number) }}</a></h3>
-    <p class="row-meta">{{ status_line(r) }}{% if show_body %} – {{ 'zastupitelstvo' if r.body == 'zmo' else 'rada' }}, {{ r.date|d }}{% endif %}</p>
+    <p class="row-meta">{{ status_line(r) }}{% if show_body %} – {{ kdo(r)|lower if kdo(r) in ('Zastupitelstvo', 'Rada') else kdo(r) }}, {{ r.date|d }}{% endif %}</p>
     <p class="row-text">{{ r.summary or r.text_start }}</p>
   </div>
-  <div class="row-vote">{{ seats(r.mainvote, r.body) }}</div>
+  <div class="row-vote">{{ seats(r.mainvote, r.organ or r.body) }}</div>
 </li>
 {%- endmacro %}
 

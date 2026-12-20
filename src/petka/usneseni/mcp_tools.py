@@ -85,7 +85,7 @@ def hledej_usneseni(
         "rezim": info["mode"], "celkem": info.get("total"),
         "vysledky": [{
             "uid": h.uid, "cislo": h.row["number"], "datum": str(h.row["date"]),
-            "organ": h.row["body"], "stav": h.row["status"], "nazev": h.row["title"],
+            "organ": h.row.get("organ") or h.row["body"], "stav": h.row["status"], "nazev": h.row["title"],
             "shrnuti": h.row["summary"], "bod_programu": h.row["agenda_title"],
             "temata": h.row["topics"], "zruseno": h.row["revoked_by"], "url": _url(h.uid),
         } for h in hits],
@@ -105,7 +105,7 @@ def usneseni_detail(usneseni: str) -> dict:
     if not r:
         return {"chyba": f"Usnesení {usneseni} nenalezeno."}
     return {
-        "uid": r["uid"], "cislo": r["number"], "organ": r["body"], "datum": str(r["date"]),
+        "uid": r["uid"], "cislo": r["number"], "organ": r.get("organ") or r["body"], "datum": str(r["date"]),
         "jednani": r["meeting_id"], "bod_programu": r["agenda_title"], "stav": r["status"],
         "text": r["text"], "zodpovida": r["responsible"], "termin": r["deadline"],
         "odvozeno": {"nazev": r["title"], "shrnuti": r["summary"], "klicova_slova": r["keywords"],
@@ -173,7 +173,7 @@ def jednani(id: str | None = None, organ: Literal["zmo", "rmo"] | None = None,
         return {"chyba": f"Jednání {id} nenalezeno."}
     n = m["names"]
     return {
-        "id": m["id"], "organ": m["body"], "cislo": m["number"], "druh": m["kind"],
+        "id": m["id"], "organ": m.get("organ") or m["body"], "cislo": m["number"], "druh": m["kind"],
         "datum": str(m["date"]), "misto": m["place"], "zdroj": m["source_url"],
         "pritomni": [n.get(x, x) for x in m["present"]],
         "omluveni": [n.get(x, x) for x in m["excused"]],

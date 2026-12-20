@@ -57,10 +57,31 @@ def _brand(name: str) -> Markup:
 
 
 CFG = config.get()
+
+
+def _organ_key(row) -> str:
+    get = row.get if isinstance(row, dict) else (lambda k: getattr(row, k, None))
+    return get("organ") or get("body") or ""
+
+
+def kdo(row, pad: int = 1) -> str:
+    """Who decided, for a meeting or resolution: the web's own organ by its kind („Zastupitelstvo“,
+    pad=2 „zastupitelstva“), another unit's organ by its name („Rada městského obvodu Střekov“)."""
+    from ..usneseni import organy
+    key = _organ_key(row)
+    o = organy.get(key) or organy.organ(key)
+    if o is None or organy.primary(o.id):
+        rada = (o.typ == "rada") if o else key.startswith("r")
+        return ("Rada" if rada else "Zastupitelstvo") if pad == 1 else ("rady" if rada else "zastupitelstva")
+    return o.nazev if pad == 1 else organy.genitiv(o.id)
+
+
+tpl.env.globals.update(kdo=kdo, ORGANY_ZAPISY=[o for o in CFG.organy if o.zapisy])
 tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        PUBLIC_URL=os.environ.get("PUBLIC_URL", CFG.portal.url).rstrip("/"),
                        PORTAL=CFG.portal, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN, MAP=CFG.uzemi.mapa,
-                       ORGANY={o.body: o for o in CFG.organy}, BRAND=_brand,
+                       ORGANY={o.body: o for o in reversed(CFG.organy) if o.jednotka == obvody.DEFAULT.id}
+                       | {o.id: o for o in CFG.organy}, BRAND=_brand,
                        SECTIONS=SECTIONS, SECTION=ALL_BY_SLUG, SECTION_ON=enabled, SITE_NAME=SITE_NAME,
                        obvod=obvody.DEFAULT)
 tpl.env.globals.update(nav.TEMPLATE_GLOBALS)

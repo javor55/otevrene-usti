@@ -247,7 +247,7 @@ def opendata_files() -> list[str]:
 
 @api.get("/resolutions")
 def api_search(q: str = "", mode: str = Query("hybrid", pattern="^(hybrid|fulltext|semantic)$"),
-               body: str | None = Query(None, pattern="^(zmo|rmo)$"), year: int | None = None,
+               body: str | None = Query(None, pattern="^[a-z0-9-]+$", description="zmo | rmo, nebo id orgánu"), year: int | None = None,
                topic: str | None = None, kind: str | None = None,
                status: str | None = Query(None, pattern="^(prijato|neprijato|castecne|neovereno|usneseni)$"),
                member: str | None = None,

@@ -46,10 +46,12 @@ def check(a):
 
 def process(a):
     from .. import llm
+    # without a model the documents without votes still get split (titles and summaries wait)
+    enrich = pipeline.can_enrich()
     for mid in a.ids or pipeline.meeting_ids():
-        if store.extracted(mid, "parse") and store.extracted(mid, "enrich"):
+        if store.extracted(mid, "parse") and (store.extracted(mid, "enrich") or not enrich):
             continue
-        m = pipeline.process(mid, via=llm.default().backend)
+        m = pipeline.process(mid, via=llm.default().backend if enrich else "plain", enrich=enrich)
         print(pipeline.summarize(m))
 
 

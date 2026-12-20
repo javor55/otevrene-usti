@@ -102,8 +102,9 @@ def test_configured_towns_have_their_document_pages():
     root = Path(__file__).parents[1] / "config" / "priklady"
     for name, host in (("usti.yaml", "www.usti.cz"), ("pardubice-mo5.yaml", "pardubice.eu")):
         cfg = config.parse((root / name).read_text())
-        assert {o.body for o in cfg.organy if o.zapisy} == {"zmo", "rmo"}
-        assert all(host in u for o in cfg.organy for u in o.zapisy.stranky)
+        own = [o for o in cfg.organy if o.jednotka == cfg.uzemi.obec.id or name.startswith("pardubice")]
+        assert {o.body for o in own if o.zapisy} == {"zmo", "rmo"}
+        assert all(host in u for o in own for u in o.zapisy.stranky)
 
 
 def test_document_without_votes_builds_a_meeting():
@@ -166,3 +167,77 @@ def test_a_web_about_the_whole_town_has_every_street():
     short = {"type": "LineString", "coordinates": [[13.8, 50.6], [13.8001, 50.6001]]}
     got = in_town([[1, "Školní"], [2, "Dubská"], [3, "Bez čáry"], [4, "Školní"]], {1: short, 2: line, 4: line})
     assert [(s.name, s.kod) for s in got] == [("Dubská", 2), ("Školní", 4)]
+
+
+
+# --- several organs of one type: the city's and the districts' (organy[].jednotka) ----------
+
+def test_one_assembly_and_council_per_unit():
+    """The city's ZM and a district's ZMO side by side; two assemblies of one unit are a mistake."""
+    from pathlib import Path
+    cfg = config.parse((Path(__file__).parents[1] / "config" / "priklady" / "usti.yaml").read_text())
+    assert {o.jednotka for o in cfg.organy if o.body == "zmo"} == {"usti", "mesto", "nestemice", "terasa", "strekov"}
+    raw = cfg.model_dump(mode="json", exclude_none=True)
+    raw["organy"].append({**raw["organy"][0], "id": "zm2"})
+    with pytest.raises(ValueError, match="nejvýš jedno zastupitelstvo"):
+        config.Config.model_validate(raw)
+
+
+def test_titles_with_month_names_and_without_a_number():
+    mesto = (r"Usnesení z (?P<num>\d+)\.\s+(?:(?P<kind>ustavujícího)\s+)?zasedání\b.*?konaného dne "
+             r"(?P<d>\d{1,2})\.\s*(?P<m>\w+)\s+(?P<y>\d{4})")
+    t = scrape.parse_title("Usnesení z 21. zasedání Zastupitelstva MO Ústí nad Labem - město konaného dne 16. září 2026", mesto)
+    assert (t["number"], t["date"].isoformat(), t["kind"]) == (21, "2026-09-16", "radne")
+    t = scrape.parse_title("Usnesení z 1. ustavujícího zasedání Zastupitelstva MO Ústí nad Labem - město "
+                           "konaného dne 24. listopadu 2026", mesto)
+    assert (t["date"].month, t["kind"]) == (11, "ustavujici")
+    # a typo on the page („květnana“) is still May; a word that is no month skips the document
+    assert scrape.parse_title("Usnesení z 3. zasedání X konaného dne 5. květnana 2025", mesto)["date"].month == 5
+    assert scrape.parse_title("Usnesení z 3. zasedání X konaného dne 5. jara 2025", mesto) is None
+    terasa = (r"Usnesení z (?:(?P<num>\d+)\.\s+)?(?:(?P<kind>ustavujícího|mimořádného)\s+)?zasedání ZMO ze dne "
+              r"(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})")
+    assert scrape.parse_title("Usnesení z ustavujícího zasedání ZMO ze dne 10. 11. 2014", terasa)["number"] == 1
+    assert scrape.parse_title("Usnesení z mimořádného zasedání ZMO ze dne 18. 12. 2014", terasa) is None
+
+
+def _with_district_organ(monkeypatch):
+    from petka.usneseni import organy
+    cfg = config.get()
+    extra = config.Organ(id="zmo-jinde", nazev="Zastupitelstvo městského obvodu Jinde", zkratka="ZMO Jinde",
+                         jednotka="jinde", mandatu=15,
+                         zapisy=config.Zapisy(stranky=["https://jinde.example/usneseni"], cislo=r"\d+/\d+Z/\d{2}"))
+    monkeypatch.setattr(config, "get", lambda: cfg.model_copy(update={"organy": [*cfg.organy, extra]}))
+    return organy
+
+
+def test_resolutions_of_another_units_organ_carry_its_id(monkeypatch):
+    """Numbers repeat between organs: the district's 156/10Z/23 is not the city's."""
+    from petka.usneseni import build, parse
+    organy = _with_district_organ(monkeypatch)
+    assert organy.organ("zmo").id == "zmo" and organy.zkratka("zmo-jinde") == "ZMO Jinde"
+    assert organy.resolution_uid("zmo", "156-10z-23") == "156-10z-23"
+    assert organy.resolution_uid("zmo-jinde", "156-10z-23") == "zmo-jinde-156-10z-23"
+    doc = {"body": "zmo", "organ": "zmo-jinde", "number": 10, "kind": "radne", "date": "2023-12-18",
+           "url": "https://x/10.pdf", "title": "10. ZMO"}
+    m = build.build(doc, DOC, parse.plain(DOC, doc, r"\d+/\d+Z/\d{2}"))
+    assert (m.id, m.organ, m.body) == ("zmo-jinde-2023-12-18-10", "zmo-jinde", "zmo")
+    assert m.resolutions[0]["uid"] == "zmo-jinde-156-10z-23"
+
+
+def test_own_organs_keep_their_addresses():
+    """The web's own organs (Pardubice V: zmo, rmo) keep meeting ids and resolution addresses."""
+    import datetime as dt
+    d = scrape.Document(body="zmo", year=2025, url="https://x", title="t", number=20, date=dt.date(2025, 12, 17), organ="zmo")
+    assert d.meeting_id == "zmo-2025-12-17-20"
+    assert scrape.Document(body="zmo", year=2025, url="https://x", title="t", number=20,
+                           date=dt.date(2025, 12, 17)).meeting_id == "zmo-2025-12-17-20"
+
+
+def test_pages_name_another_units_organ(monkeypatch):
+    from petka.web import render
+    _with_district_organ(monkeypatch)
+    assert render.kdo({"organ": "zmo", "body": "zmo"}) == "Zastupitelstvo"
+    assert render.kdo({"organ": "rmo", "body": "rmo"}, 2) == "rady"
+    assert render.kdo({"organ": "zmo-jinde", "body": "zmo"}) == "Zastupitelstvo městského obvodu Jinde"
+    assert render.kdo({"organ": "zmo-jinde", "body": "zmo"}, 2) == "Zastupitelstva městského obvodu Jinde"
+    assert render.kdo({"organ": None, "body": "rmo"}) == "Rada"

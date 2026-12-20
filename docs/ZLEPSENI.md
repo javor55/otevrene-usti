@@ -151,3 +151,30 @@ nebo na prázdné databázi, nemohly odhalit. Ověřit to šlo jen skutečným n
 ukončí spojení), Místa z Overpass (overpass-api.de nepovolený) ani Dopravu (chybí předplatné
 NDIC). Na serveru s běžným přístupem k internetu je potřeba je spustit jednou ručně
 (`petka beh update`, `petka beh mista`).
+
+## 10. Usnesení obvodů vedle usnesení města (20. 12. 2026)
+
+**Co:** jedno nasazení sbírá usnesení víc orgánů téhož druhu: v Ústí zastupitelstvo a radu
+města a všech čtyř obvodů (10 orgánů). Orgán má vlastní id v datech (`meetings.organ`,
+`resolutions.organ`, migrace 028), v adrese jednání a u cizích jednotek i v adrese usnesení;
+stránky, filtry, API, MCP a otevřená data ho uvádějí. Konfigurace hlídá, že každá jednotka má
+nejvýš jedno zastupitelstvo a jednu radu. Názvy odkazů mohou psát měsíc slovem. `usneseni
+process` bez klíče k modelu rozdělí dokumenty bez hlasování (dřív spadl na obohacení).
+
+**Proč:** obvody rozhodují o věcech, které lidi potkávají nejvíc (prodeje a pronájmy pozemků,
+parky, akce), a jejich usnesení jsou rozházená na čtyřech webech. Jedno vyhledávání nad všemi
+je to, co portál přidává. Ústí navíc obvody ke 30. 4. 2027 ruší: usnesení obvodů za 2018–2026
+zůstanou na portálu jako dohledatelný archiv, i když weby obvodů zaniknou.
+Pardubice V se nemění: jejich orgány mají id `zmo` a `rmo`, takže adresy zůstávají.
+
+**Zatím ne:**
+- Stránka zastupitelů a docházka jsou jen pro orgány s hlasováním; obvody Ústí je nemají
+  (dokumenty hlasování neobsahují).
+- Vazby „ruší usnesení č. …“ rozpoznávají jen pardubický formát čísel (`N/YYYY`); ústecké
+  `12/3R/26` zatím propojené nejsou.
+- Web pro jeden obvod (vlastní doména v `uzemi.weby`) ukazuje i usnesení ostatních orgánů;
+  výchozí filtr na vlastní jednotku by se hodil.
+- Starší usnesení Severní Terasy (2014–2022) jsou neanonymizovaná (jména kupujících, dlužníků);
+  vzor je vědomě vynechává. Pokud je chceme, je potřeba vyřešit začernění osobních údajů.
+- Počet členů ZMO Střekov (15) ověřit, web obvodu ukazuje složení z let 2014–2018.
+

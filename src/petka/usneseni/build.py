@@ -22,11 +22,13 @@ from dataclasses import asdict, dataclass, field
 
 from .. import config
 from . import members as reg
+from . import organy
 from .parse import counts_in_raw, normalize_number, number_lines, resolution_numbers_in_text
 from .text import clean_block, fold, slug, ws
 
 OPTIONS = ("pro", "proti", "zdrzel", "nehlasoval")
-SEATS = {o.body: o.mandatu for o in config.get().organy}   # zmo | rmo -> members (configuration)
+# organ id -> members (configuration); by type too, for documents indexed before organs had ids
+SEATS = {o.body: o.mandatu for o in reversed(config.get().organy)} | {o.id: o.mandatu for o in config.get().organy}
 
 
 @dataclass
@@ -40,7 +42,7 @@ class Issue:
 @dataclass
 class Meeting:
     id: str
-    body: str
+    body: str                   # zmo | rmo: the organ's type
     term: str
     number: int
     kind: str
@@ -56,6 +58,7 @@ class Meeting:
     members: dict = field(default_factory=dict)   # member id -> {name, list}
     issues: list = field(default_factory=list)
     model_notes: list = field(default_factory=list)
+    organ: str = ""             # the organ's id (petka.config.Organ.id)
 
     @property
     def status(self) -> str:
@@ -77,6 +80,8 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
     lines, _ = number_lines(text)
     h = parsed["header"]
     body = h["body"]
+    # the organ comes from the index (several organs of one type: the city's and the districts')
+    organ = doc.get("organ") or (organy.organ(body).id if organy.organ(body) else body)
     date = dt.date.fromisoformat(h["date"])
     term = reg.term_for(date, h.get("number"))
     issues: list[Issue] = []
@@ -114,9 +119,9 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
     if len(set(everyone)) != len(everyone):
         issue("error", "attendance-duplicate", "a member is listed twice in attendance")
     plain = bool(parsed.get("bez_hlasovani"))
-    if not plain and len(set(everyone)) != SEATS[body]:
+    if not plain and len(set(everyone)) != SEATS.get(organ, SEATS.get(body)):
         issue("warn", "attendance-size",
-              f"{len(set(everyone))} members in attendance lists, body has {SEATS[body]} seats")
+              f"{len(set(everyone))} members in attendance lists, body has {SEATS.get(organ, SEATS.get(body))} seats")
 
     events = []
     for e in parsed["presence_events"]:
@@ -149,7 +154,7 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
                        "speakers": [s for s in spk if s]})
     agenda_by_key = {_agenda_key(a["no"]): a for a in agenda}
 
-    quorum = SEATS[body] // 2 + 1
+    quorum = SEATS.get(organ, SEATS.get(body, 0)) // 2 + 1
 
     # votes
     vote_line_starts = {v["line"] for v in parsed["votes"]} | {v["last_line"] for v in parsed["votes"]}
@@ -240,14 +245,14 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
             issue("error", "resolution-no-vote", f"{number}: no vote found", fl)
         a = agenda_by_key.get(_agenda_key(r["agenda_no"]))
         resolutions.append({
-            "number": number, "uid": slug(number), "agenda_no": r["agenda_no"],
+            "number": number, "uid": organy.resolution_uid(organ, slug(number)), "agenda_no": r["agenda_no"],
             "agenda_title": a["title"] if a else None, "first_line": fl,
             "text": text_clean, "responsible": r["responsible"], "deadline": r["deadline"],
             "status": status, "verbs": verbs(text_clean),
         })
 
     return Meeting(
-        id=f"{body}-{h['date']}-{h['number']}", body=body, term=term.id, number=h["number"],
+        id=f"{organ}-{h['date']}-{h['number']}", body=body, organ=organ, term=term.id, number=h["number"],
         kind=h["kind"], date=date, place=h["place"], source_url=doc.get("url", ""),
         source_title=doc.get("title", ""), attendance=att, attendance_raw=parsed["attendance"],
         agenda_items=agenda, resolutions=resolutions, votes=votes, members=people,
