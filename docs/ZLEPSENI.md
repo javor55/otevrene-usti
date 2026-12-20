@@ -170,11 +170,27 @@ Pardubice V se nemění: jejich orgány mají id `zmo` a `rmo`, takže adresy z�
 **Zatím ne:**
 - Stránka zastupitelů a docházka jsou jen pro orgány s hlasováním; obvody Ústí je nemají
   (dokumenty hlasování neobsahují).
-- Vazby „ruší usnesení č. …“ rozpoznávají jen pardubický formát čísel (`N/YYYY`); ústecké
-  `12/3R/26` zatím propojené nejsou.
+- ~~Vazby „ruší usnesení č. …“ jen pro pardubický formát~~ – hotovo, viz kap. 11.
 - Web pro jeden obvod (vlastní doména v `uzemi.weby`) ukazuje i usnesení ostatních orgánů;
   výchozí filtr na vlastní jednotku by se hodil.
 - Starší usnesení Severní Terasy (2014–2022) jsou neanonymizovaná (jména kupujících, dlužníků);
   vzor je vědomě vynechává. Pokud je chceme, je potřeba vyřešit začernění osobních údajů.
 - Počet členů ZMO Střekov (15) ověřit, web obvodu ukazuje složení z let 2014–2018.
+
+## 11. Zrušená a změněná usnesení i ve formátu Ústí (20. 12. 2026)
+
+**Co:** vazby „revokuje / ruší / mění usnesení č. …“ se rozpoznají i u čísel s číslem jednání
+(`258/16R/23`, Ústí a obvody): s názvem orgánu nebo zalomením stránky mezi slovesem a číslem,
+„usn. č.“, i částečné („revokuje body B) a C) usnesení … č. 180/18Z/26“). Cíl se hledá v rámci
+téže obce či obvodu (zastupitelstvo smí rušit usnesení rady; Z/R v čísle je rozliší), ne napříč
+obvody, kde se čísla opakují. Mezi slovesem a číslem nesmí stát jiné číslo usnesení, jinak by
+se vazba natáhla přes dvě usnesení.
+
+**Proč:** zrušené usnesení, které se tváří jako platné, lidi mate nejvíc. Ověřeno na 84 PDF
+obvodů (8 vazeb, 0 falešných) a v Dockeru: stránka usnesení 887/53R/26 RMO Ústí-město ukazuje
+„Později zrušeno usnesením 982/58R/26“.
+
+**Zatím ne:** překlepy v dokumentech zůstávají nepropojené (RMO Ústí-město 1022/60R/26 ruší
+„803/48R/26“, schůze 48 byla ale v roce 2025); starší čísla Neštěmic (`Z/76/15`) a „184/mim.“
+se nerozpoznají.
 

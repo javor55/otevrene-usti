@@ -206,7 +206,7 @@ sekce:
   jen podle čísla jako dřív. Stránky jmenují cizí orgán celým názvem („Rada městského obvodu
   Ústí nad Labem-město“), filtr „Orgán“ a přehled jednání nabídnou každý orgán zvlášť, `zkratka`
   orgánu je jeho popisek v přehledu („ZMO Střekov“). Zrušení usnesení se dohledává jen v rámci
-  téhož orgánu.
+  téže obce nebo obvodu (čísla `…Z/…` a `…R/…` rozliší zastupitelstvo a radu).
 - **Měsíc slovem.** Skupina `m` ve `vzor` smí zachytit i „září“, „listopadu“ (2. pád); rozhoduje
   začátek slova, takže projde i překlep „květnana“. Ustavující jednání smí být bez `num`
   (je vždy č. 1), jiný název bez čísla se přeskočí. Nečitelné datum dokument přeskočí s varováním.

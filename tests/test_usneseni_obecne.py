@@ -241,3 +241,21 @@ def test_pages_name_another_units_organ(monkeypatch):
     assert render.kdo({"organ": "zmo-jinde", "body": "zmo"}) == "Zastupitelstvo městského obvodu Jinde"
     assert render.kdo({"organ": "zmo-jinde", "body": "zmo"}, 2) == "Zastupitelstva městského obvodu Jinde"
     assert render.kdo({"organ": None, "body": "rmo"}) == "Rada"
+
+
+def test_revocations_with_the_meeting_in_the_number():
+    """Ústí and its districts: „258/16R/23“, the organ's name or a page break before the number."""
+    from petka.usneseni.relations import links
+    t = ("Rada městského obvodu po projednání A) revokuje usnesení č. 258/16R/23 ze 16. schůze Rady "
+         "městského obvodu Ústí n. L.- město konané dne 11. října 2023, B) schvaluje …")
+    assert links(t, "rmo") == [{"type": "rusi", "target": "258/16R/23", "scope": "cele", "detail": None}]
+    t = "A) ruší usnesení Rady městského obvodu Ústí nad Labem - město č. 928/55R/26 ze dne 24. 6. 2026;"
+    assert links(t, "rmo")[0]["target"] == "928/55R/26"
+    t = "A) revokuje Stránka 3 z 11 Městský obvod Ústí nad Labem - město usn. č. 855/52R/26 z 52. schůze"
+    assert links(t, "rmo")[0]["target"] == "855/52R/26"
+    t = ("A) revokuje body B) a C) usnesení Zastupitelstva městského obvodu Ústí nad Labem - Neštěmice "
+         "č. 180/18Z/26 ze dne 25. 3. 2026")
+    assert links(t, "zmo") == [{"type": "rusi", "target": "180/18Z/26", "scope": "cast", "detail": "body B) a C)"}]
+    # another resolution's number in between: not a link across two resolutions
+    assert links("mění a 687/48R/24 Revokace usnesení č. 657/46R/24", "rmo") == []
+    assert links("mění obecně závazná vyhláška č. 3/2022 o místním poplatku", "rmo") == []

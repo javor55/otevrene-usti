@@ -189,8 +189,10 @@ def _relations(conn) -> int:
     """Recompute revoke/amend links across the whole database (targets may be in any meeting)."""
     conn.execute("DELETE FROM resolution_relations")
     rows = conn.execute("SELECT uid, number, body, organ, status, text FROM resolutions").fetchall()
-    # numbers repeat between organs (the city's and a district's 12/3R/26): an organ revokes its own
-    by_number = {(r["organ"], r["number"]): r["uid"] for r in rows}
+    # numbers repeat between units (the city's and a district's 12/3R/26), not within one: the
+    # Z/R in the number tells the assembly's from the council's, which may revoke each other's
+    unit = {o.id: o.jednotka for o in config.get().organy}
+    by_number = {(unit.get(r["organ"], r["organ"]), r["number"]): r["uid"] for r in rows}
     n = 0
     for r in rows:
         for link in relations.links(r["text"], r["body"]):
@@ -200,7 +202,7 @@ def _relations(conn) -> int:
                 """INSERT INTO resolution_relations (source_uid, type, target_number, target_uid,
                      scope, detail, effective) VALUES (%s,%s,%s,%s,%s,%s,%s)
                    ON CONFLICT DO NOTHING""",
-                (r["uid"], link["type"], link["target"], by_number.get((r["organ"], link["target"])),
+                (r["uid"], link["type"], link["target"], by_number.get((unit.get(r["organ"], r["organ"]), link["target"])),
                  link["scope"], link["detail"], r["status"] in ("prijato", "castecne")))
             n += 1
     return n
