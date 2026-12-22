@@ -34,7 +34,14 @@ uv sync
 createdb usneseni          # Postgres s rozšířením pgvector
 uv run petka config validate config/priklady/usti.yaml
 PETKA_CONFIG=config/priklady/usti.yaml uv run petka serve --port 8099
-uv run pytest              # s databází: TEST_DATABASE_URL=postgresql://…
+uv run pytest              # bez databáze; testy, které ji potřebují, se přeskočí
+```
+
+Všechny testy (stejně je pouští CI) potřebují prázdný Postgres s pgvectorem, nic se v něm nepřipravuje:
+
+```bash
+docker run -d --name testdb -e POSTGRES_PASSWORD=test -p 5433:5432 pgvector/pgvector:pg17
+TEST_DATABASE_URL=postgresql://postgres:test@localhost:5433/postgres uv run pytest
 ```
 
 Portál se nastavuje jedním souborem YAML ([ADR 0003](docs/adr/0003-konfigurace-uzemi-a-sekci.md)).

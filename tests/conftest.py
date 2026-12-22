@@ -1,8 +1,9 @@
 """The tests' database is their own: the schema `petka_test` of the local database (or
 TEST_DATABASE_URL), emptied and migrated once per run, so tests never touch the data a dev server
-shows. Without a database (CI) the pool fails at once instead of waiting 30 s per query, so the
+shows. An empty database with pgvector available is enough. Without a database the pool fails at once instead of waiting 30 s per query, so the
 pages that fall back don't make the suite take minutes; tests that need the database skip
-themselves ("no local database")."""
+themselves ("no local database"). A TEST_DATABASE_URL that doesn't answer is an error, so CI can't
+pass with those tests silently skipped."""
 
 import os
 from pathlib import Path
@@ -34,11 +35,17 @@ def _reachable() -> bool:
 def _own_database():
     if _reachable():
         with psycopg.connect(_base, autocommit=True) as conn:
+            # in public, as in production: the migrations would put them into the tests' schema, but
+            # f_unaccent (001_init.sql) names public.unaccent
             conn.execute(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE")
+            for ext in ("vector", "unaccent", "pg_trgm"):
+                conn.execute(f"CREATE EXTENSION IF NOT EXISTS {ext} SCHEMA public")
             conn.execute(f"CREATE SCHEMA {SCHEMA}")
         db.migrate()
         yield
         return
+    if os.environ.get("TEST_DATABASE_URL"):
+        pytest.exit("TEST_DATABASE_URL is set but the database doesn't answer", returncode=1)
 
     def unavailable():
         raise psycopg.OperationalError("no database (tests)")

@@ -2,6 +2,8 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
+**Hotové tickety (doplněno po auditu):** ID-001, ID-002. Část 1 popisuje stav před opravami.
+
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
 prázdnou databází, web Ústí za `deploy/compose/Caddyfile` (Caddy 2.6.2, HTTP na localhostu, jen
@@ -89,36 +91,38 @@ Společné pro všechny tickety:
 
 - Konfigurace se čte z YAML (`PETKA_CONFIG`), vzory jsou v `config/priklady/`. Nic nového nesmí natvrdo
   předpokládat konkrétní město.
-- Testy: `TEST_DATABASE_URL=postgresql://… uv run pytest -q`. Dokud není hotové ID-002, je v čisté
-  databázi potřeba předem spustit `CREATE EXTENSION vector`, `unaccent` a `pg_trgm` ve schématu `public`.
+- Testy: `TEST_DATABASE_URL=postgresql://… uv run pytest -q`, stačí prázdný Postgres
+  s pgvectorem (README, „Lokální běh“).
 - Po změně modelů v `src/petka/config.py` přegenerovat schéma: `uv run petka config schema > config/schema.json`.
 - Texty pro lidi česky, tajné hodnoty nikdy do gitu ani do konfigurace.
 
 ## P0 – Blocker
 
 ### [ID-001] Zavřít redakci karet, která věří hlavičce X-Auth-User
+- **Stav:** Hotovo 22. 12. 2026. Zapnutí redakce popisuje `docs/NASAZENI.md`, krok 6.
 - **Kategorie:** `Security`
 - **Priorita:** `P0 - Blocker`
 - **Dotčené soubory:** `src/petka/uredni_deska/web.py`, `deploy/compose/Caddyfile`, `.env.example`, `docs/NASAZENI.md`, `tests/test_deska_cluster.py`
 - **Popis problému:** `_reviewer()` pustí na `/radnice/uredni-deska/navrhy` každého, kdo pošle neprázdnou hlavičku `X-Auth-User`. Spoléhá na ingress v Kubernetes, který ji zvenku odstraňuje. `docker-compose.yml` ani `deploy/compose/Caddyfile` to nedělají. Kdokoli tak může číst nevydané návrhy, včetně těch zadržených kvůli osobním údajům, a přes `POST /navrhy/{nid}/vydat` a `/zahodit` je vydat nebo zahodit. `_same_site()` nepomůže, `Origin` si útočník nastaví. **Ověřeno spuštěním** za Caddyfilem z repozitáře: bez hlavičky 404, s hlavičkou 200, `POST …/vydat` 303.
 - **Navrhované řešení:** (1) V `_reviewer()` hlavičku přijmout jen tehdy, když je nastavená nová proměnná `REVIEW_PROXY_SECRET` a požadavek nese shodnou hlavičku `X-Review-Secret` (porovnat přes `hmac.compare_digest`). Výchozí stav bez proměnné: vždy 404. (2) V Caddyfile uvnitř `reverse_proxy web:8080 { … }` přidat `header_up -X-Auth-User` a `header_up -X-Review-Secret`. (3) Proměnnou popsat v `.env.example` a v `docs/NASAZENI.md`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Bez `REVIEW_PROXY_SECRET` vrací GET i POST pod `/radnice/uredni-deska/navrhy` 404 s jakoukoli hlavičkou `X-Auth-User`.
-  - [ ] Se správným tajemstvím a uživatelem redakce funguje, se špatným vrací 404; obojí kryje test.
-  - [ ] Caddyfile obě hlavičky od klienta odstraňuje a projde `caddy validate`.
+  - [x] Bez `REVIEW_PROXY_SECRET` vrací GET i POST pod `/radnice/uredni-deska/navrhy` 404 s jakoukoli hlavičkou `X-Auth-User`.
+  - [x] Se správným tajemstvím a uživatelem redakce funguje, se špatným vrací 404; obojí kryje test.
+  - [x] Caddyfile obě hlavičky od klienta odstraňuje a projde `caddy validate`.
 - **Závislosti:** Žádné
 
 ## P1 – High
 
 ### [ID-002] Opravit testy bez databáze a na čisté databázi, aby prošlo CI
+- **Stav:** Hotovo 22. 12. 2026, ověřeno místně; běh na GitHubu je potřeba zkontrolovat v záložce Actions.
 - **Kategorie:** `Bug`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `.github/workflows/docker.yml`, `tests/conftest.py`, `tests/test_konfigurace_sekci.py`, `README.md`
 - **Popis problému:** Workflow pouští `uv run pytest -q` bez Postgresu. **Ověřeno spuštěním:** bez databáze skončí 2 testy chybou (`test_brand_of_a_new_town_is_its_own`, `test_original_portal_keeps_its_brand`), protože čtou `/radnice/usneseni`, která bez databáze vrátí chybovou stránku. Krok sestavení obrazu se pak nespustí. Druhá závada: na nové databázi skončí všechny testy chybou `text search dictionary "public.unaccent" does not exist`. `conftest.py` nastaví `search_path=petka_test,public`, takže `CREATE EXTENSION` z `migrations/001_init.sql` založí rozšíření v testovacím schématu a funkce `f_unaccent` hledá `public.unaccent`.
 - **Navrhované řešení:** (1) V `_own_database()` před `db.migrate()` založit `vector`, `unaccent` a `pg_trgm` příkazem `CREATE EXTENSION IF NOT EXISTS … SCHEMA public`. (2) Ve workflow přidat službu `pgvector/pgvector:pg17` s healthcheckem a proměnnou `TEST_DATABASE_URL`. (3) V obou testech kontrolu stránky usnesení bez databáze přeskočit. (4) Testy spouštět i pro `pull_request`, sestavení a push obrazu jen pro `main`. (5) Ověřit, že jsou v repozitáři zapnuté Actions.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `uv run pytest -q` projde bez databáze (0 failed).
-  - [ ] Testy projdou proti čerstvému kontejneru `pgvector/pgvector:pg17` bez ruční přípravy.
+  - [x] `uv run pytest -q` projde bez databáze (0 failed).
+  - [x] Testy projdou proti čerstvému kontejneru `pgvector/pgvector:pg17` bez ruční přípravy.
   - [ ] Workflow proběhne zeleně s databází a na `main` publikuje obraz.
 - **Závislosti:** Žádné
 
