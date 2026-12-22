@@ -18,8 +18,9 @@ from .. import llm as llms
 from .. import obvody
 
 PROMPT_VERSION = "kvalita-v2"   # v2: portal and unit named from the configuration
-# the check decides what goes out without a person, so it stays on the stronger model whatever writes
-REVIEW_MODEL = os.environ.get("LLM_REVIEW_MODEL", "claude-opus-5-5")
+# the check decides what goes out without a person, so it stays on the stronger model whatever writes;
+# with another service than Claude the service's own model (LLM_MODEL) unless LLM_REVIEW_MODEL says
+REVIEW_MODEL = os.environ.get("LLM_REVIEW_MODEL") or ("claude-opus-5-5" if llms.is_claude() else None)
 MAX_ATTEMPTS = 3        # how many times a card is written before it waits for a person
 ACCURACY_MIN = 4        # 3 means an error in a less important fact: not without a person
 LEVELS = {"spolehlive": "Spolehlivé", "pozor": "Buďte obezřetní", "spatne": "Něco je špatně"}

@@ -19,7 +19,7 @@ Na konci je [kontrolní seznam před spuštěním](#10-kontrolní-seznam-před-s
 | Doména | např. `otevreneusti.cz` | záznam A (a AAAA) na IP serveru |
 | Porty | dovnitř 80 a 443 (443/udp pro HTTP/3), SSH | port 8080 ven nepouštět |
 | Odchozí internet | weby města a obvodů, ČÚZK, OpenStreetMap a další zdroje | seznam v [kroku 9](#9-když-něco-nejde) |
-| Klíč Claude API | nepovinný | bez něj vše běží, jen chybí srozumitelné karty úřední desky a názvy či shrnutí usnesení (krok 3) |
+| Klíč k AI (Claude, OpenAI, Mistral, Gemini) nebo vlastní Ollama | nepovinný | bez něj vše běží, jen chybí srozumitelné karty úřední desky a názvy či shrnutí usnesení (krok 3) |
 
 ## 2. Příprava serveru
 
@@ -50,7 +50,7 @@ nepište: konfigurace je vidět v /admin a v historii verzí.
 | `DOMENA` | pro HTTPS | doména portálu (krok 6) | HTTPS sestava nenastartuje |
 | `ADMIN_TOKEN` | ne | zapne `/admin` (editor konfigurace); dlouhý náhodný řetězec, slouží jako heslo | `/admin` je vypnutá (404) |
 | `ANTHROPIC_API_KEY` | ne | zpracování jazykovým modelem: karty úřední desky „lidsky“, názvy, shrnutí, témata a místa u usnesení | stránky fungují; deska ukazuje původní názvy oznámení, usnesení mají názvy z dokumentu |
-| `LLM_MODEL` | ne | jiný model Claude (např. levnější) | výchozí model v `src/petka/llm.py` |
+| `LLM_BACKEND`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | ne | jiná AI než Claude, viz [Která AI](#která-ai); samotné `LLM_MODEL` vybere jiný model Claude | Claude, výchozí model v `src/petka/llm.py` |
 | `EMBED_URL`, `EMBED_MODEL` | ne | vyhledávání podle významu: server s rozhraním `/v1/embeddings` (např. Ollama s modelem `bge-m3`, výchozí `EMBED_MODEL`) | hledání jen podle slov (fulltext), funguje dobře, jen nenajde synonyma |
 | `NDIC_URL`, `NDIC_USER`, `NDIC_PASSWORD` | ne | uzavírky silnic z NDIC (ŘSD), předplatné na dopravniinfo.gov.cz | sekce Uzavírky je prázdná, úloha se přeskočí |
 | `SENTRY_DSN` | ne | hlášení chyb (Sentry / GlitchTip) | chyby jen v logu |
@@ -58,6 +58,44 @@ nepište: konfigurace je vidět v /admin a v historii verzí.
 | `KUMA_PUSH_URL` | ne | „jsem naživu“ pro Uptime Kuma | |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | ne | upozornění v prohlížeči (Můj přehled); vytvoří `docker compose run --rm web petka muj-prehled-vapid` | upozornění nejsou |
 | `PORT` | ne | port webu bez HTTPS sestavy (výchozí 8080) | |
+
+### Která AI
+
+Claude není povinný. Aplikace umí každou službu s rozhraním „chat completions“ jako OpenAI:
+
+| Služba | `.env` |
+|---|---|
+| Claude (výchozí) | `ANTHROPIC_API_KEY=…` |
+| OpenAI | `LLM_BACKEND=openai`, `LLM_MODEL=…`, `LLM_API_KEY=…` |
+| Mistral | `LLM_BACKEND=mistral`, `LLM_MODEL=…`, `LLM_API_KEY=…` |
+| Google Gemini | `LLM_BACKEND=gemini`, `LLM_MODEL=…`, `LLM_API_KEY=…` |
+| Ollama (vlastní server) | `LLM_BACKEND=ollama`, `LLM_MODEL=…`, `LLM_BASE_URL=http://<server>:11434/v1` |
+| vLLM a cokoli jiného | `LLM_BACKEND=openai`, `LLM_MODEL=…`, `LLM_BASE_URL=https://…/v1`, případně `LLM_API_KEY` |
+
+`LLM_MODEL` je název modelu, jak ho uvádí služba. Po nastavení vyzkoušet jedním dotazem:
+
+```sh
+docker compose run --rm web petka model                     # klíč, formát odpovědi, čeština
+docker compose run --rm -v ./x.pdf:/x.pdf:ro web petka model --pdf /x.pdf     # i čtení přílohy
+```
+
+Další nastavení (nepovinné):
+
+| Proměnná | K čemu |
+|---|---|
+| `LLM_DESKA_MODEL`, `LLM_REVIEW_MODEL` | jiný model na psaní karet úřední desky a na jejich kontrolu (u kontroly dejte ten lepší, rozhoduje o zveřejnění bez člověka) |
+| `LLM_PDF` | jak posílat PDF: `text` (výchozí: text dokumentu, sken jako obrázky stránek), `obrazky` (vždy obrázky, model vidí i výkresy a mapy), `soubor` (celé PDF, jen služby, které to umí) |
+| `LLM_PDF_STRAN` | nejvýš kolik stránek jako obrázky (výchozí 8) |
+| `LLM_REASONING=1` | posílat hloubku přemýšlení (`reasoning_effort`), jen modely, které to umí |
+| `LLM_POPIS` | jak model jmenovat na webu: `Model\|provozovatel`, např. `Llama\|e-INFRA CZ` (v `.env` bez zpětného lomítka) |
+
+- Každá odpověď se kontroluje proti schématu; která nesedí, na web se nedostane.
+- Obrázky (skeny, karty desky s výkresem) potřebují model, který umí číst obrázky.
+- **Ollama:** v kontejneru není `localhost` váš server, proto `LLM_BASE_URL`. Zvyšte délku
+  kontextu (`OLLAMA_CONTEXT_LENGTH=32768`), jinak se dlouhé dokumenty tiše oříznou.
+- Stránka Soukromí a metodika jmenují nastavený model a službu, které dokumenty dostává.
+- Prompty jsou odladěné na Claude. Jiný model nejdřív porovnejte na vzorku (asi 20 usnesení a
+  20 oznámení), než ho pustíte bez dohledu. Už hotové výsledky se výměnou modelu nepřepočítají.
 
 **Kolik stojí model.** Platí se podle spotřebovaných tokenů. První běh zpracuje všechna
 usnesení od data `sekce.usneseni.od` (u Ústí od 1. 10. 2022 je to **512 jednání** města a
@@ -223,13 +261,13 @@ dc up -d --build                           # bootstrap provede migrace databáze
 | mapy jsou šedé | chybí `.pmtiles` (krok 5), nebo nesouhlasí cesta s `uzemi.mapa.pmtiles` |
 | úloha opakovaně selhává | `dc exec scheduler petka beh <úloha>` ukáže chybu; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
 | `update` hlásí „gave up after 3 attempts“ | dokument se nepodařilo zpracovat; `dc exec web usneseni check <id>`; po opravě smazat záznam z `attempts.json` ve svazku `data` |
-| usnesení bez názvů a shrnutí | chybí `ANTHROPIC_API_KEY`; po doplnění `dc restart scheduler`, doplní se při dalším `update` |
+| usnesení bez názvů a shrnutí | chybí klíč k AI (`dc exec web petka model` řekne co); po doplnění `.env` `dc up -d`, doplní se při dalším `update` |
 
 **Kam aplikace přistupuje** (pro firewall s omezeným odchozím provozem): weby a soubory města a
 obvodů (`www.usti.cz`, `rmzm.mag-ul.cz`, `www.mesto-ul.cz`, `www.nestemice.eu`,
 `www.severni-terasa.cz`, `www.strekov.cz`, `zakazky.usti.cz`, `mapy.usti.cz`), ČÚZK
 (`ags.cuzk.gov.cz`, RÚIAN), OpenStreetMap (`overpass-api.de`), Claude API
-(`api.anthropic.com`), volitelně server `EMBED_URL`, NDIC, Sentry, ntfy, Let's Encrypt (Caddy). Přesný seznam pro
+(`api.anthropic.com`) nebo zvolená AI, volitelně server `EMBED_URL`, NDIC, Sentry, ntfy, Let's Encrypt (Caddy). Přesný seznam pro
 jiné město plyne z `zdroje:` a `organy:` v konfiguraci.
 
 ## 10. Kontrolní seznam před spuštěním

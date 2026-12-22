@@ -203,7 +203,7 @@
   <figcaption class="muted">Největší přesuny v této změně rozpočtu, ne všechny položky. Částky podle tabulek v příloze oznámení.</figcaption>
 </figure>
 {% endif %}
-<p class="note ai-note">{% if d.cluster == 'doruceni' %}Text je jednotná šablona bez údajů z oznámení.{% elif d.reviewed_by == 'model' %}Polidštěnou verzi připravil jazykový model Claude z oznámení a jeho příloh. Vyšla po automatické kontrole, člověk ji před zveřejněním nečetl.{% else %}Polidštěnou verzi připravil jazykový model Claude z oznámení a jeho příloh a před zveřejněním ji zkontroloval člověk.{% endif %} Závazné je vždy originální oznámení níže. Chyba? Napište na <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.</p>
+<p class="note ai-note">{% if d.cluster == 'doruceni' %}Text je jednotná šablona bez údajů z oznámení.{% elif d.reviewed_by == 'model' %}Polidštěnou verzi připravil jazykový model {{ AI }} z oznámení a jeho příloh. Vyšla po automatické kontrole, člověk ji před zveřejněním nečetl.{% else %}Polidštěnou verzi připravil jazykový model {{ AI }} z oznámení a jeho příloh a před zveřejněním ji zkontroloval člověk.{% endif %} Závazné je vždy originální oznámení níže. Chyba? Napište na <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.</p>
 <section class="original" aria-labelledby="original-h">
   <h2 id="original-h">Originál na úřední desce</h2>
   <p class="muted">Takhle oznámení vyvěsil úřad. Odkaz vede na web úřadu, přílohy jsou původní dokumenty.</p>

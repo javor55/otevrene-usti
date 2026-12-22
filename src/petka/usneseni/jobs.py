@@ -429,7 +429,7 @@ def update() -> None:
             failures.append(f"{mid}: gave up after {MAX_ATTEMPTS} attempts, needs a person")
             continue
         try:
-            m = pipeline.process(mid, via=llm.default().backend, enrich=enrich)
+            m = pipeline.process(mid, via=llm.default().backend if enrich else "plain", enrich=enrich)
             log.info(pipeline.summarize(m))
         except Exception as e:
             log.exception("process %s failed", mid)

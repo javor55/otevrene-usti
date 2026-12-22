@@ -612,10 +612,14 @@ def street_photo(notice: dict, d: dict, feats: list[dict], visual: dict, out: Pa
 # --- making a draft ----------------------------------------------------------------------------
 
 def writer_llm() -> llms.LLM:
-    """Who writes the cards: through the API Sonnet (LLM_DESKA_MODEL), the check stays on the
-    stronger model (score.REVIEW_MODEL); on the CLI backend whatever LLM_CLI_MODEL says."""
-    if os.environ.get("LLM_BACKEND", "api") == "api":
+    """Who writes the cards: through the Claude API Sonnet (LLM_DESKA_MODEL), the check stays on the
+    stronger model (score.REVIEW_MODEL); on the CLI backend whatever LLM_CLI_MODEL says; with
+    another service LLM_DESKA_MODEL if set, else its LLM_MODEL."""
+    backend = os.environ.get("LLM_BACKEND", "api")
+    if backend == "api" and llms.is_claude():
         return llms.AnthropicAPI(os.environ.get("LLM_DESKA_MODEL", "claude-sonnet-5-5"))
+    if backend != "claude-cli" and os.environ.get("LLM_DESKA_MODEL"):
+        return llms.from_env(model=os.environ["LLM_DESKA_MODEL"])
     return llms.default()
 
 

@@ -107,6 +107,53 @@ def mesto(a) -> int:
     return town.main(a)
 
 
+MODEL_TEXT = """187/21Z/26 Prodej pozemku p. č. 2646 v k. ú. Střekov
+Zastupitelstvo městského obvodu po projednání A) schvaluje prodej pozemku p. č. 2646 o výměře 185 m2
+v k. ú. Střekov za cenu 300.400 Kč, B) ukládá starostovi podepsat kupní smlouvu. T: 30. 11. 2026"""
+MODEL_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["nazev", "shrnuti", "castka_kc"],
+    "properties": {"nazev": {"type": "string", "description": "Výstižný název česky, do 10 slov."},
+                   "shrnuti": {"type": "string", "description": "Jedna srozumitelná česká věta."},
+                   "castka_kc": {"type": "integer", "description": "Částka v Kč."}}}
+
+
+def model_cmd(a) -> int:
+    """One small question to the model the environment chooses: is the key right, does it keep the
+    schema, how is its Czech (docs/NASAZENI.md, krok 3). Before hundreds of documents go there."""
+    import time
+    from pathlib import Path
+
+    from . import llm
+    if p := llm.problem():
+        print(f"Model není nastavený: {p}", file=sys.stderr)
+        return 1
+    m = llm.default()
+    print(f"model: {m.model_id} ({m.backend}{', ' + m.base_url if hasattr(m, 'base_url') else ''})")
+    system = "Jsi redaktor městského portálu. Popiš usnesení věcně a srozumitelně česky, nic si nevymýšlej."
+    t = time.monotonic()
+    usage = llm.track_usage()
+    try:
+        out = m.structured(system, MODEL_TEXT, MODEL_SCHEMA, effort="low", max_tokens=8000)
+        ok = out["castka_kc"] == 300400
+        print(f"odpověď: {out['nazev']}\n         {out['shrnuti']}\nčástka:  {out['castka_kc']} Kč"
+              f" ({'správně' if ok else 'ŠPATNĚ, má být 300400'})")
+        if a.pdf:
+            schema = {"type": "object", "additionalProperties": False, "required": ["obsah"],
+                      "properties": {"obsah": {"type": "string", "description": "O čem dokument je, jedna věta."}}}
+            print("PDF:     " + m.structured_files(system, "O čem je příloha?", [Path(a.pdf)], schema,
+                                                   effort="low", max_tokens=8000)["obsah"])
+    except Exception as e:  # noqa: BLE001 (whatever the service says is the answer here)
+        print(f"Model neodpověděl správně: {e}", file=sys.stderr)
+        return 1
+    tokens = f", tokenů {usage['input']} + {usage['output']}" if usage["calls"] else ""
+    print(f"v pořádku za {time.monotonic() - t:.1f} s{tokens}" if ok else "model odpovídá, ale nepřesně: vyzkoušejte lepší")
+    return 0 if ok else 1
+
+
+def _model_args(p) -> None:
+    p.add_argument("--pdf", help="vyzkoušet i čtení přílohy (karty úřední desky)")
+
+
 def _mesto_args(p) -> None:
     from . import mesto as town
     town.args(p)
@@ -120,6 +167,8 @@ def _config_args(p) -> None:
 PORTAL = [
     Command("config", "check the configuration file or print its JSON Schema (petka.config)", config_cmd, _config_args),
     Command("mesto", "print the uzemi block of a new town's configuration from RÚIAN (docs/NOVE-MESTO.md)", mesto, _mesto_args),
+    Command("model", "ask the configured AI model one small question: key, schema, Czech (docs/NASAZENI.md)",
+            model_cmd, _model_args),
     Command("bootstrap", "init container: seed volume from image, load changes", bootstrap),
     Command("serve", "run the web app, API and MCP server", serve, _serve_args),
     Command("beh", "run a scheduled task: record the run, notify, report errors to GlitchTip (petka.beh)",

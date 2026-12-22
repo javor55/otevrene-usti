@@ -67,7 +67,7 @@ def auto(a) -> int:
     from . import digest
     if not llm.available():
         # a new town without a model: nothing to write, not a failure every few hours
-        print(json.dumps({"skipped": "ANTHROPIC_API_KEY (or LLM_BACKEND=claude-cli) not set", "failures": []}))
+        print(json.dumps({"skipped": "no model: ANTHROPIC_API_KEY, LLM_BACKEND=claude-cli or LLM_BACKEND+LLM_MODEL (docs/NASAZENI.md)", "failures": []}))
         return 0
     report = digest.auto(ids=a.ids or None)
     print(json.dumps(report, ensure_ascii=False, indent=1))

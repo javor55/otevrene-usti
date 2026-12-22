@@ -216,3 +216,16 @@ správce řešil jako první.
 **Zatím ne:** Kubernetes manifesty (`deploy/`) zůstávají pardubické; mapový podklad pro Ústí
 je potřeba vyříznout na serveru s přístupem k build.protomaps.com.
 
+## 13. Jiná AI než Claude (22. 12. 2026)
+
+**Co:** adaptér pro služby s rozhraním jako OpenAI (OpenAI, Mistral, Gemini, Ollama, vLLM),
+nastavení jen v `.env`, příkaz `petka model` na vyzkoušení. PDF se posílají jako text, skeny
+jako obrázky. Weby jmenují skutečně použitý model. Neznámá služba (překlep) je chyba, dokumenty
+se tiše nepošlou jinam.
+
+**Proč:** město může chtít evropskou službu nebo vlastní server a portál nemá stát na jednom
+dodavateli. Stránka Soukromí musí říkat pravdu o tom, kdo dokumenty zpracovává.
+
+**Zatím ne:** vyzkoušeno proti zkušebnímu serveru, ne proti skutečným službám (nebyly klíče ani
+přístup k nim). Kvalita češtiny jiných modelů není porovnaná. Karty desky neuvádějí, který model
+je psal, takže po výměně jmenují ten nový.

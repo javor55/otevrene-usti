@@ -1,13 +1,16 @@
-"""Structured-output calls to Claude, one interface with two adapters.
+"""Structured-output calls to a language model, one interface with three adapters.
 
-- `AnthropicAPI`: the Anthropic SDK with ANTHROPIC_API_KEY (the daily CronJobs in the cluster).
+- `AnthropicAPI`: Claude through the Anthropic SDK with ANTHROPIC_API_KEY (the default).
 - `ClaudeCLI`: `claude -p --json-schema` on a Claude subscription (backfills, run from a machine
   where Claude Code is logged in). No tools, no settings, no MCP – just the prompt and the schema,
   so the result is the same as through the API.
+- `OpenAICompatible`: any service with the OpenAI chat completions API – OpenAI, Mistral, Google
+  Gemini, a local Ollama or vLLM (LLM_BACKEND=openai|mistral|gemini|ollama, or LLM_BASE_URL).
+  PDFs go as their text, scans as page images (models without native PDF input).
 
-Both return the parsed JSON object that validates against `schema`. `default()` picks one from
-the environment (LLM_BACKEND, LLM_MODEL, LLM_CLI_MODEL); callers take an `LLM` as a parameter
-so tests can hand them a fake.
+All return the parsed JSON object that validates against `schema`. `default()` picks one from
+the environment (LLM_BACKEND, LLM_MODEL, LLM_CLI_MODEL, LLM_BASE_URL, LLM_API_KEY); callers take
+an `LLM` as a parameter so tests can hand them a fake.
 """
 
 import base64
@@ -16,7 +19,9 @@ import json
 import logging
 import os
 import subprocess
+import tempfile
 import threading
+import time
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -244,19 +249,215 @@ class ClaudeCLI(LLM):
         return res["structured_output"]
 
 
+# --- OpenAI-compatible services ------------------------------------------------------------------
+
+# LLM_BACKEND names a service; LLM_BASE_URL overrides the address (an own vLLM, a proxy, …)
+OPENAI_URLS = {
+    "openai": "https://api.openai.com/v1",
+    "mistral": "https://api.mistral.ai/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "ollama": "http://localhost:11434/v1",
+}
+PDF_TEXT_MIN = 300        # fewer non-space characters than this: a scan, sent as page images
+
+
+class OpenAICompatible(LLM):
+    """Chat completions with a JSON schema (`response_format`), the answer checked here against the
+    schema whatever the service promises. Settings (environment):
+
+    - LLM_PDF: `text` (default: a PDF's text, a scan as page images), `obrazky` (always page
+      images: plans and maps in the notices are seen, needs a vision model), `soubor` (the PDF
+      itself as a `file` part; OpenAI);
+    - LLM_PDF_STRAN: at most this many page images per PDF (default 8);
+    - LLM_REASONING: `1` sends `reasoning_effort` (models that think: OpenAI o-series, gpt-5…).
+    """
+
+    def __init__(self, model: str, base_url: str, api_key: str = "", backend: str = "openai",
+                 env=os.environ, http=None):
+        if not model:
+            raise LLMError(f"LLM_BACKEND={backend}: chybí LLM_MODEL (název modelu u služby)")
+        self.model, self.base_url, self.api_key = model, base_url.rstrip("/"), api_key
+        self.backend, self.model_id = backend, f"{backend}:{model}"
+        self.pdf_mode = env.get("LLM_PDF") or "text"
+        self.pdf_pages = int(env.get("LLM_PDF_STRAN") or 8)
+        self.reasoning = env.get("LLM_REASONING") == "1"
+        self._http = http
+        self._tokens_param = "max_tokens"
+
+    def structured(self, system, user, schema, *, effort="high", max_tokens=64000):
+        return self._call(system, [{"type": "text", "text": user}], schema, effort, max_tokens)
+
+    def structured_files(self, system, user, files, schema, *, effort="high", max_tokens=32000, model=None):
+        content = []
+        for p in files:
+            content += self._file_parts(Path(p))
+        content.append({"type": "text", "text": user})
+        return self._call(system, content, schema, effort, max_tokens, model=model)
+
+    def transcribe_pdf(self, path):
+        content = [*self._page_images(Path(path), limit=60), {"type": "text", "text": "Přepiš celý dokument."}]
+        return self._call(TRANSCRIBE_SYSTEM, content, TRANSCRIBE_SCHEMA, "medium", 64000)["text"]
+
+    # attachments: what any vision model takes (text and images), the PDF itself only on request
+
+    def _file_parts(self, p: Path) -> list[dict]:
+        if p.suffix.lower() != ".pdf":
+            media = "image/png" if p.suffix.lower() == ".png" else "image/jpeg"
+            return [_image_part(p.read_bytes(), media)]
+        if self.pdf_mode == "soubor":
+            data = base64.standard_b64encode(p.read_bytes()).decode()
+            return [{"type": "file", "file": {"filename": p.name, "file_data": f"data:application/pdf;base64,{data}"}}]
+        if self.pdf_mode == "obrazky":
+            return [{"type": "text", "text": f"Příloha {p.name} (stránky jako obrázky):"}, *self._page_images(p)]
+        text = _pdf_text(p)
+        if len("".join(text.split())) >= PDF_TEXT_MIN:
+            return [{"type": "text", "text": f"Příloha {p.name} (text dokumentu):\n{text[:120_000]}"}]
+        return [{"type": "text", "text": f"Příloha {p.name} (sken, stránky jako obrázky):"}, *self._page_images(p)]
+
+    def _page_images(self, p: Path, limit: int | None = None) -> list[dict]:
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["pdftoppm", "-jpeg", "-r", "100", "-l", str(limit or self.pdf_pages), str(p),
+                            str(Path(d) / "s")], check=True, capture_output=True, timeout=300)
+            return [_image_part(f.read_bytes(), "image/jpeg") for f in sorted(Path(d).glob("s*.jpg"))]
+
+    # the call
+
+    def _call(self, system, content, schema, effort, max_tokens, model=None) -> dict:
+        body = {"model": model or self.model,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
+                "response_format": {"type": "json_schema",
+                                    "json_schema": {"name": "odpoved", "schema": schema, "strict": False}}}
+        if self.reasoning:
+            body["reasoning_effort"] = {"max": "high", "xhigh": "high"}.get(effort, effort)
+        try:
+            res = self._post(body, max_tokens)
+        except LLMError as e:
+            if "response_format" not in str(e) and "json_schema" not in str(e):
+                raise
+            # a service without JSON schemas: the schema goes into the prompt, the answer is checked here
+            log.warning("%s: no json_schema support, schema in the prompt", self.backend)
+            body["messages"][0]["content"] = system + schema_prompt(schema)
+            body["response_format"] = {"type": "json_object"}
+            try:
+                res = self._post(body, max_tokens)
+            except LLMError as e2:
+                if "response_format" not in str(e2):
+                    raise
+                del body["response_format"]
+                res = self._post(body, max_tokens)
+        return self._finish(res, schema)
+
+    def _post(self, body: dict, max_tokens: int) -> dict:
+        import httpx
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        http = self._http or httpx.Client(timeout=900)
+        for attempt in range(4):
+            r = http.post(f"{self.base_url}/chat/completions", headers=headers,
+                          json={**body, self._tokens_param: max_tokens})
+            if r.status_code == 400 and self._tokens_param == "max_tokens" and "max_completion_tokens" in r.text:
+                self._tokens_param = "max_completion_tokens"     # OpenAI's newer models
+                continue
+            if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                time.sleep(float(r.headers.get("retry-after") or 2 ** (attempt + 2)))
+                continue
+            if r.status_code >= 400:
+                raise LLMError(f"{self.backend} {r.status_code}: {r.text[:2000]}")
+            return r.json()
+        raise LLMError(f"{self.backend}: no answer after retries")
+
+    def _finish(self, res: dict, schema: dict) -> dict:
+        import jsonschema
+        choice = (res.get("choices") or [{}])[0]
+        msg = choice.get("message") or {}
+        if msg.get("refusal"):
+            raise LLMError(f"refused: {msg['refusal']}")
+        if choice.get("finish_reason") == "length":
+            raise LLMError("output truncated at max_tokens")
+        u = res.get("usage") or {}
+        _add_usage({"input_tokens": u.get("prompt_tokens"), "output_tokens": u.get("completion_tokens"),
+                    "cache_read_input_tokens": (u.get("prompt_tokens_details") or {}).get("cached_tokens")})
+        log.info("llm %s model=%s in=%s out=%s", self.backend, res.get("model"), u.get("prompt_tokens"),
+                 u.get("completion_tokens"))
+        text = msg.get("content") or ""
+        if isinstance(text, list):          # some services answer in parts
+            text = "".join(c.get("text", "") for c in text if isinstance(c, dict))
+        out = extract_json(text)
+        try:
+            jsonschema.validate(out, schema)
+        except jsonschema.ValidationError as e:
+            raise LLMError(f"answer does not match the schema: {e.message} at {list(e.absolute_path)}") from e
+        return out
+
+
+def _image_part(data: bytes, media: str) -> dict:
+    return {"type": "image_url",
+            "image_url": {"url": f"data:{media};base64,{base64.standard_b64encode(data).decode()}"}}
+
+
+def _pdf_text(p: Path) -> str:
+    return subprocess.run(["pdftotext", "-layout", str(p), "-"], capture_output=True, text=True,
+                          timeout=300, check=False).stdout    # unreadable: no text, page images are tried
+
+
 # --- the factory -------------------------------------------------------------------------------
 
-def from_env(env=os.environ) -> LLM:
-    """The adapter LLM_BACKEND names (`api` unless said otherwise)."""
-    if env.get("LLM_BACKEND", "api") == "claude-cli":
-        return ClaudeCLI(env.get("LLM_CLI_MODEL", "opus"))
-    return AnthropicAPI(env.get("LLM_MODEL", "claude-opus-5-5"))
+def from_env(env=os.environ, model: str | None = None) -> LLM:
+    """The adapter LLM_BACKEND names (`api` unless said otherwise); `model` overrides LLM_MODEL
+    (a section's own model, e.g. LLM_DESKA_MODEL)."""
+    backend = env.get("LLM_BACKEND") or "api"
+    if backend == "claude-cli":
+        return ClaudeCLI(model or env.get("LLM_CLI_MODEL") or "opus")
+    if backend in OPENAI_URLS or env.get("LLM_BASE_URL"):
+        return OpenAICompatible(model or env.get("LLM_MODEL", ""), env.get("LLM_BASE_URL") or OPENAI_URLS[backend],
+                                env.get("LLM_API_KEY", ""), backend=backend if backend != "api" else "openai", env=env)
+    if backend != "api":           # a typo must not quietly send the documents to another service
+        raise LLMError(problem(env))
+    return AnthropicAPI(model or env.get("LLM_MODEL") or "claude-opus-5-5")
 
 
-def available() -> bool:
-    """Is a model at hand: an API key, or the Claude CLI backend? Jobs that only make sense with
-    one (cards of the úřední deska, reading minutes with votes) skip instead of failing."""
-    return bool(os.environ.get("ANTHROPIC_API_KEY")) or os.environ.get("LLM_BACKEND") == "claude-cli"
+def is_claude(env=os.environ) -> bool:
+    """Claude through the API or the CLI (the Claude-specific defaults only apply then)."""
+    return (env.get("LLM_BACKEND") or "api") in ("api", "claude-cli") and not env.get("LLM_BASE_URL")
+
+
+def label(env=os.environ) -> tuple[str, str]:
+    """(the model, who runs it) for the pages: „Claude“, „Anthropic“. The privacy page says whom the
+    documents go to, so it must follow the settings; LLM_POPIS („Model|provozovatel“) overrides."""
+    if env.get("LLM_POPIS"):
+        name, _, who = env["LLM_POPIS"].partition("|")
+        return name.strip(), who.strip()
+    if is_claude(env) or problem(env):
+        return "Claude", "Anthropic"
+    if env.get("LLM_BASE_URL"):              # an own address: only the model's name is certain
+        return env["LLM_MODEL"], ""
+    return {"openai": ("GPT", "OpenAI"), "mistral": ("Mistral", "Mistral AI"), "gemini": ("Gemini", "Google"),
+            "ollama": (env["LLM_MODEL"], "vlastní server portálu")}[env["LLM_BACKEND"]]
+
+
+def problem(env=os.environ) -> str | None:
+    """What is missing for a model to be used; None when the settings are complete. A local Ollama
+    and an own LLM_BASE_URL may do without a key."""
+    backend = env.get("LLM_BACKEND") or "api"
+    if backend == "claude-cli":
+        return None
+    if backend in OPENAI_URLS or env.get("LLM_BASE_URL"):
+        if not env.get("LLM_MODEL"):
+            return f"LLM_BACKEND={backend}: chybí LLM_MODEL (název modelu u služby)"
+        if not (env.get("LLM_API_KEY") or env.get("LLM_BASE_URL") or backend == "ollama"):
+            return f"LLM_BACKEND={backend}: chybí LLM_API_KEY"
+        return None
+    if backend != "api":
+        return f"LLM_BACKEND={backend} neznám; možnosti: api, claude-cli, {', '.join(OPENAI_URLS)}, nebo nastavte LLM_BASE_URL"
+    return None if env.get("ANTHROPIC_API_KEY") else "chybí ANTHROPIC_API_KEY"
+
+
+def available(env=os.environ) -> bool:
+    """Is a model at hand? Jobs that only make sense with one (cards of the úřední deska, reading
+    minutes with votes) skip instead of failing; half-made settings are said in the log."""
+    p = problem(env)
+    if p and (env.get("LLM_BACKEND") or env.get("LLM_BASE_URL")):
+        log.warning("jazykový model se nepoužije: %s", p)
+    return p is None
 
 
 @functools.cache
