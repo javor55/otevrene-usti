@@ -227,7 +227,6 @@ def _html_source(**mapping):
 def test_html_page_by_css_selectors():
     """A list on a web page (docs/ZDROJE.md: html): items by a CSS selector, fields by selectors
     inside them, links made absolute, the page's own encoding, Czech dates."""
-    import datetime as dt
 
     from petka.zdroje.formaty import records
     a, b = records(HTML_BOARD, _html_source())
@@ -241,7 +240,6 @@ def test_html_selectors_look_only_inside_the_item():
     """Board rows as <div>s (the CMS of Ústí): `div:nth-child(2)` is the row's second column,
     never the row itself, even when the row is the second <div> of the list. An empty board still
     has its header row, which has no title, so the page is valid and gives no records."""
-    import datetime as dt
 
     from petka.zdroje.formaty import records
     page = """<meta charset="utf-8"><div class="news-ud"><div class="row news-item-header"><div>Vyvěšeno</div><div>Sejmuto</div>
