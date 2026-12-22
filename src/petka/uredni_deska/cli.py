@@ -39,6 +39,7 @@ def receive(a) -> int:
 def _cards(fn_name: str, all_when_empty: bool = True):
     def run(a) -> int:
         from . import digest
+        digest.Z_WEBU = getattr(a, "z_webu", False)
         report = getattr(digest, fn_name)(ids=a.ids or None) if all_when_empty else getattr(digest, fn_name)(a.ids)
         print(json.dumps(report, ensure_ascii=False, indent=1))
         return 1 if any(isinstance(r, dict) and r.get("error") for r in report) else 0
@@ -69,6 +70,7 @@ def auto(a) -> int:
         # a new town without a model: nothing to write, not a failure every few hours
         print(json.dumps({"skipped": "no model: ANTHROPIC_API_KEY, LLM_BACKEND=claude-cli or LLM_BACKEND+LLM_MODEL (docs/NASAZENI.md)", "failures": []}))
         return 0
+    digest.Z_WEBU = getattr(a, "z_webu", False)
     report = digest.auto(ids=a.ids or None)
     print(json.dumps(report, ensure_ascii=False, indent=1))
     b = current()
@@ -103,16 +105,22 @@ def _ids(p):
     p.add_argument("ids", nargs="*", metavar="ID")
 
 
+def _ids_web(p):
+    _ids(p)
+    p.add_argument("--z-webu", action="store_true",
+                   help="oznámení číst z veřejného API portálu (PUBLIC_URL), i když je nastavená databáze")
+
+
 COMMANDS = [
     Command("deska-update", "download the úřední deska boards and update the notices (idempotent)", update),
     Command("deska-auto", "write, score and publish cards for new MO V notices; poor ones wait for a person; late copies join their card (pripojeno)",
-            auto, _ids),
+            auto, _ids_web),
     Command("deska-score", "score published cards (all or the given ids), nothing else changes",
-            _cards("rescore"), _ids),
+            _cards("rescore"), _ids_web),
     Command("deska-improve", "rewrite published cards that aren't green; a green rewrite replaces the card",
-            _cards("improve"), _ids),
+            _cards("improve"), _ids_web),
     Command("deska-drafts", "propose plain-language cards for posted MO V notices without one (or the given ids)",
-            _cards("drafts"), _ids),
+            _cards("drafts"), _ids_web),
     Command("deska-publish", "approve drafts (move to data/uredni_deska/digests, then commit + sync)",
             _cards("publish", all_when_empty=False), _ids),
     Command("deska-reject", "reject drafts (kept so they aren't proposed again)",

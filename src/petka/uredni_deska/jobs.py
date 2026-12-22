@@ -91,8 +91,11 @@ def _save_board(conn, b: source.Board) -> dict:
 
 
 def _unit(b: source.Board, state: dict) -> Unit:
+    ot = source.otisk(b)
+    known = state if state["otisk"] == ot else {"etag": None, "last_modified": None}   # a changed board: all of it
+
     def run(conn, client) -> dict:
-        f = source.fetch(b, state["etag"], state["last_modified"], client)
+        f = source.fetch(b, known["etag"], known["last_modified"], client)
         if f.status == 304:
             conn.execute("UPDATE notices SET last_seen = now() WHERE board = %s AND removed_at IS NULL", (b.id,))
             summary = {"unchanged": True}
@@ -100,10 +103,10 @@ def _unit(b: source.Board, state: dict) -> Unit:
             rows = source.rows(f, b)
             summary = sync(conn, b, rows)
             conn.execute(
-                """UPDATE notice_boards SET etag = %s, last_modified = %s, n_items = %s,
+                """UPDATE notice_boards SET etag = %s, last_modified = %s, otisk = %s, n_items = %s,
                      changed_at = CASE WHEN sha256 IS DISTINCT FROM %s THEN now() ELSE changed_at END,
                      sha256 = %s WHERE id = %s""",
-                (f.etag, f.last_modified, len(rows), f.sha256, f.sha256, b.id))
+                (f.etag, f.last_modified, ot, len(rows), f.sha256, f.sha256, b.id))
         conn.execute("UPDATE notice_boards SET checked_at = now() WHERE id = %s", (b.id,))
         return summary
     return Unit((b.id,), b.id, run)

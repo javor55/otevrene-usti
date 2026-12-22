@@ -282,3 +282,81 @@ def test_board_sources_are_fetched_by_the_board_task():
     names = {u.name for u in ulohy.sestavit(cfg, {"zdroj", "deska-update"})}
     assert "deska" in names and "zdroj-zpravy-mesto" in names
     assert not any(n.startswith("zdroj-deska-") for n in names)
+
+
+def test_links_and_days_of_a_board():
+    """Only http(s) links go on the page; the notice stays (its id comes from the address as it was).
+    A time in UTC counts as the local day."""
+    doc = {"informace": [{"url": "javascript:alert(1)", "název": {"cs": "Podvržené"}, "vyvěšení": {"datum_a_čas": "2026-10-22T22:30:00Z"},
+                          "dokument": [{"url": "JAVASCRIPT:x"}, {"url": "/p.pdf"}]}]}
+    [r] = source.parse(doc, MO5)
+    assert r["url"] == "" and r["id"] == source.notice_id("mo5", "javascript:alert(1)")
+    assert [a["url"].rsplit("/", 1)[-1] for a in r["attachments"]] == ["p.pdf"] and r["attachments"][0]["url"].startswith("https://")
+    assert r["published"] == dt.date(2026, 10, 23)
+    from petka.web.render import tpl
+    m = tpl.env.get_template("uredni_deska/_macros.html").module
+    n = {**r, "redacted": False, "kind_label": "Ostatní", "removed_at": None, "board_obvod": True}
+    assert "<h3>Podvržené</h3>" in str(m.official(n, files=False))
+
+
+def test_a_changed_board_is_downloaded_whole(monkeypatch):
+    """The saved ETag is used only while the board's configuration is what it was (ID-005)."""
+    from petka.uredni_deska import jobs
+    asked = []
+    monkeypatch.setattr(source, "fetch", lambda b, etag, lm, client: asked.append((etag, lm)) or source.Fetched(304))
+    conn = type("C", (), {"execute": lambda self, *a: None})()
+    for ot in (source.otisk(MO5), "jiný", None):
+        jobs._unit(MO5, {"etag": '"v1"', "last_modified": "x", "otisk": ot}).run(conn, None)
+    assert asked == [('"v1"', "x"), (None, None), (None, None)]
+
+
+def test_cards_read_the_database_not_the_public_address(board_rows, monkeypatch):
+    """The same notices as the API gives, without a request to PUBLIC_URL (ID-003): it may ask for a
+    password (a closed pilot) or not answer yet."""
+    from fastapi.testclient import TestClient
+    from petka.uredni_deska import digest
+    from petka.web.app import app
+    c = TestClient(app)
+    api = c.get("/api/v1/uredni-deska/notices?limit=100").json()["results"]
+    one = c.get("/api/v1/uredni-deska/notices/test-new").json()
+
+    def no_web(*a, **k):
+        raise AssertionError("no request to the public address")
+    monkeypatch.setattr(digest.httpx, "Client", no_web)
+    monkeypatch.setattr(digest, "PUBLIC_URL", "http://127.0.0.1:1")
+    got = digest.notices()
+    assert len(got) == 4 and got == api
+    assert digest._group_of({"notice_id": "test-new", "members": ["neznámé"]}) == [one]
+    with pytest.raises(LookupError):
+        digest._group_of({"notice_id": "neznámé"})
+    done = []
+    monkeypatch.setattr(digest, "_settle", lambda g, **k: done.append(g[0]["id"]) or {"id": g[0]["id"], "state": "vydano"})
+    store = type("S", (), {"ids": lambda self: set(), "cards": lambda self, published: []})()
+    digest.auto(store=store, writer=object(), reviewer=object())
+    assert sorted(done) == ["test-2017", "test-budget", "test-new", "test-order"]
+
+
+def test_cards_written_elsewhere_read_the_public_api(monkeypatch):
+    """Without a database, or with --z-webu, the notices come over HTTP, page by page."""
+    import argparse
+    import httpx
+    from petka.uredni_deska import cli, digest
+    asked = []
+
+    def handler(request):
+        asked.append(str(request.url))
+        if request.url.path.endswith("/notices"):
+            off = int(request.url.params["offset"])
+            return httpx.Response(200, json={"total": 150, "results": [{"id": f"n{i}"} for i in range(off, min(off + 100, 150))]})
+        return httpx.Response(200, json={"id": "n1"})
+    real = httpx.Client
+    monkeypatch.setattr(digest.httpx, "Client", lambda **k: real(transport=httpx.MockTransport(handler), **k))
+    monkeypatch.setattr(digest, "Z_WEBU", False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert len(digest.notices()) == 150 and len(asked) == 2 and asked[0].startswith(digest.PUBLIC_URL)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://nikde")
+    monkeypatch.setattr(digest, "drafts", lambda ids=None: digest._group_of({"notice_id": "n1"}))
+    p = argparse.ArgumentParser()
+    cmd = next(x for x in cli.COMMANDS if x.name == "deska-drafts")
+    cmd.args(p)
+    assert cmd.run(p.parse_args(["--z-webu"])) == 0 and len(asked) == 3

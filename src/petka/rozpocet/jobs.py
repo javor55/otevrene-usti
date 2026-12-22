@@ -15,6 +15,7 @@ import time
 
 from .. import jobs as runner, obvody
 from ..jobs import Unit
+from ..spolecne import cas
 from . import source
 
 log = logging.getLogger(__name__)
@@ -117,7 +118,7 @@ def update(units: list[str] | None = None, years: list[int] | None = None,
            today: dt.date | None = None) -> dict:
     """Download and store the given (or due) years of each unit. A year that fails is
     reported and left as it was; the others still update."""
-    today = today or dt.date.today()
+    today = today or cas.dnes()
     report_units = units or [obvody.DEFAULT.id]
     unknown = [u for u in report_units if u not in source.UNITS]
     if unknown:

@@ -16,9 +16,11 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
+from urllib.parse import urljoin, urlsplit
 
 from lxml import etree
 
+from ..spolecne import cas
 from .model import Zdroj
 
 
@@ -231,7 +233,8 @@ _CZ_DATE = re.compile(r"^\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})(?:\s+(\d{1,2}):(
 
 def when(value: Any) -> dt.datetime | None:
     """A date or time from a source: ISO 8601, RFC 822 (RSS), Czech `1. 2. 2026 [10:00]`, OFN
-    `{"datum": …}` / `{"datum_a_čas": …}`. Naive times stay naive (local)."""
+    `{"datum": …}` / `{"datum_a_čas": …}`. Always with a zone: a time without one is local
+    (`portal.casove_pasmo`), a time with one stays as it is."""
     if value is None or value == "":
         return None
     if isinstance(value, dict):
@@ -240,17 +243,42 @@ def when(value: Any) -> dt.datetime | None:
         return dt.datetime.fromtimestamp(value / 1000 if value > 1e11 else value, dt.UTC)
     s = str(value).strip()
     try:
-        return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return _zoned(dt.datetime.fromisoformat(s.replace("Z", "+00:00")))
     except ValueError:
         pass
     m = _CZ_DATE.match(s)
-    if m:
-        d, mo, y, h, mi = m.groups()
-        return dt.datetime(int(y), int(mo), int(d), int(h or 0), int(mi or 0))
     try:
-        return email.utils.parsedate_to_datetime(s)
-    except (TypeError, ValueError):
+        if m:
+            d, mo, y, h, mi = m.groups()
+            return _zoned(dt.datetime(int(y), int(mo), int(d), int(h or 0), int(mi or 0)))
+        t = email.utils.parsedate_to_datetime(s)
+        # RFC 822 „-0000“ is UTC, but Python gives it without a zone
+        return t.replace(tzinfo=dt.UTC) if t.tzinfo is None and s.endswith("-0000") else _zoned(t)
+    except (TypeError, ValueError):      # also a day that doesn't exist (31. 2.)
         return None
+
+
+def _zoned(t: dt.datetime) -> dt.datetime:
+    return t if t.tzinfo else cas.mistni(t)
+
+
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def bezpecna_url(value: Any, base: str) -> str | None:
+    """A link from a source as it may go on a page: absolute (a relative one is completed from the
+    source's address `base`) and http(s) only. Anything else – `javascript:`, `data:` – would run in
+    the portal's own domain, so it gives None. Control characters go first, as browsers drop them
+    („java\\tscript:“)."""
+    s = _CONTROL.sub("", _str(value) or "").strip()
+    if not s:
+        return None
+    try:
+        url = urljoin(base, s)
+        parts = urlsplit(url)
+    except ValueError:                   # „http://[“
+        return None
+    return url if parts.scheme in ("http", "https") and parts.netloc else None
 
 
 def _num(value: Any) -> float | None:
@@ -308,11 +336,15 @@ def record(item: Any, z: Zdroj) -> Zaznam | None:
     if not titulek and not text:
         return None
     attrs = {k: v for k, v in f["atributy"].items() if v not in (None, "", []) and k not in z.neukladat}
+    if isinstance(attrs.get("dokumenty"), list):
+        docs = [{**d, "url": u} if isinstance(d, dict) else d for d in attrs["dokumenty"]
+                if not isinstance(d, dict) or (u := bezpecna_url(d.get("url"), z.stahovani.url))]
+        attrs = {**attrs, "dokumenty": docs}
     klic = _str(f.get("klic")) or hashlib.sha1(
         json.dumps([titulek, text, _str(f.get("url")), _str(f.get("od"))], ensure_ascii=False).encode()).hexdigest()[:20]
     return Zaznam(
         zdroj=z.id, klic=klic, druh=z.druh, titulek=titulek or (text or "")[:120], text=text,
-        url=_str(f.get("url")), zverejneno=when(f.get("zverejneno")), plati_od=when(f.get("od")), plati_do=when(f.get("do")),
+        url=bezpecna_url(f.get("url"), z.stahovani.url), zverejneno=when(f.get("zverejneno")), plati_od=when(f.get("od")), plati_do=when(f.get("do")),
         lat=_num(f.get("lat")), lon=_num(f.get("lon")), adresa=_str(f.get("adresa")),
         jednotky=list(z.jednotky), atributy=attrs,
     )

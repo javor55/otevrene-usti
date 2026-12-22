@@ -52,7 +52,8 @@ přepis kartu nahradí, jinak vydaná karta zůstane beze změny.
 
 Doplňující poznámky:
 
-- `deska-auto` vezme vyvěšená oznámení MO V z veřejného API, sloučí balíčky (směrnice + přílohy,
+- `deska-auto` vezme vyvěšená oznámení MO V z databáze (bez `DATABASE_URL` nebo s `--z-webu` z veřejného
+  API na `PUBLIC_URL`), sloučí balíčky (směrnice + přílohy,
   změna rozpočtu + tabulky) a stáhne přílohy. Hotové obrázky vznikají deterministicky.
 - Kartu dostane každé oznámení, které na desce visí. Co už proběhlo, karta popíše v minulém čase;
   dlouhodobě vyvěšené dokumenty (rozpočet, závěrečný účet, směrnice) podle obsahu.

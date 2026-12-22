@@ -12,6 +12,7 @@ from ..web.render import tpl
 from . import embed, queries, search, store
 from .enrich import vocab
 from .. import config
+from ..spolecne import cas
 
 pages = APIRouter(prefix="/radnice/usneseni", include_in_schema=False)
 members = APIRouter(prefix="/radnice/zastupitele", include_in_schema=False)
@@ -48,7 +49,7 @@ def home(request: Request, q: str = "", rezim: str = "hybrid", organ: str = "",
               "clen": clen, "volba": volba},
         "vocab": vocab(), "strana": strana, "per": per, "semantic": embed.enabled(),
         "member_names": queries.member_surnames(),
-        "years": list(range(2018, (stats["last_date"] or dt.date.today()).year + 1))[::-1],
+        "years": list(range(2018, (stats["last_date"] or cas.dnes()).year + 1))[::-1],
     })
 
 
@@ -73,7 +74,7 @@ def map_page(request: Request, organ: str = "", rok: str = "", tema: str = "", s
     params = {k: v for k, v in {"organ": organ, "rok": rok_i or "", "tema": tema, "stav": stav}.items() if v}
     return tpl.TemplateResponse(request, "usneseni/map.html", {
         "f": {"organ": organ, "rok": rok_i, "tema": tema, "stav": stav},
-        "years": list(range(2018, (queries.stats()["last_date"] or dt.date.today()).year + 1))[::-1],
+        "years": list(range(2018, (queries.stats()["last_date"] or cas.dnes()).year + 1))[::-1],
         "vocab": vocab(), "index": queries.place_index(),
         "geojson_url": "/api/v1/usneseni/places.geojson" + ("?" + urlencode(params) if params else ""),
     })

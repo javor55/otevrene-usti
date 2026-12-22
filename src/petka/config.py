@@ -301,14 +301,26 @@ class Config(_Model):
 _ENV = re.compile(r"\$\{([A-Z0-9_]+)\}")
 
 
+PROMENNE: set[str] = set()      # names of the variables the configurations read so far used (${…})
+
+
 def _expand(value):
     if isinstance(value, str):
+        PROMENNE.update(_ENV.findall(value))
         return _ENV.sub(lambda m: os.environ.get(m.group(1), ""), value)
     if isinstance(value, dict):
         return {k: _expand(v) for k, v in value.items()}
     if isinstance(value, list):
         return [_expand(v) for v in value]
     return value
+
+
+def bez_hodnot(text: str) -> str:
+    """A JSON text with the values of the configuration's variables (keys, passwords) back as ${NAME}."""
+    values = {n: os.environ.get(n) for n in PROMENNE}
+    for name, v in sorted(((n, v) for n, v in values.items() if v), key=lambda x: (-len(x[1]), x[0])):
+        text = text.replace(json.dumps(v, ensure_ascii=False)[1:-1], f"${{{name}}}")
+    return text
 
 
 class ConfigError(ValueError):

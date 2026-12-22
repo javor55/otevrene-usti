@@ -28,6 +28,7 @@ import yaml
 from .. import config, obvody
 from .. import llm as llms
 from ..usneseni import geo
+from ..spolecne import cas
 from ..usneseni.store import ROOT
 from . import parking, photo, score, source
 from .cards import CardStore, strip_internal
@@ -52,8 +53,27 @@ CLUSTERS = {
 
 # --- candidates and grouping ----------------------------------------------------------------
 
+Z_WEBU = False      # `--z-webu`: read the public web's notices even with a database at hand
+
+
+def _from_database() -> bool:
+    """A deployment reads its own database. Its public address may not answer yet (no DNS), may ask
+    for a password (a closed pilot) or may belong to another instance. Without a database (cards
+    written on another machine) the notices come from the public API."""
+    return bool(os.environ.get("DATABASE_URL")) and not Z_WEBU
+
+
+def _as_api(row: dict) -> dict:
+    """A row as the API gives it (dates as text): the cards don't tell where it came from."""
+    from fastapi.encoders import jsonable_encoder
+    return jsonable_encoder(row)
+
+
 def notices(mo5: bool = True) -> list[dict]:
-    """Posted notices from the public API (works anywhere, no database credentials)."""
+    """Posted notices: from the database, else from the public API."""
+    if _from_database():
+        from . import queries
+        return [_as_api(r) for r in queries.search("", mo5, True, limit=None)[0]]
     out, offset = [], 0
     with httpx.Client(timeout=30, headers=source.HEADERS) as c:
         while True:
@@ -283,7 +303,7 @@ SCHEMA = {
 
 
 def prompt(group: list[dict], today: dt.date | None = None, fixes: list[str] | None = None) -> str:
-    today = today or dt.date.today()
+    today = today or cas.dnes()
     lines = [f"Dnes je {today.day}. {today.month}. {today.year}.",
              "Oznámení z úřední desky (jedno nebo balíček souvisejících):"]
     for n in group:
@@ -748,10 +768,17 @@ def _waiting(store: CardStore) -> dict[str, dict]:
 
 
 def _group_of(d: dict) -> list[dict]:
-    """A card's notices from the public API; they may be long taken down by now."""
+    """A card's notices; they may be long taken down by now."""
+    ids = [d["notice_id"], *d.get("members", [])]
+    if _from_database():
+        from . import queries
+        rows = [_as_api(r) for nid in ids if (r := queries.notice(nid))]
+        if not rows:
+            raise LookupError(f"{d['notice_id']}: oznámení v databázi není")
+        return rows
     with httpx.Client(timeout=30, headers=source.HEADERS) as c:
         rows = []
-        for nid in [d["notice_id"], *d.get("members", [])]:
+        for nid in ids:
             r = c.get(f"{PUBLIC_URL}/api/v1/uredni-deska/notices/{nid}")
             if r.status_code == 200:
                 rows.append(r.json())

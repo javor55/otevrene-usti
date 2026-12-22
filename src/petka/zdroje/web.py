@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import config
 from ..obvody import ObvodParam
+from ..spolecne import cas
 from . import queries
 
 api = APIRouter(prefix="/api/v1", tags=["Zdroje a záznamy"])
@@ -75,7 +76,7 @@ def zdroj_nazvy() -> dict[str, str]:
 def novinky(obvod, dnes: dt.date | None = None) -> list[dict]:
     """The records first seen or published in the last NOVINKY_DNY days, newest first, each with
     the name of its source and the page of the own section that shows it (if any)."""
-    dnes = dnes or dt.date.today()
+    dnes = dnes or cas.dnes()
     rows = queries.hledat("", None, None, obvod, True, dnes - dt.timedelta(days=NOVINKY_DNY), NOVINKY_MAX, 0)
     cfg = config.get()
     names = zdroj_nazvy()

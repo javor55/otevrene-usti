@@ -7,6 +7,7 @@ of the last count is refused as an outage (the last good records stay).
 """
 
 import datetime as dt
+import hashlib
 import json
 import logging
 from dataclasses import dataclass
@@ -54,6 +55,19 @@ def podle_id(zid: str) -> Zdroj:
         if z.id == zid:
             return z
     raise KeyError(f"neznámý zdroj {zid!r}; známé: {', '.join(z.id for z in zdroje()) or 'žádné'}")
+
+
+# what doesn't change the records: names and terms for people, when it runs, how long to wait
+_BEZ_VLIVU = {"nazev", "rozvrh", "citace", "licence", "stranka", "zapnuto", "min_podil"}
+
+
+def otisk(z: Zdroj) -> str:
+    """The fingerprint of how a source is downloaded and mapped. Only what differs from the defaults,
+    so a new setting in the code changes nothing; secrets (${…}) by their name, never their value."""
+    d = z.model_dump(mode="json", exclude_defaults=True, exclude=_BEZ_VLIVU)
+    d["stahovani"].pop("timeout", None)
+    popis = config.bez_hodnot(json.dumps(d, sort_keys=True, ensure_ascii=False))
+    return hashlib.sha256(popis.encode()).hexdigest()
 
 
 def download(z: Zdroj, client: httpx.Client | None = None, etag: str | None = None,
@@ -116,21 +130,28 @@ def _upsert(conn, recs: list[Zaznam], now: dt.datetime) -> tuple[int, int]:
 
 def stahnout(z: Zdroj, conn, client: httpx.Client | None = None, force: bool = False,
              now: dt.datetime | None = None) -> Vysledek:
-    """Download source `z` and store its records in one transaction; the run goes to zdroje_behy."""
+    """Download source `z` and store its records in one transaction; the run goes to zdroje_behy.
+    Asks only for a change (ETag), unless the source's configuration changed since the last run."""
     now = now or dt.datetime.now(dt.UTC)
-    last = conn.execute("""SELECT etag, last_modified, pocet FROM zdroje_behy
+    last = conn.execute("""SELECT etag, last_modified, pocet, otisk FROM zdroje_behy
                            WHERE zdroj = %s AND ok ORDER BY zacatek DESC LIMIT 1""", (z.id,)).fetchone() or {}
-    run = conn.execute("INSERT INTO zdroje_behy (zdroj, zacatek) VALUES (%s, %s) RETURNING id",
-                       (z.id, now)).fetchone()["id"]
+    ot = otisk(z)
+    stejny = last.get("otisk") == ot
+    zmena = bool(last.get("otisk")) and not stejny      # None: a run from before fingerprints, unknown
+    run = conn.execute("INSERT INTO zdroje_behy (zdroj, zacatek, otisk) VALUES (%s, %s, %s) RETURNING id",
+                       (z.id, now, ot)).fetchone()["id"]
     conn.commit()
     try:
-        r = download(z, client, None if force else last.get("etag"), None if force else last.get("last_modified"))
+        podminene = stejny and not force
+        r = download(z, client, last.get("etag") if podminene else None, last.get("last_modified") if podminene else None)
         if r.status_code == 304:
             res = Vysledek(z.id, last.get("pocet") or 0, nezmeneno=True)
         else:
             recs = records(r.content, z, r.encoding)
             before = last.get("pocet") or 0
-            if not force and before >= 10 and len(recs) < z.min_podil * before:
+            # a new mapping may rightly give fewer records, but hardly none at all
+            malo = (not recs and z.min_podil > 0) if zmena else len(recs) < z.min_podil * before
+            if not force and before >= 10 and malo:
                 raise Vypadek(f"{z.id}: {len(recs)} záznamů proti {before} minule (pod {z.min_podil:.0%}), "
                               "neuloženo; po skutečném úbytku spusťte s --force")
             with conn.transaction():
@@ -145,8 +166,8 @@ def stahnout(z: Zdroj, conn, client: httpx.Client | None = None, force: bool = F
         conn.execute("""UPDATE zdroje_behy SET konec = now(), ok = true, pocet = %s, nove = %s, zmenene = %s,
                         sejmute = %s, etag = %s, last_modified = %s WHERE id = %s""",
                      (res.pocet, res.nove, res.zmenene, res.sejmute,
-                      r.headers.get("etag") or last.get("etag"),
-                      r.headers.get("last-modified") or last.get("last_modified"), run))
+                      r.headers.get("etag") or (last.get("etag") if res.nezmeneno else None),
+                      r.headers.get("last-modified") or (last.get("last_modified") if res.nezmeneno else None), run))
         conn.commit()
         return res
     except Exception as e:

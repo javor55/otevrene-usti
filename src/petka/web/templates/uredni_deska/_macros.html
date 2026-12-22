@@ -1,7 +1,7 @@
 {#- One notice: date posted, title linking to the city's notice, kind and dates, the city's
     files. Taken-down delivery notices are redacted (no name, no link). -#}
 {% macro official(n, files=True) -%}
-    <h3>{% if n.redacted %}{{ n.title }}{% else %}<a href="{{ n.url }}">{{ n.title }}</a>{% endif %}</h3>
+    <h3>{% if n.redacted or not n.url %}{{ n.title }}{% else %}<a href="{{ n.url }}">{{ n.title }}</a>{% endif %}</h3>
     <p class="row-meta">{{ n.kind_label }} – vyvěšeno {{ n.published|d }}{% if n.removed_at %}, sejmuto nejpozději {{ n.removed_on|d }}{% elif n.valid_until and n.valid_until.year < 2100 %}, visí do {{ n.valid_until|d }}{% endif %}{% if not n.board_obvod and n.department %}; {{ 'o' ~ n.department[1:] if n.department.startswith('Odbor') else n.department }}{% endif %}</p>
     {% if files and n.attachments %}
     <ul class="notice-files" aria-label="Přílohy">

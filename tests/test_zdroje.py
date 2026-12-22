@@ -10,7 +10,12 @@ import pytest
 
 from petka import config, db
 from petka.zdroje import formaty, jobs
+from petka.spolecne import cas
 from petka.zdroje.model import Zdroj
+
+
+def praha(*a) -> dt.datetime:
+    return dt.datetime(*a, tzinfo=cas.pasmo())
 
 
 def zdroj(fmt: str, **kw) -> Zdroj:
@@ -35,7 +40,7 @@ def test_ofn_board_needs_no_mapping():
     assert len(recs) == 1
     r = recs[0]
     assert (r.klic, r.titulek, r.druh) == ("https://ex.org/deska/1", "Oznámení o uzavírce", "akce")
-    assert r.plati_od == dt.datetime(2026, 12, 1) and r.plati_do == dt.datetime(2026, 12, 31)
+    assert r.plati_od == praha(2026, 12, 1) and r.plati_do == praha(2026, 12, 31)
     assert r.atributy["cislo_jednaci"] == "MMUL/1/2026" and r.atributy["typ"] != "doruceni"
     assert r.atributy["dokumenty"] == [{"nazev": "Příloha", "url": "https://ex.org/p.pdf"}]
 
@@ -56,7 +61,7 @@ def test_csv_with_czech_dates_and_semicolons():
     z = zdroj("csv", stahovani={"kodovani": "cp1250", "oddelovac": ";"},
               mapovani={"titulek": "Název", "od": "Datum", "adresa": "Místo"})
     [r] = formaty.records(body, z)                           # the row without a name is skipped
-    assert (r.titulek, r.plati_od, r.adresa) == ("Trhy", dt.datetime(2026, 3, 1, 9, 30), "Mírové náměstí")
+    assert (r.titulek, r.plati_od, r.adresa) == ("Trhy", praha(2026, 3, 1, 9, 30), "Mírové náměstí")
     assert len(r.klic) == 20                                 # no key in the source: from the content
 
 
@@ -227,7 +232,7 @@ def test_html_page_by_css_selectors():
     from petka.zdroje.formaty import records
     a, b = records(HTML_BOARD, _html_source())
     assert (a.klic, a.titulek, a.url) == ("17", "Oznámení o konání zastupitelstva", "https://www.example.org/deska/17.pdf")
-    assert a.zverejneno == dt.datetime(2026, 12, 3) and a.plati_do == dt.datetime(2026, 12, 20)
+    assert a.zverejneno == praha(2026, 12, 3) and a.plati_do == praha(2026, 12, 20)
     assert b.titulek == "Veřejná vyhláška – uzavírka Střekovského nábřeží"      # whitespace folded
     assert b.url == "https://www.example.org/uredni-deska/detail?id=18" and b.plati_do is None
 
@@ -249,8 +254,8 @@ def test_html_selectors_look_only_inside_the_item():
          "zverejneno": "div:nth-child(1)", "do": "div:nth-child(2)"}
     a, b = records(page, _html_source(**m))
     assert (a.titulek, a.text, a.zverejneno, a.plati_do) == (
-        "Oznámení ČEZ", "Přerušení dodávky", dt.datetime(2026, 12, 18), dt.datetime(2027, 1, 8))
-    assert (b.titulek, b.text, b.plati_do) == ("Vyhláška", None, dt.datetime(2027, 1, 2))
+        "Oznámení ČEZ", "Přerušení dodávky", praha(2026, 12, 18), praha(2027, 1, 8))
+    assert (b.titulek, b.text, b.plati_do) == ("Vyhláška", None, praha(2027, 1, 2))
     empty = page.split(b'<div class="row news-item">')[0] + b"</div>"
     assert records(empty, _html_source(**m)) == []
 
@@ -311,9 +316,161 @@ def test_xlsx_sheet_under_its_header_row():
               mapovani={"klic": "Číslo", "titulek": "Předmět", "zverejneno": "Uzavřeno",
                         "atributy": {"dodavatel": "Dodavatel", "castka": "Částka"}})
     a, b = records(buf.getvalue(), z)
-    assert (a.klic, a.titulek, a.zverejneno) == ("S-1", "Oprava chodníku Masarykova", dt.datetime(2026, 3, 2))
+    assert (a.klic, a.titulek, a.zverejneno) == ("S-1", "Oprava chodníku Masarykova", praha(2026, 3, 2))
     assert a.atributy == {"dodavatel": "Stavby s.r.o.", "castka": 1250000.5} and b.klic == "S-2"
     with pytest.raises(FormatError, match="není list"):
         records(buf.getvalue(), z.model_copy(update={"stahovani": z.stahovani.model_copy(update={"list": "Jiný"})}))
     with pytest.raises(FormatError, match="xlsx"):
         records(b"<html>chyba</html>", z)
+
+
+# --- times without a zone (ID-004) --------------------------------------------------------------
+
+def test_a_time_without_a_zone_is_local():
+    utc = lambda v: formaty.when(v).astimezone(dt.UTC).isoformat()          # noqa: E731
+    assert utc("22. 12. 2026 18:00") == "2026-12-22T17:00:00+00:00"         # winter
+    assert utc("22. 7. 2026 18:00") == "2026-07-22T16:00:00+00:00"          # summer
+    assert utc("2026-12-22T18:00:00") == "2026-12-22T17:00:00+00:00"
+    assert utc({"datum": "2026-12-22"}) == "2026-12-21T23:00:00+00:00"
+    # a time with its zone stays exactly as it is
+    assert formaty.when("2026-12-22T18:00:00+02:00").isoformat() == "2026-12-22T18:00:00+02:00"
+    assert formaty.when("2026-12-22T18:00:00Z").isoformat() == "2026-12-22T18:00:00+00:00"
+    assert formaty.when("Tue, 01 Dec 2026 10:00:00 +0100").isoformat() == "2026-12-01T10:00:00+01:00"
+    assert formaty.when("Tue, 01 Dec 2026 10:00:00 GMT").isoformat() == "2026-12-01T10:00:00+00:00"
+    assert formaty.when("Tue, 01 Dec 2026 10:00:00 -0000").isoformat() == "2026-12-01T10:00:00+00:00"
+    assert formaty.when("31. 2. 2026") is None and formaty.when("brzy") is None
+
+
+@pytest.mark.parametrize("server", ["UTC", "Europe/Prague", "America/New_York"])
+def test_a_day_stays_the_same_day_whatever_zone_the_database_runs_in(server, monkeypatch):
+    _db()
+    monkeypatch.setattr(db, "URL", db.URL + "%20-ctimezone%3D" + server.replace("/", "%2F"))
+    with psycopg.connect(db.URL) as raw:
+        assert raw.execute("SHOW timezone").fetchone()[0] == server
+    with db.connect() as conn:
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.execute("DELETE FROM zdroje_behy WHERE zdroj = 'test'")
+        conn.commit()
+        z = zdroj("json", mapovani={"klic": "id", "titulek": "t", "zverejneno": "kdy", "od": "od"})
+        jobs.stahnout(z, conn, client=fake(json.dumps([{"id": 1, "t": "Akce", "kdy": "1. 12. 2026", "od": "22. 7. 2026 18:00"}]).encode()))
+        r = conn.execute("SELECT zverejneno, plati_od, plati_od = '2026-07-22 16:00+00' AS ok FROM zaznamy WHERE zdroj = 'test'").fetchone()
+        assert r["zverejneno"].date() == dt.date(2026, 12, 1) and r["ok"] and r["plati_od"].hour == 18
+        conn.rollback()
+        assert conn.execute("SHOW timezone").fetchone()["TimeZone"] == "Europe/Prague"
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.commit()
+
+
+# --- a changed source is downloaded whole (ID-005) ----------------------------------------------
+
+def test_a_changed_configuration_is_not_answered_by_304():
+    """The mapping changes, the data don't: the server would answer 304 to the old ETag and the new
+    mapping would never take effect."""
+    doc = [{"id": i, "a": f"A{i}", "b": f"B{i}"} for i in range(12)]
+    seen = []
+
+    def server(request):
+        seen.append(request)
+        if request.headers.get("if-none-match") == '"v1"':
+            return httpx.Response(304)
+        return httpx.Response(200, content=json.dumps(doc).encode(), headers={"etag": '"v1"'})
+    client = httpx.Client(transport=httpx.MockTransport(server))
+    m = {"klic": "id", "titulek": "a"}
+    with _db() as conn:
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.execute("DELETE FROM zdroje_behy WHERE zdroj = 'test'")
+        conn.commit()
+        t0 = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
+        run = lambda z, h: jobs.stahnout(z, conn, client=client, now=t0 + dt.timedelta(hours=h))      # noqa: E731
+        row = lambda: conn.execute("SELECT titulek, jednotky, atributy FROM zaznamy WHERE zdroj = 'test' AND klic = '3'").fetchone()   # noqa: E731
+        run(zdroj("json", mapovani=m), 0)
+        assert run(zdroj("json", mapovani=m), 1).nezmeneno                    # nothing changed: 304
+        assert run(zdroj("json", mapovani=m, nazev="Jiný název", rozvrh="17 * * * *"), 2).nezmeneno   # only for people
+
+        r = run(zdroj("json", mapovani={**m, "titulek": "b"}), 3)
+        assert not r.nezmeneno and r.zmenene == 12 and row()["titulek"] == "B3"
+        assert run(zdroj("json", mapovani={**m, "titulek": "b"}), 4).nezmeneno
+        assert not run(zdroj("json", mapovani=m, jednotky=["mo5"]), 5).nezmeneno and row()["jednotky"] == ["mo5"]
+        attr = {**m, "atributy": {"b": "b"}}
+        run(zdroj("json", mapovani=attr), 6)
+        assert not run(zdroj("json", mapovani=attr, neukladat=["b"]), 7).nezmeneno and row()["atributy"] == {}
+        assert not run(zdroj("json", mapovani=m, stahovani={"parametry": {"rok": "2026"}}), 8).nezmeneno
+
+        # a run from before the fingerprints: downloaded whole once, the outage check stays
+        conn.execute("UPDATE zdroje_behy SET otisk = NULL WHERE zdroj = 'test'"); conn.commit()
+        doc[:] = doc[:3]
+        with pytest.raises(jobs.Vypadek):
+            run(zdroj("json", mapovani=m), 9)
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.execute("DELETE FROM zdroje_behy WHERE zdroj = 'test'")
+        conn.commit()
+
+
+def test_fewer_records_are_fine_after_a_change_but_not_none():
+    body = lambda n: json.dumps([{"id": i, "a": f"A{i}"} for i in range(n)]).encode()           # noqa: E731
+    z = lambda rok: zdroj("json", mapovani={"klic": "id", "titulek": "a"}, stahovani={"parametry": {"rok": rok}})   # noqa: E731
+    with _db() as conn:
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.execute("DELETE FROM zdroje_behy WHERE zdroj = 'test'")
+        conn.commit()
+        t0 = dt.datetime(2026, 12, 1, tzinfo=dt.UTC)
+        jobs.stahnout(z("2025"), conn, client=fake(body(20)), now=t0)
+        with pytest.raises(jobs.Vypadek):
+            jobs.stahnout(z("2025"), conn, client=fake(body(12)), now=t0 + dt.timedelta(hours=1))
+        with pytest.raises(jobs.Vypadek):
+            jobs.stahnout(z("2026"), conn, client=fake(b"[]"), now=t0 + dt.timedelta(hours=2))
+        r = jobs.stahnout(z("2026"), conn, client=fake(body(12)), now=t0 + dt.timedelta(hours=3))
+        assert (r.pocet, r.sejmute) == (12, 8)
+        conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test'"); conn.execute("DELETE FROM zdroje_behy WHERE zdroj = 'test'")
+        conn.commit()
+
+
+def test_fingerprint_holds_no_secret(monkeypatch):
+    text = ("portal: {nazev: X, zkratka: X, url: https://x}\nuzemi:\n  obec: {id: x, nazev: X, ruian: 1}\n"
+            "  mapa: {pmtiles: m, obec: [1, 1, 2, 2], uvod: [1, 1, 2, 2], max: [0, 0, 3, 3]}\n"
+            "zdroje:\n  - {id: a, nazev: A, druh: akce, mapovani: {titulek: t}, stahovani: {url: 'https://e/?k=${KLIC_TEST}', "
+            "format: json, hlavicky: {Authorization: 'Bearer ${KLIC_TEST}'}}}\n")
+    out = []
+    for v in ("tajne-1", 'jine"2'):
+        monkeypatch.setenv("KLIC_TEST", v)
+        z = config.parse(text).zdroje[0]
+        assert v in z.stahovani.url
+        out.append(jobs.otisk(z))
+    assert out[0] == out[1]                                    # the value isn't in it
+    assert jobs.otisk(config.parse(text.replace("/?k=", "/x?k=")).zdroje[0]) != out[0]
+
+
+# --- links from a source (ID-006) ---------------------------------------------------------------
+
+@pytest.mark.parametrize("bad", ["javascript:alert(1)", " JavaScript:alert(1)", "java\tscript:alert(1)", "\x01javascript:alert(1)",
+                                 "java\nscript:alert(1)", "data:text/html,<script>", "VBScript:x", "file:///etc/passwd",
+                                 "http://[", "http:", "", None])
+def test_only_web_links_are_kept(bad):
+    assert formaty.bezpecna_url(bad, "https://ex.org/data") is None
+
+
+def test_relative_links_are_completed_in_every_format():
+    z = zdroj("json", mapovani={"titulek": "t", "url": "u"}, stahovani={"url": "https://ex.org/api/list.json"})
+    links = lambda *u: [r.url for r in formaty.records(json.dumps([{"t": f"T{i}", "u": x} for i, x in enumerate(u)]).encode(), z)]   # noqa: E731
+    assert links("/a/1", "b?id=2", "//cdn.ex.org/c", "HTTP://ex.org/D", "javascript:x") == [
+        "https://ex.org/a/1", "https://ex.org/api/b?id=2", "https://cdn.ex.org/c", "HTTP://ex.org/D", None]
+    rss = b"<rss><channel><item><title>N</title><link>/zpravy/1</link></item></channel></rss>"
+    [r] = formaty.records(rss, zdroj("rss", mapovani={"titulek": "title", "url": "link"}))
+    assert r.url == "https://example.org/zpravy/1"
+
+
+def test_documents_of_a_board_keep_only_web_links():
+    doc = json.loads(json.dumps(OFN))
+    doc["informace"][0]["url"] = "javascript:alert(1)"
+    doc["informace"][0]["dokument"] += [{"název": {"cs": "X"}, "url": "javascript:x"}, {"url": "/q.pdf"}]
+    [r] = formaty.records(json.dumps(doc).encode(), zdroj("ofn-uredni-deska", mapovani={}))
+    assert r.klic == "https://ex.org/deska/1" and r.url is None
+    assert [d["url"] for d in r.atributy["dokumenty"]] == ["https://ex.org/p.pdf", "https://example.org/q.pdf"]
+
+
+def test_a_record_without_a_link_has_none_on_the_page(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from petka.web.app import app
+    from petka.zdroje import queries
+    now = dt.datetime.now(dt.UTC)
+    row = {"zdroj": "test", "klic": "1", "druh": "akce", "titulek": "Bez odkazu", "text": None, "url": None, "zverejneno": now,
+           "plati_od": None, "plati_do": None, "lat": None, "lon": None, "adresa": None, "jednotky": [], "atributy": {},
+           "odvozeno": {}, "stav": "aktivni", "prvni": now, "zmeneno": now}
+    monkeypatch.setattr(queries, "hledat", lambda *a, **k: [row])
+    assert "<h3>Bez odkazu</h3>" in TestClient(app).get("/novinky").text

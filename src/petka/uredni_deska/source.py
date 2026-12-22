@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 
 from .. import config, obvody
+from ..spolecne import cas
 from ..usneseni.text import fold
 from ..zdroje.model import Zdroj
 
@@ -108,13 +109,23 @@ class Fetched:
         return hashlib.sha256(self.body).hexdigest()
 
 
+def _zdroj(board: Board) -> Zdroj:
+    return board.zdroj or Zdroj(id=board.id, nazev=board.name, druh="oznameni",
+                                stahovani={"url": board.url, "format": "ofn-uredni-deska"})
+
+
+def otisk(board: Board) -> str:
+    """The fingerprint of the board's configuration (petka.zdroje.jobs.otisk)."""
+    from ..zdroje.jobs import otisk as z_otisk
+    return z_otisk(_zdroj(board))
+
+
 def fetch(board: Board, etag: str | None = None, last_modified: str | None = None,
           client: httpx.Client | None = None) -> Fetched:
     """Download one board (its source's URL, parameters and headers); raises on network errors
     and non-2xx answers."""
     from ..zdroje.jobs import download
-    z = board.zdroj or Zdroj(id=board.id, nazev=board.name, druh="oznameni",
-                             stahovani={"url": board.url, "format": "ofn-uredni-deska"})
+    z = _zdroj(board)
     own = client is None
     client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=True)
     try:
@@ -140,13 +151,18 @@ def _text(v) -> str | None:
 
 
 def _date(v) -> dt.date | None:
-    """OFN time instant {"datum": "2026-10-22"} or {"datum_a_čas": "2026-10-22T08:00:00+02:00"};
-    {"nespecifikovaný": true} (no end date) gives None."""
+    """The local day of an OFN time instant {"datum": "2026-10-22"} or {"datum_a_čas":
+    "2026-10-22T08:00:00+02:00"}; {"nespecifikovaný": true} (no end date) gives None."""
     if not isinstance(v, dict):
         return None
     s = v.get("datum") or v.get("datum_a_čas")
     if not isinstance(s, str):
         return None
+    try:
+        if len(s) > 10:                  # „…T22:30:00Z“ is already the next day here
+            return cas.mistni(dt.datetime.fromisoformat(s)).date()
+    except ValueError:
+        pass
     try:
         return dt.date.fromisoformat(s[:10])
     except ValueError:
@@ -243,7 +259,8 @@ def kind(title: str, published: dt.date | None = None, valid_until: dt.date | No
 
 def parse(doc: dict, board: Board) -> list[dict]:
     """Rows for the `notices` table from one board's OFN document. Items without a URL or a
-    title are skipped (the OFN requires both)."""
+    title are skipped (the OFN requires both); a link that isn't http(s) is left out."""
+    from ..zdroje.formaty import bezpecna_url
     out, seen = [], set()
     for item in doc.get("informace") or []:
         if not isinstance(item, dict):
@@ -263,11 +280,12 @@ def parse(doc: dict, board: Board) -> list[dict]:
             reference = None
         agenda = [a for a in (_text(x.get("název")) if isinstance(x, dict) else _text(x)
                               for x in (item.get("agenda") or [])) if a]
-        attachments = [{"title": _text(d.get("název")) or "Dokument", "url": d["url"]}
-                       for d in item.get("dokument") or [] if isinstance(d, dict) and d.get("url")]
+        attachments = [{"title": _text(d.get("název")) or "Dokument", "url": u}
+                       for d in item.get("dokument") or []
+                       if isinstance(d, dict) and (u := bezpecna_url(d.get("url"), board.url))]
         published, valid_until = _date(item.get("vyvěšení")), _date(item.get("relevantní_do"))
         out.append({
-            "id": nid, "board": board.id, "url": url, "title": title,
+            "id": nid, "board": board.id, "url": bezpecna_url(url, board.url) or "", "title": title,
             "published": published, "valid_until": valid_until,
             "agenda": agenda, "kind": kind(title, published, valid_until), "reference": reference,
             "file_mark": _text(item.get("spisová_značka")), "department": department,
@@ -292,8 +310,8 @@ def from_records(recs, board: Board) -> list[dict]:
         if nid in seen or not r.titulek:
             continue
         seen.add(nid)
-        published = r.zverejneno.date() if r.zverejneno else None
-        valid_until = r.plati_do.date() if r.plati_do else None
+        published = cas.mistni(r.zverejneno).date() if r.zverejneno else None
+        valid_until = cas.mistni(r.plati_do).date() if r.plati_do else None
         ref = r.atributy.get("cislo_jednaci") or next(
             (m.group(1) for t in (r.titulek, r.text) if t for m in [_CJ.search(t)] if m), None)
         out.append({

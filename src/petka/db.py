@@ -16,7 +16,12 @@ _pool: ConnectionPool | None = None
 
 
 def _configure(conn: psycopg.Connection) -> None:
+    """Vectors, and the portal's time zone: a timestamptz is read as local time and its day is the
+    day people know, although the database server runs in UTC (docker-compose)."""
+    from .spolecne import cas
     register_vector(conn)
+    with conn.transaction():             # committed, so a later rollback doesn't undo it
+        conn.execute("SELECT set_config('TimeZone', %s, false)", (cas.pasmo().key,))
 
 
 def migrate() -> None:
@@ -43,5 +48,5 @@ def pool() -> ConnectionPool:
 def connect():
     """A single connection outside the pool (jobs)."""
     with psycopg.connect(URL, row_factory=dict_row) as conn:
-        register_vector(conn)
+        _configure(conn)
         yield conn

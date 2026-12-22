@@ -93,7 +93,14 @@ běhů, chyba jde do GlitchTipu a ntfy a hlídač ohlásí zdroj, který dlouho 
 - Záznam, který ze zdroje zmizel, se označí jako sejmutý (`po_zmizeni: ponechat` ho nechá).
 - Když zdroj vrátí méně než `min_podil` (výchozí 70 %) záznamů než minule, nic se neuloží
   a běh skončí chybou: zdroj nejspíš vrátil jen část. Po skutečném úbytku `--force`.
-- Ptá se jen na změnu (`ETag`, `Last-Modified`), pokud to zdroj umí.
+- Ptá se jen na změnu (`ETag`, `Last-Modified`), pokud to zdroj umí. Po změně nastavení zdroje
+  (adresa, mapování, jednotky, `neukladat`…) stáhne příště všechno znovu a záznamy přepíše. Tehdy smí
+  záznamů i ubýt pod `min_podil`, jen prázdný výsledek se neuloží. Jiný název nebo rozvrh nic neznamená
+  a jiná hodnota proměnné `${…}` také ne (do otisku nastavení se tajné hodnoty nepočítají): pak `--force`.
+- Čas bez pásma („22. 12. 2026 18:00“) je místní (`portal.casove_pasmo`), čas s pásmem platí, jak je.
+  Portál ukazuje místní čas bez ohledu na pásmo serveru a databáze.
+- Odkazy se doplní na úplné podle `stahovani.url`. Ukládají se jen `http` a `https`; záznam s jiným
+  odkazem (`javascript:`…) zůstane, ale bez odkazu.
 - Úřední deska (profil OFN): oznámení o doručení písemnosti po sejmutí ztratí jméno adresáta,
   přílohy i čísla spisu; pole `popis` se nečte vůbec.
 

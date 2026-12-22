@@ -27,6 +27,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .. import config
+from ..spolecne import cas
 from .render import tpl
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
@@ -92,7 +93,7 @@ def save(text: str) -> Path:
     if p.exists():
         d = history_dir()
         d.mkdir(parents=True, exist_ok=True)
-        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        stamp = cas.ted().strftime("%Y%m%d-%H%M%S")
         name, n = f"{stamp}.yaml", 1
         while (d / name).exists():
             name, n = f"{stamp}-{n}.yaml", n + 1

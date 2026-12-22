@@ -13,6 +13,7 @@ import os
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from ..spolecne import cas
 from ..web.render import tpl
 from . import kapitoly, names, queries as q, source
 
@@ -181,7 +182,7 @@ def _ctx(request: Request, base: str, tab: str, **kw) -> dict:
     as_of = {y["year"]: y["as_of"] for y in q.years()}
     year = kw.get("year")
     running = bool(year and year == ys[-1] and as_of[year] and as_of[year].year == year)
-    return {"base": base, "tab": tab, "years": ys, "as_of": as_of, "today": dt.date.today(),
+    return {"base": base, "tab": tab, "years": ys, "as_of": as_of, "today": cas.dnes(),
             "mil": q.mil, "tis": q.tis, "marks": _marks([s["year"] for s in kw.get("series") or []]), "running": running,
             "zatim": " zatím" if running else "", "clen": clen, "cq": "" if clen else "&clen=odvetvi",
             "kap_years": kapitoly.years(), "label": names.PARAGRAF, **kw}

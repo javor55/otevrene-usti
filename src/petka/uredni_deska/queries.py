@@ -64,10 +64,10 @@ def _where(mo5: bool, active: bool, kind: str | None, long_term: bool | None = N
 
 
 def search(q: str = "", mo5: bool = True, active: bool = True, kind: str | None = None,
-           limit: int = 20, offset: int = 0, long_term: bool | None = None) -> tuple[list[dict], int]:
+           limit: int | None = 20, offset: int = 0, long_term: bool | None = None) -> tuple[list[dict], int]:
     """Notices newest first (taken-down ones: most recently taken down first). With `q`, those
     whose title, reference or department has all the words; if none has, any of them.
-    `long_term`: see `_where`."""
+    `long_term`: see `_where`; `limit=None`: all of them."""
     w, p = _where(mo5, active, kind, long_term)
     order = ("n.published DESC NULLS LAST, n.id DESC" if active
              else "n.removed_at DESC, n.published DESC NULLS LAST, n.id DESC")

@@ -2,7 +2,7 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
-**Hotové tickety (doplněno po auditu):** ID-001, ID-002. Část 1 popisuje stav před opravami.
+**Hotové tickety (doplněno po auditu):** ID-001 až ID-006. Část 1 popisuje stav před opravami.
 
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
@@ -127,51 +127,55 @@ Společné pro všechny tickety:
 - **Závislosti:** Žádné
 
 ### [ID-003] Karty úřední desky číst z databáze, ne přes veřejnou adresu
+- **Stav:** Hotovo 22. 12. 2026.
 - **Kategorie:** `Bug`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/uredni_deska/digest.py`, `src/petka/uredni_deska/queries.py`, `tests/test_deska_digest.py`
 - **Popis problému:** `notices()` a `_group_of()` stahují oznámení z `{PUBLIC_URL}/api/v1/uredni-deska/notices`. Úloha `deska-karty` proto spadne, když doména ještě nemíří na server, když se používá jen `localhost` nebo když je v Caddy zapnuté `basic_auth` pro uzavřený pilot, který doporučuje `docs/NASAZENI.md`. **Ověřeno spuštěním** proti adrese, která vrací 401: běh skončil kódem 1 a v tabulce `beh` je `HTTPStatusError … 401`. Pokud na doméně běží jiná instance, karty by se psaly z jejích dat.
 - **Navrhované řešení:** Pokud je nastavené `DATABASE_URL`, číst přímo z databáze přes `queries.search()` (po stránkách) a `queries.notice()`, ve stejném tvaru jako API. Cestu přes HTTP ponechat jen bez databáze nebo s výslovným přepínačem `--z-webu`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] S `DATABASE_URL` neudělá `deska-auto` žádný požadavek na `PUBLIC_URL` (test s nedostupnou adresou).
-  - [ ] Seznam oznámení z databáze je shodný s odpovědí API (test).
-  - [ ] Odpojené psaní karet přes HTTP funguje dál.
+  - [x] S `DATABASE_URL` neudělá `deska-auto` žádný požadavek na `PUBLIC_URL` (test s nedostupnou adresou).
+  - [x] Seznam oznámení z databáze je shodný s odpovědí API (test).
+  - [x] Odpojené psaní karet přes HTTP funguje dál.
 - **Závislosti:** Žádné
 
 ### [ID-004] Časy ze zdrojů bez časového pásma ukládat jako místní
+- **Stav:** Hotovo 22. 12. 2026. `--force` není potřeba: po nasazení se každý zdroj jednou stáhne celý (viz ID-005).
 - **Kategorie:** `Bug`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/zdroje/formaty.py`, `src/petka/db.py`, `src/petka/zdroje/web.py`, `src/petka/uredni_deska/digest.py`, `src/petka/uredni_deska/source.py`, `tests/test_zdroje.py`
 - **Popis problému:** `when()` vrací čas bez pásma („Naive times stay naive (local)“) a sloupce tabulky `zaznamy` jsou `timestamptz`. Kontejner databáze běží v UTC, takže se místní čas uloží jako UTC. **Ověřeno spuštěním:** akce „22. 12. 2026 18:00“ se uloží jako 18:00 UTC, v Praze 19:00 (v létě 20:00); API vrací `2026-12-22T18:00:00+00:00`. `dt.date.today()` v `zdroje/web.py` a `digest.py` navíc v kontejneru mezi půlnocí a 1:00 (v létě 2:00) vrací včerejší den.
 - **Navrhované řešení:** V `record()` doplnit časům bez pásma `ZoneInfo(config.get().portal.casove_pasmo)`; časy s pásmem neměnit. Zavést pomocnou funkci `dnes()` v pásmu portálu a použít ji místo `date.today()` tam, kde jde o dnešek pro lidi. Ověřit stejné chování u `uredni_deska/source.py`. Existující záznamy opraví stažení s `--force`; zapsat to do dokumentace.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] „22. 12. 2026 18:00“ se uloží jako 17:00 UTC a „22. 7. 2026 18:00“ jako 16:00 UTC (test).
-  - [ ] Samotné datum se na webu ukáže jako stejný den při databázi v UTC i v pásmu Europe/Prague (test).
-  - [ ] ISO čas s pásmem a RFC 822 zůstanou beze změny.
+  - [x] „22. 12. 2026 18:00“ se uloží jako 17:00 UTC a „22. 7. 2026 18:00“ jako 16:00 UTC (test).
+  - [x] Samotné datum se na webu ukáže jako stejný den při databázi v UTC i v pásmu Europe/Prague (test).
+  - [x] ISO čas s pásmem a RFC 822 zůstanou beze změny.
 - **Závislosti:** Žádné
 
 ### [ID-005] Po změně konfigurace zdroje nepoužít starý ETag
+- **Stav:** Hotovo 22. 12. 2026, stejně i pro úřední desky (`notice_boards.otisk`).
 - **Kategorie:** `Bug`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/zdroje/jobs.py`, `migrations/` (nový soubor), `tests/test_zdroje.py`
 - **Popis problému:** `stahnout()` posílá `If-None-Match` a `If-Modified-Since` z posledního běhu bez ohledu na to, zda se mezitím změnila definice zdroje. Server odpoví 304 a nové mapování se nepoužije, dokud se nezmění data. **Ověřeno spuštěním:** po změně `mapovani.titulek` z pole `a` na `b` vrátil druhý běh `nezmeneno=True` a v databázi zůstal starý titulek. Správce v administraci vidí správný náhled („Vyzkoušet zdroj“), ale web se nezmění.
 - **Navrhované řešení:** Do `zdroje_behy` přidat sloupec `otisk` (sha256 z JSON definice zdroje bez `nazev`, `rozvrh`, `citace`, `licence`, `stranka`). Hlavičky ETag a Last-Modified poslat jen při shodě otisku s posledním úspěšným během. Při jiném otisku přeskočit i kontrolu `min_podil`, protože počet se mohl změnit záměrně. Otisk nepočítat z rozbalených tajných hodnot `${…}`, nebo je z něj vynechat.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Po změně `mapovani`, `stahovani`, `jednotky` nebo `neukladat` se zdroj stáhne celý a záznamy se přepíšou (test).
-  - [ ] Bez změny se dál využívá 304 (test).
-  - [ ] Migrace projde na existující databázi.
+  - [x] Po změně `mapovani`, `stahovani`, `jednotky` nebo `neukladat` se zdroj stáhne celý a záznamy se přepíšou (test).
+  - [x] Bez změny se dál využívá 304 (test).
+  - [x] Migrace projde na existující databázi.
 - **Závislosti:** Žádné
 
 ### [ID-006] Nepustit na web odkazy ze zdrojů s jiným schématem než http(s)
+- **Stav:** Hotovo 22. 12. 2026, uložené odkazy vyčistí migrace 029.
 - **Kategorie:** `Security`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/zdroje/formaty.py`, `src/petka/uredni_deska/source.py`, `src/petka/web/templates/zdroje/novinky.html`, `src/petka/web/templates/zdroje/seznam.html`, `tests/test_zdroje.py`
 - **Popis problému:** Pole `url` se z cizího zdroje ukládá bez kontroly a šablony ho vypisují jako `href="{{ r.url }}"`. Escapování HTML proti `javascript:` nechrání. **Ověřeno spuštěním:** záznam s adresou `javascript:alert(document.domain)` se na `/novinky` vypsal jako funkční odkaz. Napadený nebo chybný zdroj tak může spustit skript v doméně portálu. Relativní adresy z JSON a RSS se navíc nepřevádějí na úplné (u HTML ano).
 - **Navrhované řešení:** Přidat funkci `bezpecna_url(value, base)`: doplní relativní adresu podle `stahovani.url` a vrátí jen `http` a `https` (případně `mailto`), jinak `None`. Použít ji v `record()` na `url` i na `atributy.dokumenty[].url` a stejně v `uredni_deska/source.py`. Existující data vyčistí nové stažení s `--force`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `javascript:`, `data:` a `vbscript:`, i s velkými písmeny a mezerami na začátku, skončí jako `None` (test).
-  - [ ] Relativní odkaz z RSS a JSON se uloží jako úplná adresa (test).
-  - [ ] Záznam bez adresy se zobrazí bez odkazu.
+  - [x] `javascript:`, `data:` a `vbscript:`, i s velkými písmeny a mezerami na začátku, skončí jako `None` (test).
+  - [x] Relativní odkaz z RSS a JSON se uloží jako úplná adresa (test).
+  - [x] Záznam bez adresy se zobrazí bez odkazu.
 - **Závislosti:** Žádné
 
 ### [ID-007] Generovat ikony a sdílecí obrázky podle značky portálu
