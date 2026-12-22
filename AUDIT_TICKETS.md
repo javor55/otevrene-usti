@@ -114,7 +114,7 @@ Společné pro všechny tickety:
 ## P1 – High
 
 ### [ID-002] Opravit testy bez databáze a na čisté databázi, aby prošlo CI
-- **Stav:** Hotovo 22. 12. 2026, ověřeno místně; běh na GitHubu je potřeba zkontrolovat v záložce Actions.
+- **Stav:** Hotovo 22. 12. 2026, první běh na GitHubu prošel a publikoval obraz.
 - **Kategorie:** `Bug`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `.github/workflows/docker.yml`, `tests/conftest.py`, `tests/test_konfigurace_sekci.py`, `README.md`
@@ -123,7 +123,7 @@ Společné pro všechny tickety:
 - **Akceptační kritéria (Definition of Done):**
   - [x] `uv run pytest -q` projde bez databáze (0 failed).
   - [x] Testy projdou proti čerstvému kontejneru `pgvector/pgvector:pg17` bez ruční přípravy.
-  - [ ] Workflow proběhne zeleně s databází a na `main` publikuje obraz.
+  - [x] Workflow proběhne zeleně s databází a na `main` publikuje obraz.
 - **Závislosti:** Žádné
 
 ### [ID-003] Karty úřední desky číst z databáze, ne přes veřejnou adresu
