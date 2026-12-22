@@ -93,6 +93,7 @@ def test_the_newest_build_is_found(monkeypatch):
     want = podklad.BUILDS.format((dt.datetime.now(dt.UTC).date() - dt.timedelta(days=2)).strftime("%Y%m%d"))
 
     def head(req, timeout):
+        assert "urllib" not in req.get_header("User-agent")       # answered with 403
         if req.full_url != want:
             raise OSError("404")
         return contextlib.nullcontext()

@@ -22,6 +22,8 @@ log = logging.getLogger("petka.mapa")
 URL = "/mapa/podklad.pmtiles"
 STATIC = Path(__file__).parent / "static"
 BUILDS = "https://build.protomaps.com/{}.pmtiles"
+# the server refuses the default "Python-urllib/…" with 403, so the tool says what it is
+HEADERS = {"User-Agent": "mapovy-podklad/1"}
 MAXZOOM = 15
 
 
@@ -116,7 +118,7 @@ def _posledni_build() -> str:
     for back in range(10):
         u = BUILDS.format((today - dt.timedelta(days=back)).strftime("%Y%m%d"))
         try:
-            with urllib.request.urlopen(urllib.request.Request(u, method="HEAD"), timeout=20):
+            with urllib.request.urlopen(urllib.request.Request(u, method="HEAD", headers=HEADERS), timeout=20):
                 return u
         except OSError as e:
             last = e

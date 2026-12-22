@@ -149,7 +149,7 @@ docker compose run --rm web petka mapa stahnout     # výřez podle uzemi.mapa.m
 docker compose run --rm web petka mapa stav         # který soubor web použije a jestli pokrývá mapu
 ```
 
-Server k tomu potřebuje přístup na `build.protomaps.com`. Soubor má desítky MB (okolí Pardubic: 10 MB) a
+Server k tomu potřebuje přístup na `build.protomaps.com`. Soubor má kolem deseti MB (Pardubice 10 MB, Ústí 13 MB) a
 uloží se do `DATA_DIR/map/`. Web ho použije hned, bez restartu a bez sestavení obrazu. Stejným příkazem se
 podklad časem obnoví; dokud nový není celý, platí starý.
 

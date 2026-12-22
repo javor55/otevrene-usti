@@ -218,7 +218,7 @@ Společné pro všechny tickety:
 - **Závislosti:** Vyžaduje dokončení ID-001 a ID-008
 
 ### [ID-010] Mapový podklad pro libovolné město bez sestavení obrazu
-- **Stav:** Hotovo 22. 12. 2026: `src/petka/web/podklad.py`, příkazy `petka mapa stahnout` a `petka mapa stav`, nástroj `pmtiles` je v obrazu. Nový soubor web použije hned, bez restartu; poškozený nebo neúplný přeskočí a ohlásí. Výřez ověřen skutečným nástrojem z místního souboru.
+- **Stav:** Hotovo 22. 12. 2026: `src/petka/web/podklad.py`, příkazy `petka mapa stahnout` a `petka mapa stav`, nástroj `pmtiles` je v obrazu. Nový soubor web použije hned, bez restartu; poškozený nebo neúplný přeskočí a ohlásí. Výřez Ústí ověřen naostro z build.protomaps.com (12,6 MB za 11 s) i v prohlížeči.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/web/app.py`, `src/petka/web/render.py`, `src/petka/cli.py`, `src/petka/config.py`, `src/petka/web/static/petkamap.js`, `src/petka/web/static/map/map.js`, `docs/NASAZENI.md`, `docs/NOVE-MESTO.md`
