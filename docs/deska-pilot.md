@@ -41,7 +41,7 @@ udělá jeden ze tří stavů (`score.py`):
 
 Když karta není zelená a jde to napravit, model ji přepíše podle výtek a znovu se ohodnotí, karta se
 napíše nejvýš třikrát (`MAX_ATTEMPTS`) a výtky se sčítají. Kontrola není úplně stálá, proto přepsaná karta
-musí projít dvěma samostatnými čteními po sobě, aby neprošla náhodou. Pak buď vyjde, nebo čeká na **https://otevrenapetka.cz/radnice/uredni-deska/navrhy** i s důvodem. Doručení
+musí projít dvěma samostatnými čteními po sobě, aby neprošla náhodou. Pak buď vyjde, nebo čeká na **/admin/deska** v administraci portálu i s důvodem. Doručení
 písemností jsou pevná šablona bez modelu, takže semafor nemají.
 
 Semafor je na webu u každé karty. Po najetí nebo klepnutí bublina vysvětlí, že text přepsala a zkontrolovala AI, a ukáže výsledek po rozměrech. Pod kartou je věta, jestli
@@ -72,10 +72,11 @@ Doplňující poznámky:
 ## Co dělá člověk
 
 Jen karty, které čekají, a případné stížnosti. Na stránce ukázky
-**/radnice/uredni-deska/navrhy/<id>** (za přihlášením na proxy, která
-přidá `X-Auth-User` a `X-Review-Secret`, viz [NASAZENI.md](NASAZENI.md), krok 6) jsou tlačítka **Vydat**
-a **Zahodit**: změní kartu na svazku, hned ji načtou do databáze a přejdou na další návrh.
-Zahozené zůstanou jako `rejected` a znovu se nenavrhují.
+**/admin/deska/<id>** (po přihlášení do administrace, [NASAZENI.md](NASAZENI.md), krok 8; vede na ni i
+upozornění) jsou tlačítka **Vydat** a **Zahodit**: změní kartu na svazku, hned ji načtou do databáze a přejdou na další návrh.
+Zahozené zůstanou jako `rejected` a znovu se nenavrhují. Kdo kartu vydal, je v jejím `digest.json`
+(`approved_by`), na webu ani v API ne. Stejné stránky jsou i na `/radnice/uredni-deska/navrhy` pro
+redaktory, které přihlašuje proxy (NASAZENI.md, krok 6).
 
 Úpravu textu karty zatím dělá člověk s přístupem do clusteru (úprava `digest.json` na svazku nebo
 `usneseni deska-drafts <id>` a pak `deska-publish`, `deska-load`).

@@ -31,7 +31,7 @@ Web běží na <http://localhost:8080> (port mění `PORT` v `.env`). Sestava m�
 Celý portál popisuje `konfigurace/portal.yaml` ([vzory](../config/priklady/), popis polí
 `docker compose run --rm web petka config schema`). Upravit jde dvěma způsoby:
 
-- v administraci `/admin` (když je v `.env` nastavený `ADMIN_TOKEN`): editor s kontrolou při psaní,
+- v administraci `/admin` (když je v `.env` nastavený `ADMIN_TOKEN`, aspoň 16 znaků): editor s kontrolou při psaní,
   historie verzí v `konfigurace/historie/`;
 - přímo v souboru; kontrola: `docker compose run --rm web petka config validate`.
 

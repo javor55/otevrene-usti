@@ -7,6 +7,8 @@
     <h1>Konfigurace portálu</h1>
     <form method="post" action="/admin/odhlaseni"><button type="submit" class="adm-link">Odhlásit</button></form>
   </div>
+  {% if cards is not none %}<p class="adm-cards"><a href="/admin/deska">Karty úřední desky ke kontrole</a>
+    {%- if cards %}: <b>{{ cards }}</b> {{ 'čeká' if cards == 1 or cards > 4 else 'čekají' }} na vydání nebo zahození{% else %}: žádná nečeká{% endif %}</p>{% endif %}
   <p class="adm-note">Soubor <code>{{ path }}</code>. Kontroluje se při psaní podle stejného schématu jako
     <code>petka config validate</code>; neplatný soubor se neuloží. Změna se projeví po restartu webu a úloh.
     Popis polí: <a href="/admin/api/schema">schéma</a>, návod ke zdrojům: <a href="{{ PORTAL.repozitar }}/blob/main/docs/ZDROJE.md">ZDROJE.md</a>.</p>

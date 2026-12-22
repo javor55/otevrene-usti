@@ -48,7 +48,8 @@ nepište: konfigurace je vidět v /admin a v historii verzí.
 |---|---|---|---|
 | `DB_PASSWORD` | **ano** | heslo databáze | sestava nenastartuje; **jen písmena a číslice** (jde do URL databáze), proto `openssl rand -hex` |
 | `DOMENA` | pro HTTPS | doména portálu (krok 6) | HTTPS sestava nenastartuje |
-| `ADMIN_TOKEN` | ne | zapne `/admin` (editor konfigurace); dlouhý náhodný řetězec, slouží jako heslo | `/admin` je vypnutá (404) |
+| `ADMIN_TOKEN` | ne | zapne `/admin` (editor konfigurace, redakce karet úřední desky); náhodný řetězec, slouží jako heslo; aspoň 16 znaků | `/admin` je vypnutá (404); kratší token se odmítne a důvod je v logu webu |
+| `TRUSTED_PROXIES` | jen s vlastní proxy | adresy nebo sítě proxy před webem, oddělené čárkou; jen od nich web převezme adresu návštěvníka (`X-Forwarded-For`) | `127.0.0.1`; s `docker-compose.https.yml` síť Dockeru |
 | `REVIEW_PROXY_SECRET` | ne | zapne redakci čekajících karet úřední desky (krok 6); dlouhý náhodný řetězec, který zná jen web a proxy | redakce na webu není (404), zbývají příkazy `petka deska-cekajici`, `deska-publish`, `deska-reject` a `deska-load` |
 | `ANTHROPIC_API_KEY` | ne | zpracování jazykovým modelem: karty úřední desky „lidsky“, názvy, shrnutí, témata a místa u usnesení | stránky fungují; deska ukazuje původní názvy oznámení, usnesení mají názvy z dokumentu |
 | `LLM_BACKEND`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | ne | jiná AI než Claude, viz [Která AI](#která-ai); samotné `LLM_MODEL` vybere jiný model Claude | Claude, výchozí model v `src/petka/llm.py` |
@@ -183,8 +184,19 @@ přesměrování z http, kanonické odkazy podle `portal.url`).
 vytvoří `dc run --rm caddy caddy hash-password --plaintext '<heslo>'`, pak `dc restart caddy`. Spolu s
 `portal.indexovat: false` web neuvidí nikdo bez hesla ani vyhledávače.
 
-**Redakce karet úřední desky** (`/radnice/uredni-deska/navrhy`): karty, které neprošly kontrolou, tu
-člověk vydá nebo zahodí. Návrhy mohou obsahovat osobní údaje, proto je stránka bez nastavení vypnutá.
+**Vlastní proxy místo Caddy** (nginx, Traefik, ingress): do `.env` dát `TRUSTED_PROXIES` s adresou, ze
+které proxy na web přichází. U proxy na stejném stroji a webu v Dockeru to bývá brána sítě, ukáže ji
+`docker network inspect portal_default -f '{{(index .IPAM.Config 0).Gateway}}'`. Bez toho web vidí všechny
+návštěvníky pod jednou adresou a pět špatných pokusů kohokoli zavře na 15 minut přihlášení do
+administrace všem. Proxy musí do
+`X-Forwarded-For` adresu návštěvníka dát sama (nginx `$proxy_add_x_forwarded_for`), ne jen přeposlat, co přišlo.
+
+**Redakce karet úřední desky** je v administraci na `/admin/deska` (krok 8): karty, které neprošly
+kontrolou, tu člověk vydá nebo zahodí. Nic dalšího se nenastavuje.
+
+**Redaktoři bez přístupu ke konfiguraci** (nepovinné): kdo zná `ADMIN_TOKEN`, může měnit i konfiguraci. Kdo
+má jen vydávat karty, může se místo toho přihlašovat na proxy a používat
+`/radnice/uredni-deska/navrhy`. Návrhy mohou obsahovat osobní údaje, proto je ta adresa bez nastavení vypnutá.
 Zapnutí: do `.env` dát `REVIEW_PROXY_SECRET` (`openssl rand -hex 24`), v `deploy/compose/Caddyfile`
 odkomentovat blok `@redakce` s hashem hesla a spustit znovu `dc up -d` a `dc restart caddy`.
 
@@ -241,6 +253,14 @@ curl -sI https://<doména>/robots.txt
 chyby při psaní (i duplicitní klíče), každé uložení je verze v `konfigurace/historie/` a dá se
 vrátit. Po uložení je potřeba restart: `dc restart web scheduler`.
 
+- **Karty úřední desky** (`/admin/deska`, odkaz s počtem čekajících je nahoře v administraci): ukázka karty,
+  tlačítka **Vydat** a **Zahodit**. Změna je na webu hned, bez restartu. Upozornění na čekající kartu vede
+  přímo na ni. Jméno zadané při přihlášení se uloží ke kartě; web ani API ho neukazují.
+- **Přihlášení** platí 12 hodin a odhlášení ho ukončí i na serveru. Odhlásit všechny: změnit `ADMIN_TOKEN` a
+  `dc up -d web`.
+- **Špatné pokusy:** po pěti z jedné adresy (nebo stu ze všech dohromady) se dá další zkusit až po
+  15 minutách. Kdo je přihlášený, pracuje dál. Hned to uvolní `dc restart web`.
+
 **Zálohy** (cron serveru, např. denně ve 2:30):
 
 ```sh
@@ -291,7 +311,7 @@ Před pilotem (uzavřeným nebo pro pár lidí):
 - [ ] První běhy z kroku 7 doběhly; `/radnice/usneseni/jednani` ukazuje jednání města i obvodů,
       `/radnice/uredni-deska` oznámení.
 - [ ] Zálohy běží (zkusit i obnovu na jiném stroji).
-- [ ] `ADMIN_TOKEN` je dlouhý a náhodný, `.env` má práva 600.
+- [ ] `ADMIN_TOKEN` je náhodný (`openssl rand -hex 24`), `.env` má práva 600.
 
 Před ostrým (veřejným) spuštěním navíc:
 

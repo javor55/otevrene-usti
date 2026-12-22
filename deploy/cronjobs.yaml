@@ -337,7 +337,7 @@ spec:
 ---
 # Úřední deska pro lidi (docs/deska-pilot.md): cards in plain Czech for new MO V notices, written
 # and checked through the Claude API (writer Sonnet, check Opus), published on their own when the
-# check finds them reliable; the rest waits on /radnice/uredni-deska/navrhy (Vydat / Zahodit).
+# check finds them reliable; the rest waits on /admin/deska (Vydat / Zahodit).
 # Cards live on the volume (/data/uredni_deska) and go to the database at the end of the run.
 # Notifies after every run (petka/beh/ulohy.py: vzdy).
 apiVersion: batch/v1

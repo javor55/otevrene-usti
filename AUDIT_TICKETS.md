@@ -2,7 +2,7 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
-**Hotové tickety (doplněno po auditu):** ID-001 až ID-006. Část 1 popisuje stav před opravami.
+**Hotové tickety (doplněno po auditu):** ID-001 až ID-006, ID-008 a ID-009. Část 1 popisuje stav před opravami.
 
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
@@ -191,27 +191,29 @@ Společné pro všechny tickety:
 - **Závislosti:** Žádné
 
 ### [ID-008] Přihlášení do administrace: omezit pokusy a zavést skutečné relace
+- **Stav:** Hotovo 22. 12. 2026: relace jsou v tabulce `admin_relace` (`src/petka/web/relace.py`), pokusy se počítají v paměti. V databázi je HMAC cookie s klíčem `ADMIN_TOKEN` místo prostého sha256: změna tokenu tak zneplatní všechny relace bez dalšího sloupce. Cookie má `SameSite=Lax` (dřív `Strict`), aby odkaz z upozornění našel přihlášeného správce; zápisy dál hlídá kontrola `Origin`.
 - **Kategorie:** `Security`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/web/admin.py`, `src/petka/cli.py`, `migrations/` (nový soubor), `docs/NASAZENI.md`, `tests/test_admin.py`
 - **Popis problému:** `_sig()` je HMAC z tokenu a konstanty, takže cookie je při každém přihlášení stejná a neobsahuje čas. **Ověřeno spuštěním:** dvě přihlášení dají totožnou cookie a po `/admin/odhlaseni` stará cookie dál vrací `/admin` 200. Dvanáct hodin platnosti hlídá jen prohlížeč. Pokusy nejsou nijak omezené; jedinou brzdou je `time.sleep(1)`, který navíc drží vlákno společné pro celý web (při 120 souběžných pokusech trvala běžná stránka 2,4 s). `serve()` má `forwarded_allow_ips="*"`, takže klient může při přímém přístupu na port 8080 podvrhnout svou adresu.
 - **Navrhované řešení:** Tabulka `admin_relace` (hash náhodného id, vytvořeno, vyprší, naposledy). Cookie nese náhodné id (`secrets.token_urlsafe(32)`), v databázi je jen jeho sha256; odhlášení řádek smaže, změna `ADMIN_TOKEN` zneplatní všechny. Omezení: například 5 neúspěchů za 15 minut na adresu a celkový strop, odpověď 429 s `Retry-After` místo `sleep`. Důvěryhodné proxy nastavit proměnnou `TRUSTED_PROXIES` (výchozí `127.0.0.1`, v HTTPS sestavě síť Dockeru). Krátký `ADMIN_TOKEN` (pod 16 znaků) odmítnout s hlášením v logu.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Dvě přihlášení mají různou cookie; po odhlášení a po 12 hodinách server cookie odmítne (test).
-  - [ ] Šestý chybný pokus dostane 429 a běžné stránky se nezpomalí.
-  - [ ] Podvržené `X-Forwarded-For` od nedůvěryhodného klienta omezení neobejde (test).
+  - [x] Dvě přihlášení mají různou cookie; po odhlášení a po 12 hodinách server cookie odmítne (test).
+  - [x] Šestý chybný pokus dostane 429 a běžné stránky se nezpomalí.
+  - [x] Podvržené `X-Forwarded-For` od nedůvěryhodného klienta omezení neobejde (test).
 - **Závislosti:** Žádné
 
 ### [ID-009] Redakce karet úřední desky v administraci
+- **Stav:** Hotovo 22. 12. 2026: stejné stránky slouží administraci (`/admin/deska`) i proxy (`/radnice/uredni-deska/navrhy`). Schvalovatel je jméno zadané při přihlášení, na kartě v poli `approved_by`; web ani API ho neukazují. Při tom opraveno: obrázky karet s id z otisku adresy (desky Ústí) vracely 404.
 - **Kategorie:** `Admin`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/uredni_deska/web.py`, `src/petka/uredni_deska/cli.py`, `src/petka/web/admin.py`, `src/petka/web/templates/uredni_deska/navrhy.html`, `src/petka/web/templates/uredni_deska/notice.html`, `docs/deska-pilot.md`, `tests/test_deska_cluster.py`
 - **Popis problému:** Karta, kterou kontrola nepustí, čeká na člověka. V sestavě docker-compose k ní ale nevede žádná poctivá cesta: stránka `/navrhy` čeká na hlavičku od ingressu, který v compose není. Zbývají příkazy `deska-cekajici`, `deska-publish` a `deska-reject` a potom `deska-load`. Upozornění z `cli.auto()` odkazuje správce na adresu, která mu vrátí 404.
 - **Navrhované řešení:** Do `_reviewer()` přidat jako druhou možnost platnou relaci administrace. Cookie má `path=/admin`, proto redakci vystavit na `/admin/deska` (seznam, náhled, vydat, zahodit) a stávající pohledy z `web.py` znovu použít. Schvalovatele zapsat ke kartě. Na `/admin` přidat odkaz s počtem čekajících. `PREVIEW` v `cli.py` nasměrovat na novou adresu.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Přihlášený správce v compose kartu zobrazí, vydá i zahodí; web se změní bez restartu.
-  - [ ] Nepřihlášený dostane přesměrování na přihlášení a obrázky návrhů nevidí.
-  - [ ] Odkaz v upozornění vede na funkční stránku; test pokrývá vydání i zahození.
+  - [x] Přihlášený správce v compose kartu zobrazí, vydá i zahodí; web se změní bez restartu.
+  - [x] Nepřihlášený dostane přesměrování na přihlášení a obrázky návrhů nevidí.
+  - [x] Odkaz v upozornění vede na funkční stránku; test pokrývá vydání i zahození.
 - **Závislosti:** Vyžaduje dokončení ID-001 a ID-008
 
 ### [ID-010] Mapový podklad pro libovolné město bez sestavení obrazu

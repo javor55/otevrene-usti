@@ -55,7 +55,7 @@ def bootstrap() -> None:
         log.exception("bootstrap: úřední deska not refreshed")
 
 
-PREVIEW = "{url}/radnice/uredni-deska/navrhy/{id}"
+PREVIEW = "{url}/admin/deska/{id}"
 
 
 def auto(a) -> int:

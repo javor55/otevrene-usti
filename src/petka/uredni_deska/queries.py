@@ -11,7 +11,7 @@ COLUMNS = """n.id, n.board, n.url, n.title, n.published, n.valid_until, n.agenda
              n.reference, n.file_mark, n.department, n.attachments, n.is_mo5, n.redacted,
              n.first_seen, n.last_seen, n.removed_at,
              (n.removed_at AT TIME ZONE 'Europe/Prague')::date AS removed_on,
-             (SELECT d.data FROM notice_digests d WHERE d.notice_id = n.id AND d.status = 'published') AS digest,
+             (SELECT d.data - 'approved_by' FROM notice_digests d WHERE d.notice_id = n.id AND d.status = 'published') AS digest,
              (SELECT jsonb_build_object('valid_from', m.valid_from, 'valid_to', m.valid_to, 'reason', m.reason,
                                         'signs', m.signs, 'what', m.what)
               FROM notice_measures m WHERE m.notice_id = n.id) AS measure"""
@@ -164,6 +164,12 @@ def drafts() -> list[dict]:
                 FROM notice_digests d JOIN notices n ON n.id = d.notice_id
                 WHERE d.status = 'draft' ORDER BY n.published DESC NULLS LAST, n.id DESC""").fetchall()
     return [_row(r) for r in rows]
+
+
+def waiting() -> int:
+    """How many cards wait for a person (the link in the administration)."""
+    with db.pool().connection() as conn:
+        return conn.execute("SELECT count(*) AS n FROM notice_digests WHERE status = 'draft'").fetchone()["n"]
 
 
 def kinds(mo5: bool = True, active: bool = True, long_term: bool | None = None) -> list[dict]:

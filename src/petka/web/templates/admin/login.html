@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Administrace{% endblock %}
-{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
 {% block main %}
 <section class="adm adm-login">
   <h1>Administrace</h1>
   <form method="post" action="/admin/prihlaseni">
+    <input type="hidden" name="kam" value="{{ kam }}">
     <label for="heslo">Přístupový token</label>
     <input id="heslo" name="heslo" type="password" autocomplete="current-password" required autofocus>
-    {% if chyba %}<p class="adm-err" role="alert">Token nesouhlasí.</p>{% endif %}
+    <label for="jmeno">Vaše jméno (nepovinné)</label>
+    <input id="jmeno" name="jmeno" autocomplete="name" maxlength="80" value="{{ jmeno }}" aria-describedby="jmeno-k">
+    <small id="jmeno-k">Uloží se ke kartám úřední desky, které vydáte nebo zahodíte. Na webu se neukáže.</small>
+    {% if chyba %}<p class="adm-err" role="alert">{{ chyba }}</p>{% endif %}
     <button type="submit">Přihlásit</button>
   </form>
-  <p class="adm-note">Token je v proměnné prostředí <code>ADMIN_TOKEN</code> na serveru.</p>
+  <p class="adm-note">Token je v proměnné prostředí <code>ADMIN_TOKEN</code> na serveru. Přihlášení platí 12 hodin.</p>
 </section>
 {% endblock %}

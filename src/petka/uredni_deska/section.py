@@ -11,7 +11,7 @@ def _sources() -> list[tuple[str, str]]:
 
 def _routers() -> list:
     from . import web
-    return [web.pages, web.api]
+    return [web.pages, web.redakce, web.api]
 
 
 def _front():

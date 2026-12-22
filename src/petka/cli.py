@@ -7,18 +7,33 @@ part is best effort.
 """
 
 import argparse
+import ipaddress
 import logging
+import os
 import sys
 
 from .section import Command
 from .sections import REGISTRY
 
 
+def trusted_proxies() -> str:
+    """`TRUSTED_PROXIES`: addresses and networks, separated by commas, whose X-Forwarded-For and
+    X-Forwarded-Proto the web believes (`*` = anybody's). From others the headers are ignored, so a
+    visitor can't pretend another address (the administration limits attempts by it)."""
+    hosts = [h.strip() for h in os.environ.get("TRUSTED_PROXIES", "").split(",") if h.strip()]
+    for h in hosts:
+        try:
+            h == "*" or ipaddress.ip_network(h)      # uvicorn would silently ignore a typo
+        except ValueError as e:
+            raise SystemExit(f"TRUSTED_PROXIES: {h!r} není IP adresa ani síť (např. 172.16.0.0/12): {e}") from None
+    return "*" if "*" in hosts else ",".join(hosts) or "127.0.0.1"
+
+
 def serve(a) -> None:
     import uvicorn
     # no access log: it would keep visitors' IP addresses next to their searches
     uvicorn.run("petka.web.app:app", host=a.host, port=a.port, proxy_headers=True,
-                forwarded_allow_ips="*", access_log=False)
+                forwarded_allow_ips=trusted_proxies(), access_log=False)
 
 
 def _serve_args(p) -> None:

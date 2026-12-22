@@ -5,7 +5,7 @@ waiting for a person, not in git; published cards, in git and seeded into the cl
 
 Workflow (docs/deska-pilot.md): `deska-auto` writes a card for each new notice that concerns MO V,
 an independent Claude run scores it against the sources (score.py) and a good card goes out; the
-rest wait for a person at /radnice/uredni-deska/navrhy (`deska-publish`, `deska-reject`).
+rest wait for a person at /admin/deska (`deska-publish`, `deska-reject`).
 Text comes from Claude (petka/llm.py, `api` or `claude-cli`); everything visual is
 deterministic: places via RÚIAN (usneseni/geo.py), an orthophoto crop from ČÚZK with the
 place drawn on it, a crop of the office's own drawing from the PDF, sign pictures by code.
@@ -918,10 +918,11 @@ def _source(n: dict, cluster: str) -> dict:
 
 
 def publish(ids: list[str], note: str | None = None, reviewed_by: str = "clovek",
-            store: CardStore | None = None) -> list:
+            store: CardStore | None = None, approved_by: str | None = None) -> list:
     """Approve drafts: publish them in the store (then commit and sync).
     Cards for notices that aren't about MO V (drafted by id, e.g. to try something) are refused.
-    `reviewed_by` says on the card who let it out: a person, or the quality check alone."""
+    `reviewed_by` says on the card who let it out: a person (`approved_by`, not public), or the
+    quality check alone."""
     store = store or CardStore()
     done = []
     for nid in ids:
@@ -931,7 +932,7 @@ def publish(ids: list[str], note: str | None = None, reviewed_by: str = "clovek"
         if d.get("source", {}).get("mo5") is False:
             done.append({"id": nid, "error": "oznámení se netýká MO V, kartu nevydávám"})
             continue
-        store.publish(nid, note, reviewed_by)
+        store.publish(nid, note, reviewed_by, approved_by)
         done.append(nid)
     return done
 

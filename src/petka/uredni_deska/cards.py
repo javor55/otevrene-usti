@@ -116,9 +116,12 @@ class CardStore:
 
     # --- moves -------------------------------------------------------------------------------
 
-    def publish(self, nid: str, note: str | None = None, reviewed_by: str = "clovek") -> bool:
+    def publish(self, nid: str, note: str | None = None, reviewed_by: str = "clovek",
+                approved_by: str | None = None) -> bool:
         """The draft goes out: status published, cleaned of working notes, moved to `digests/`.
-        `reviewed_by` says on the card who let it out: a person, or the quality check alone."""
+        `reviewed_by` says on the card who let it out: a person, or the quality check alone;
+        `approved_by` is that person's name, kept in the store but never shown publicly
+        (queries.COLUMNS leaves it out)."""
         src, dst = self.folder(nid), self.folder(nid, published=True)
         d = self.read(nid)
         if d is None:
@@ -127,6 +130,9 @@ class CardStore:
             d["source"] |= {"title": REDACTED_TITLE, "url": ""}
         d.update(status="published", published_at=dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                  review_note=note, reviewed_by=reviewed_by)
+        d.pop("approved_by", None)
+        if approved_by:
+            d["approved_by"] = approved_by
         if reviewed_by == "clovek" and d.get("quality", {}).get("level"):
             # a person has read it, and possibly fixed what the check found
             d["quality"].update(level="spolehlive", issues=[], approved_by_person=True)
@@ -156,7 +162,8 @@ class CardStore:
     def asset_path(self, nid: str, name: str, draft: bool = False) -> Path | None:
         """An image of a card: published ones for everybody, drafts only for the reviewers'
         preview (and never those of a rejected draft)."""
-        if not re.fullmatch(r"[a-z0-9]+-\d+", nid) or not re.fullmatch(r"[a-z0-9_-]+\.(png|jpg|jpeg|svg)", name):
+        # an id is <board>-<number or hash of the address> (source.notice_id), e.g. mo5-15531, mesto-3f9c…
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", nid) or not re.fullmatch(r"[a-z0-9_-]+\.(png|jpg|jpeg|svg)", name):
             return None
         folder = self.folder(nid, published=not draft)
         meta, p = folder / FILE, folder / name
@@ -167,7 +174,10 @@ class CardStore:
         return p
 
     def load(self, conn) -> int:
-        """Bring notice_digests in line with the card directories (drafts and published)."""
+        """Bring notice_digests in line with the card directories (drafts and published). Call it in a
+        transaction: the administration and the task `deska-karty` may load at the same time, and the
+        second one waits, then reads the directories as the first one left them (pages read on)."""
+        conn.execute("LOCK TABLE notice_digests IN EXCLUSIVE MODE")
         rows = self.cards(published=True)
         rows += [d for d in self.cards(published=False)
                  if not self.folder(d["notice_id"], published=True).exists()]   # an approved copy wins over a stale draft

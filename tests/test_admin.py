@@ -1,16 +1,20 @@
 """Administration (petka.web.admin): off without ADMIN_TOKEN, sign-in, checking as you type,
 saving only a valid file with the previous one kept, restoring a version, other sites refused."""
 
+import time
 from pathlib import Path
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from petka import config
+from petka.web import admin, relace
 from petka.web.app import app
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "config" / "priklady" / "pardubice-mo5.yaml"
+
+
+TOKEN = "tajne-heslo-pro-testy"
 
 
 @pytest.fixture
@@ -18,14 +22,20 @@ def cfg_file(tmp_path, monkeypatch):
     p = tmp_path / "portal.yaml"
     p.write_text(EXAMPLE.read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setattr(config, "path", lambda: p)
-    monkeypatch.setenv("ADMIN_TOKEN", "tajne-heslo")
+    monkeypatch.setenv("ADMIN_TOKEN", TOKEN)
+    monkeypatch.setattr(relace, "pokusy", relace.Pokusy())
+    # the editor's tests need no database: sessions in memory (the real ones: tests/test_admin_relace.py)
+    kept = {}
+    monkeypatch.setattr(relace, "zaloz", lambda t, jmeno=None: kept.setdefault(f"c{len(kept)}", {"jmeno": jmeno}) and f"c{len(kept) - 1}")
+    monkeypatch.setattr(relace, "najdi", lambda t, c: kept.get(c))
+    monkeypatch.setattr(relace, "zrus", lambda t, c: kept.pop(c, None))
     return p
 
 
 def client(signed: bool = True) -> TestClient:
     c = TestClient(app, base_url="http://testserver")
     if signed:
-        r = c.post("/admin/prihlaseni", data={"heslo": "tajne-heslo"}, follow_redirects=False)
+        r = c.post("/admin/prihlaseni", data={"heslo": TOKEN}, follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"] == "/admin"
     return c
 
@@ -35,20 +45,51 @@ def test_off_without_a_token(monkeypatch):
     c = TestClient(app)
     assert c.get("/admin").status_code == 404 and c.get("/admin/prihlaseni").status_code == 404
     assert c.post("/admin/api/kontrola", json={"text": ""}).status_code == 404
+    assert c.get("/admin/deska").status_code == 404
+
+
+def test_a_short_token_is_refused_and_the_log_says_so(monkeypatch, caplog):
+    monkeypatch.setenv("ADMIN_TOKEN", "patnact-znaku-x")
+    assert TestClient(app).get("/admin/prihlaseni").status_code == 404
+    admin.zkontroluj()
+    assert "méně než 16 znaků" in caplog.text and "patnact-znaku-x" not in caplog.text
 
 
 def test_sign_in(cfg_file):
     c = client(signed=False)
     assert c.get("/admin", follow_redirects=False).headers["location"] == "/admin/prihlaseni"
-    r = c.post("/admin/prihlaseni", data={"heslo": "spatne"}, follow_redirects=False)
-    assert r.headers["location"] == "/admin/prihlaseni?chyba=1"
+    r = c.post("/admin/prihlaseni", data={"heslo": "spatne", "jmeno": "Jana <b>"}, follow_redirects=False)
+    assert r.status_code == 401 and "Token nesouhlasí" in r.text and "Jana &lt;b&gt;" in r.text
     assert c.post("/admin/api/kontrola", json={"text": ""}).status_code == 401
+    r = c.post("/admin/prihlaseni", data={"heslo": TOKEN}, headers={"origin": "https://evil.example"})
+    assert r.status_code == 403
     c = client()
     cookie = next(h for h in c.cookies.jar)
-    assert cookie.path == "/admin" and cookie.value != "tajne-heslo"       # the token itself never goes out
+    assert cookie.path == "/admin" and TOKEN not in cookie.value       # the token itself never goes out
     page = c.get("/admin")
     assert page.status_code == 200 and "Otevřená Pětka" in page.text and "deska-magistrat" in page.text
     assert page.headers["cache-control"] == "no-store"
+
+
+def test_sign_in_leads_back_only_within_the_administration(cfg_file):
+    c = client(signed=False)
+    r = c.get("/admin/deska/mo5-1", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/admin/prihlaseni?kam=/admin/deska/mo5-1"
+    assert 'value="/admin/deska/mo5-1"' in c.get(r.headers["location"]).text
+    for kam, cil in (("/admin/deska/mo5-1", "/admin/deska/mo5-1"), ("//evil.example", "/admin"),
+                     ("/admin/../x", "/admin"), ("https://evil.example/admin", "/admin"), ("", "/admin")):
+        r = client(signed=False).post("/admin/prihlaseni", data={"heslo": TOKEN, "kam": kam}, follow_redirects=False)
+        assert r.headers["location"] == cil, kam
+
+
+def test_wrong_attempts_are_limited(cfg_file):
+    c = client(signed=False)
+    for _ in range(5):
+        assert c.post("/admin/prihlaseni", data={"heslo": "x"}).status_code == 401
+    t = time.monotonic()
+    r = c.post("/admin/prihlaseni", data={"heslo": TOKEN})                  # even the right one, or the limit is no limit
+    assert r.status_code == 429 and 0 < int(r.headers["retry-after"]) <= 900 and "15 min" in r.text
+    assert time.monotonic() - t < 0.5                                       # refused at once: no thread waits
 
 
 def test_check_as_you_type(cfg_file):

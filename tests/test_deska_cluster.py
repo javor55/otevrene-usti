@@ -36,7 +36,7 @@ def test_auto_tells_the_run_what_came_out_and_what_waits(monkeypatch):
             record=lambda b, ok, code: seen.update(b=b, ok=ok), notify=lambda u, b, ok: seen.update(sent=True))
     b = seen["b"]
     assert beh.souhrn(b, seen["ok"]).startswith("vydáno 1, čeká 1, chyba 1")
-    assert b.polozky[0]["url"].endswith("/radnice/uredni-deska/navrhy/mo5-2")
+    assert b.polozky[0]["url"].endswith("/admin/deska/mo5-2")
     assert b.chyby == ["mo5-3: timeout"] and seen["sent"]
 
 
@@ -65,7 +65,7 @@ def test_preview_buttons_publish_and_go_on(monkeypatch):
     from petka.uredni_deska import queries, web
     done = []
     monkeypatch.setattr(queries, "drafts", lambda: [{"id": "mo5-1"}, {"id": "mo5-2"}])
-    monkeypatch.setattr(web.digests, "publish", lambda ids, reviewed_by: done.append(("vydat", ids, reviewed_by)) or ids)
+    monkeypatch.setattr(web.digests, "publish", lambda ids, reviewed_by, approved_by: done.append(("vydat", ids, reviewed_by, approved_by)) or ids)
     monkeypatch.setattr(web.digests, "reject", lambda ids, note=None: done.append(("zahodit", ids)) or ids)
     monkeypatch.setattr(web.digests, "load", lambda conn: done.append("load"))
 
@@ -97,7 +97,7 @@ def test_preview_buttons_publish_and_go_on(monkeypatch):
     assert c.post(url, headers=auth | {"origin": "https://evil.test"}).status_code == 403
     r = c.post(url, headers=auth | {"origin": "https://petka.test"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("/navrhy/mo5-2")
-    assert done == [("vydat", ["mo5-1"], "clovek"), "load"]
+    assert done == [("vydat", ["mo5-1"], "clovek", "filip"), "load"]
 
 
 def test_reviewers_pages_need_the_secret_of_the_proxy(monkeypatch):

@@ -1,8 +1,13 @@
 """Administration: the configuration as a text file edited in the browser (like Frigate).
 
-- `ADMIN_TOKEN` in the environment turns it on; without it every /admin URL is 404.
-- Sign-in with the token sets a cookie for /admin only (HttpOnly, SameSite=Strict); the rest of
-  the portal stays cookie-free. Every POST also checks that it comes from this site (Origin).
+- `ADMIN_TOKEN` in the environment turns it on; without it (or with one shorter than
+  `MIN_TOKEN`) every /admin URL is 404.
+- Sign-in with the token opens a session (petka.web.relace) and sets its cookie for /admin only
+  (HttpOnly, SameSite=Lax, so that a link from a notification finds the administrator signed in);
+  the rest of the portal stays cookie-free. Every POST also checks that it comes from this site
+  (Origin). Wrong attempts are limited: 429 with Retry-After.
+- Cards of the úřední deska waiting for a person are reviewed at /admin/deska; the pages belong
+  to that section (petka.uredni_deska.web), only the sign-in is from here (`prihlaseny`).
 - The editor validates on the server as you type (`/admin/api/kontrola`) with the same models
   as `petka config validate`; an invalid file is never written.
 - Saving keeps the previous file in `config/historie/` (one file per version, newest first in
@@ -14,39 +19,66 @@
 """
 
 import datetime as dt
-import hashlib
 import hmac
+import logging
 import os
 import re
-import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
+import psycopg
+import psycopg_pool
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .. import config
 from ..spolecne import cas
+from . import relace
 from .render import tpl
+
+log = logging.getLogger("petka.admin")
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
 COOKIE = "petka_admin"
 _VERSION = re.compile(r"^\d{8}-\d{6}(-\d+)?\.yaml$")
 
 
+MIN_TOKEN = 16
+_KAM = re.compile(r"^/admin(/deska(/[a-z0-9][a-z0-9_-]*)?)?$")     # where a sign-in may lead
+
+
 def token() -> str | None:
-    return os.environ.get("ADMIN_TOKEN") or None
+    t = os.environ.get("ADMIN_TOKEN", "").strip()
+    return t if len(t) >= MIN_TOKEN else None
 
 
-def _sig(t: str) -> str:
-    return hmac.new(t.encode(), b"petka-admin-v1", hashlib.sha256).hexdigest()
+def zkontroluj() -> None:
+    """At the web's start: say why /admin is off although a token is set."""
+    if os.environ.get("ADMIN_TOKEN", "").strip() and not token():
+        log.error("ADMIN_TOKEN má méně než %d znaků: administrace /admin je vypnutá. "
+                  "Nový vygeneruje: openssl rand -hex 24", MIN_TOKEN)
+
+
+def _relace(request: Request) -> dict | None:
+    t, c = token(), request.cookies.get(COOKIE)
+    if not (t and c):
+        return None
+    try:
+        return relace.najdi(t, c)
+    except (psycopg.OperationalError, psycopg_pool.PoolTimeout):
+        log.exception("administrace: relaci nejde ověřit")
+        raise HTTPException(503, "Databáze neodpovídá, přihlášení teď nejde ověřit.") from None
 
 
 def signed_in(request: Request) -> bool:
-    t = token()
-    c = request.cookies.get(COOKIE)
-    return bool(t and c and hmac.compare_digest(c, _sig(t)))
+    return _relace(request) is not None
+
+
+def _own_origin(request: Request) -> None:
+    origin = request.headers.get("origin")       # behind a proxy the scheme may differ: compare hosts
+    if origin and urlparse(origin).netloc != request.headers.get("host"):
+        raise HTTPException(403, "Požadavek nepřišel z této stránky.")
 
 
 def _guard(request: Request, write: bool = False) -> None:
@@ -55,9 +87,21 @@ def _guard(request: Request, write: bool = False) -> None:
     if not signed_in(request):
         raise HTTPException(401, "Nejste přihlášeni.")
     if write:
-        origin = request.headers.get("origin")       # behind a proxy the scheme may differ: compare hosts
-        if origin and urlparse(origin).netloc != request.headers.get("host"):
-            raise HTTPException(403, "Požadavek nepřišel z této stránky.")
+        _own_origin(request)
+
+
+def prihlaseny(request: Request) -> str:
+    """Who is signed in, for pages of the sections under /admin; anybody else goes to the sign-in
+    and from there back to the page."""
+    if not token():
+        raise HTTPException(404)
+    r = _relace(request)
+    if r is None:
+        path = request.url.path if request.method == "GET" else request.url.path.rsplit("/", 1)[0]
+        kam = path if _KAM.match(path) else "/admin/deska"
+        raise HTTPException(303, "Přihlaste se.", headers={"Location": f"/admin/prihlaseni?kam={quote(kam, safe='/')}",
+                                                           "Cache-Control": "no-store"})
+    return r["jmeno"] or "správce"
 
 
 def history_dir() -> Path:
@@ -116,33 +160,63 @@ def _secure(request: Request) -> bool:
     return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
 
 
+def _login(request: Request, kam: str = "", jmeno: str = "", chyba: str | None = None, status: int = 200,
+           headers: dict | None = None):
+    return tpl.TemplateResponse(request, "admin/login.html", {
+        "chyba": chyba, "kam": kam if _KAM.match(kam) else "/admin", "jmeno": jmeno,
+    }, status_code=status, headers={"Cache-Control": "no-store", **(headers or {})})
+
+
 @router.get("/prihlaseni", response_class=HTMLResponse)
-def login_page(request: Request, chyba: bool = False):
+def login_page(request: Request, kam: str = ""):
     if not token():
         raise HTTPException(404)
-    return tpl.TemplateResponse(request, "admin/login.html", {"chyba": chyba}, headers={"Cache-Control": "no-store"})
+    return _login(request, kam)
 
 
 @router.post("/prihlaseni")
-def login(request: Request, heslo: str = Form("")):
+def login(request: Request, heslo: str = Form(""), jmeno: str = Form(""), kam: str = Form("")):
     t = token()
     if not t:
         raise HTTPException(404)
+    _own_origin(request)
+    jmeno = " ".join(jmeno.split())[:80]
+    host = request.client.host if request.client else None
+    if wait := relace.pokusy.zkus(host):
+        minut = -(-wait // 60)
+        return _login(request, kam, jmeno, f"Příliš mnoho pokusů. Zkuste to znovu za {minut} min.", 429,
+                      {"Retry-After": str(wait)})
     if not hmac.compare_digest(heslo.encode(), t.encode()):
-        time.sleep(1)                              # slows down guessing; use a long random token
-        return RedirectResponse("/admin/prihlaseni?chyba=1", status_code=303)
-    r = RedirectResponse("/admin", status_code=303)
-    r.set_cookie(COOKIE, _sig(t), httponly=True, samesite="strict", secure=_secure(request), path="/admin",
-                 max_age=12 * 3600)
+        log.warning("administrace: přihlášení se špatným tokenem")       # without the address: we keep none
+        return _login(request, kam, jmeno, "Token nesouhlasí.", 401)
+    relace.pokusy.uspech(host)
+    try:
+        cookie = relace.zaloz(t, jmeno or None)
+    except (psycopg.OperationalError, psycopg_pool.PoolTimeout):
+        log.exception("administrace: relaci nejde založit")
+        return _login(request, kam, jmeno, "Databáze neodpovídá, přihlásit se teď nejde. Zkuste to za chvíli.", 503)
+    r = RedirectResponse(kam if _KAM.match(kam) else "/admin", status_code=303)
+    r.set_cookie(COOKIE, cookie, httponly=True, samesite="lax", secure=_secure(request), path="/admin",
+                 max_age=relace.TRVANI)
     return r
 
 
 @router.post("/odhlaseni")
 def logout(request: Request):
     _guard(request, write=True)
+    relace.zrus(token(), request.cookies[COOKIE])
     r = RedirectResponse("/admin/prihlaseni", status_code=303)
     r.delete_cookie(COOKIE, path="/admin")
     return r
+
+
+def _cekajici_karty() -> int | None:
+    """Cards of the úřední deska waiting for a person; None = the section is off."""
+    from ..sections import enabled
+    if not enabled("uredni-deska"):
+        return None
+    from ..uredni_deska import queries
+    return queries.waiting()
 
 
 @router.get("", response_class=HTMLResponse)
@@ -158,9 +232,14 @@ def home(request: Request):
         runs = queries.behy()
     except Exception:
         runs = {}
+    try:
+        cards = _cekajici_karty()
+    except Exception:
+        log.exception("administrace: počet čekajících karet")
+        cards = None
     return tpl.TemplateResponse(request, "admin/config.html", {
         "text": text, "path": p, "writable": os.access(p.parent, os.W_OK), "versions": versions()[:30],
-        "errors": _errors(text) if text else [], "runs": runs, "sources": config.get().zdroje,
+        "errors": _errors(text) if text else [], "runs": runs, "sources": config.get().zdroje, "cards": cards,
     }, headers={"Cache-Control": "no-store"})
 
 

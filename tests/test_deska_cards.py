@@ -59,6 +59,21 @@ def test_draft_images_are_for_reviewers_published_for_everybody(tmp_path):
     assert not s.asset_path("mo5-1", "../digest.json") and not s.asset_path("../x", "foto.jpg")
 
 
+def test_images_of_boards_whose_addresses_have_no_number(tmp_path):
+    """Such a notice is <board>-<hash> (source.notice_id): Ústí's cards had their images 404."""
+    from petka.uredni_deska import source
+    for nid in (source.notice_id("mesto", "https://x.cz/deska/vyhlaska.pdf"), "deska-mesto-3f9c0a1b2c3d"):
+        s = store_with_draft(tmp_path, nid=nid)
+        assert s.asset_path(nid, "foto.jpg", draft=True), nid
+    assert not s.asset_path("..", "foto.jpg", draft=True) and not s.asset_path("a/../b", "foto.jpg", draft=True)
+
+
+def test_who_approved_the_card_is_kept_with_it(tmp_path):
+    s = store_with_draft(tmp_path)
+    s.publish("mo5-1", approved_by="Jana")
+    assert s.read("mo5-1", published=True)["approved_by"] == "Jana"
+
+
 def test_rejected_card_is_never_served(tmp_path):
     s = store_with_draft(tmp_path)
     s.publish("mo5-1")

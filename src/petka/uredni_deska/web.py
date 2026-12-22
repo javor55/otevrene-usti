@@ -6,10 +6,10 @@ import hmac
 import io
 import json
 import os
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from ..web.render import tpl
 from . import digest as digests, queries, source
@@ -182,75 +182,91 @@ def _reviewer(request: Request) -> str:
     return who
 
 
-@pages.get("/navrhy", response_class=HTMLResponse)
-def drafts_page(request: Request):
-    """Proposed cards for a person to review (behind basic auth at the ingress, not indexed)."""
-    _reviewer(request)
-    return tpl.TemplateResponse(request, "uredni_deska/navrhy.html", {"rows": queries.drafts()},
-                                headers=NO_INDEX)
-
-
 NO_INDEX = {"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store"}
-
-
-@pages.get("/navrhy/obrazky/{nid}/{name}")
-def draft_image(request: Request, nid: str, name: str):
-    _reviewer(request)
-    p = CardStore().asset_path(nid, name, draft=True)
-    if not p:
-        raise HTTPException(404)
-    return FileResponse(p, headers={"Cache-Control": "no-store"})
-
-
-@pages.get("/navrhy/{nid}", response_class=HTMLResponse)
-def draft_page(request: Request, nid: str):
-    """One proposed card exactly as people would see it, with a slim reviewers' bar."""
-    _reviewer(request)
-    r = queries.draft(nid)
-    if not r:
-        raise HTTPException(404)
-    d = r["draft"]
-    order = [x["id"] for x in queries.drafts()]
-    return tpl.TemplateResponse(request, "uredni_deska/notice.html", {
-        "n": r, "d": d, "member_rows": queries.members(d.get("members", [])), "preview": True,
-        "position": order.index(nid) + 1 if nid in order else None, "total": len(order),
-        "prev_id": order[order.index(nid) - 1] if nid in order and order.index(nid) > 0 else None,
-        "next_id": order[order.index(nid) + 1] if nid in order and order.index(nid) + 1 < len(order) else None,
-    }, headers=NO_INDEX)
 
 
 def _same_site(request: Request) -> None:
     """A button on our own page, not a form elsewhere riding the reviewer's session."""
-    from urllib.parse import urlparse
     origin = request.headers.get("origin") or request.headers.get("referer") or ""
     if urlparse(origin).netloc != request.headers.get("host", ""):
         raise HTTPException(403)
 
 
-@pages.post("/navrhy/{nid}/{akce}")
-def draft_action(request: Request, nid: str, akce: str):
-    """Vydat / zahodit a waiting card from the preview (the redakce, instead of a Claude session):
-    the volume is changed and the database reloaded at once; then on to the next card."""
-    from fastapi.responses import RedirectResponse
-    from .. import db
-    who = _reviewer(request)
-    _same_site(request)
-    if akce not in ("vydat", "zahodit"):
-        raise HTTPException(404)
-    order = [x["id"] for x in queries.drafts()]
-    if akce == "vydat":
-        res = digests.publish([nid], reviewed_by="clovek")
-        if res and isinstance(res[0], dict) and res[0].get("error"):
-            raise HTTPException(409, res[0]["error"])
-    else:
-        digests.reject([nid], note=f"zahodil {who}")
-    with db.pool().connection() as conn:
-        with conn.transaction():
-            digests.load(conn)
-    rest = [x for x in order if x != nid]
-    nxt = rest[min(order.index(nid), len(rest) - 1)] if nid in order and rest else None
-    return RedirectResponse(f"/radnice/uredni-deska/navrhy/{nxt}" if nxt else "/radnice/uredni-deska/navrhy",
-                            status_code=303)
+def _reviewers_pages(prefix: str, base: str, who) -> APIRouter:
+    """The redakce of waiting cards: list, preview, images, Vydat / Zahodit. The same pages for both
+    ways in; `base` is their address and `who(request)` names the reviewer or refuses the request."""
+    r = APIRouter(prefix=prefix, include_in_schema=False)
+
+    @r.get("", response_class=HTMLResponse)
+    def drafts_page(request: Request, stav: str = ""):
+        """Proposed cards for a person to review (signed in, not indexed)."""
+        who(request)
+        return tpl.TemplateResponse(request, "uredni_deska/navrhy.html",
+                                    {"rows": queries.drafts(), "base": base, "done": stav == "vyrizeno"},
+                                    headers=NO_INDEX)
+
+    @r.get("/obrazky/{nid}/{name}")
+    def draft_image(request: Request, nid: str, name: str):
+        who(request)
+        p = CardStore().asset_path(nid, name, draft=True)
+        if not p:
+            raise HTTPException(404)
+        return FileResponse(p, headers={"Cache-Control": "no-store"})
+
+    @r.get("/{nid}", response_class=HTMLResponse)
+    def draft_page(request: Request, nid: str):
+        """One proposed card exactly as people would see it, with a slim reviewers' bar."""
+        who(request)
+        row = queries.draft(nid)
+        if not row:
+            # a link from an older notification: somebody has dealt with the card already
+            return RedirectResponse(f"{base}?stav=vyrizeno", status_code=303)
+        d = row["draft"]
+        order = [x["id"] for x in queries.drafts()]
+        i = order.index(nid) if nid in order else None
+        return tpl.TemplateResponse(request, "uredni_deska/notice.html", {
+            "n": row, "d": d, "member_rows": queries.members(d.get("members", [])), "preview": base,
+            "position": i + 1 if i is not None else None, "total": len(order),
+            "prev_id": order[i - 1] if i else None,
+            "next_id": order[i + 1] if i is not None and i + 1 < len(order) else None,
+        }, headers=NO_INDEX)
+
+    @r.post("/{nid}/{akce}")
+    def draft_action(request: Request, nid: str, akce: str):
+        """Vydat / zahodit a waiting card from the preview: the volume is changed and the database
+        reloaded at once (no restart); then on to the next card."""
+        from .. import db
+        name = who(request)
+        _same_site(request)
+        if akce not in ("vydat", "zahodit"):
+            raise HTTPException(404)
+        order = [x["id"] for x in queries.drafts()]
+        if nid not in order:                    # dealt with meanwhile (a second click, another person)
+            return RedirectResponse(f"{base}?stav=vyrizeno", status_code=303)
+        if akce == "vydat":
+            res = digests.publish([nid], reviewed_by="clovek", approved_by=name)
+            if res and isinstance(res[0], dict) and res[0].get("error"):
+                raise HTTPException(409, res[0]["error"])
+        else:
+            digests.reject([nid], note=f"zahodil(a) {name}")
+        with db.pool().connection() as conn:
+            with conn.transaction():
+                digests.load(conn)
+        rest = [x for x in order if x != nid]
+        nxt = rest[min(order.index(nid), len(rest) - 1)] if rest else None
+        return RedirectResponse(f"{base}/{nxt}" if nxt else base, status_code=303)
+
+    return r
+
+
+def _administrator(request: Request) -> str:
+    from ..web.admin import prihlaseny
+    return prihlaseny(request)
+
+
+# the administration (ADMIN_TOKEN), and a proxy that signs reviewers in itself (REVIEW_PROXY_SECRET)
+redakce = _reviewers_pages("/admin/deska", "/admin/deska", _administrator)
+pages.include_router(_reviewers_pages("/navrhy", "/radnice/uredni-deska/navrhy", _reviewer))
 
 
 @pages.get("/obrazky/{nid}/{name}")

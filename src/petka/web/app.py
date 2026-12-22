@@ -39,6 +39,7 @@ if os.environ.get("SENTRY_DSN"):
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
     db.migrate()
+    _admin_check()
     async with mcp.session_manager.run():
         yield
 
@@ -62,7 +63,7 @@ app.mount("/static", _Static(directory=HERE / "static"), name="static")
 app.router.routes.extend(mcp.streamable_http_app().routes)  # POST /mcp
 # every section's routers, before the planned-section pages (a planned section may mount some
 # already: the rozpočet preview behind a secret token, /finance/rozpocet itself stays planned)
-from .admin import router as _admin   # noqa: E402  (administration, ADMIN_TOKEN)
+from .admin import router as _admin, zkontroluj as _admin_check   # noqa: E402  (administration, ADMIN_TOKEN)
 app.include_router(_admin)
 
 for s in REGISTRY:
@@ -159,7 +160,7 @@ def _error_response(request: Request, status: int, detail=None):
 async def http_error(request: Request, exc: StarletteHTTPException):
     if exc.status_code in _ERRORS or request.url.path.startswith(("/api/", "/mcp")):
         return _error_response(request, exc.status_code, exc.detail)
-    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
 
 
 @app.exception_handler(Exception)

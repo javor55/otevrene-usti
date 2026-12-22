@@ -20,6 +20,10 @@ services:
 
   web:
     ports: !reset []
+    environment:
+      # Adrese návštěvníka od Caddy se dá věřit: web vidí jen kontejnery téhle sestavy. Rozsahy jsou ty,
+      # ze kterých Docker přiděluje sítě; s vlastním rozsahem nastavit TRUSTED_PROXIES v .env.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}
 
 volumes:
   caddy_data:
