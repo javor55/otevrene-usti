@@ -71,7 +71,7 @@
   <div class="mbox">
   <div class="mbox-map ul-akt-map">
     <div class="ul-mapw">
-      <div class="map ul-map" data-ul-map data-name="{{ s.name }}" data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset(MAP.pmtiles) }}" data-icons="{{ asset('deska-ikony.svg') }}" data-inline="ul-map-json" role="region" aria-label="Mapa ulice {{ s.name }}: uzavírky a oznámení z úřední desky; stejné údaje jsou v seznamu"></div>
+      <div class="map ul-map" data-ul-map data-name="{{ s.name }}" data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-icons="{{ asset('deska-ikony.svg') }}" data-inline="ul-map-json" role="region" aria-label="Mapa ulice {{ s.name }}: uzavírky a oznámení z úřední desky; stejné údaje jsou v seznamu"></div>
     </div>
     <script type="application/json" id="ul-map-json">{{ data|tojson }}</script>
   </div>

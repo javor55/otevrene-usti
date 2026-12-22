@@ -1,5 +1,23 @@
 # HTTPS před webem portálu (docker-compose.https.yml). Certifikát od Let's Encrypt vyřídí Caddy sám:
 # stačí, aby DNS záznam domény (DOMENA v .env) mířil na tento server a porty 80 a 443 byly otevřené.
+#
+# Přístupový log se nevede: stránka Soukromí slibuje, že se IP adresy a hledané výrazy neukládají. Chyby
+# (web neodpovídá, certifikát) v logu jsou, jen bez údajů o návštěvníkovi.
+{
+	log {
+		format filter {
+			wrap console
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
 {$DOMENA} {
 	encode zstd gzip
 	# Uzavřený pilot: odkomentovat a doplnit hash hesla z `docker compose run --rm caddy caddy hash-password`
@@ -26,10 +44,6 @@
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		-Server
-	}
-	log {
-		output stdout
-		format console
 	}
 }
 

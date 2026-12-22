@@ -23,5 +23,5 @@
   </aside>
   {% endif %}
 </div>
-{% call source() %}Data budeme brát {% if s.sources %}z {% for label, url in s.sources %}<a href="{{ url }}">{{ label }}</a>{{ ' a z ' if not loop.last }}{% endfor %}{% else %}z veřejných zdrojů města{% endif %} a jako u usnesení bude každý údaj odkazovat na původní dokument. Co už máme, je v části <a href="/data">Data a API</a>; pomoct můžete na <a href="https://github.com/xaralis/otevrena-petka">GitHubu</a>.{% endcall %}
+{% call source() %}Data budeme brát {% if s.sources %}z {% for label, url in s.sources %}<a href="{{ url }}">{{ label }}</a>{{ ' a z ' if not loop.last }}{% endfor %}{% else %}z veřejných zdrojů města{% endif %} a jako u usnesení bude každý údaj odkazovat na původní dokument. Co už máme, je v části <a href="/data">Data a API</a>; pomoct můžete na <a href="{{ PORTAL.repozitar }}">GitHubu</a>.{% endcall %}
 {% endblock %}

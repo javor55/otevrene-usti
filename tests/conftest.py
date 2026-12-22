@@ -43,6 +43,8 @@ def _own_database():
             conn.execute(f"CREATE SCHEMA {SCHEMA}")
         db.migrate()
         yield
+        if db._pool is not None:
+            db._pool.close()          # or the interpreter waits 20 s for its threads at exit
         return
     if os.environ.get("TEST_DATABASE_URL"):
         pytest.exit("TEST_DATABASE_URL is set but the database doesn't answer", returncode=1)

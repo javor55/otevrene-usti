@@ -48,7 +48,11 @@ window.petkaMap = (function () {
     return Promise.all([fetch(el.dataset.style).then((r) => r.json()), font]).then(([s]) => {
       s.sprite = abs(s.sprite);
       s.glyphs = abs(s.glyphs);
-      s.sources.protomaps.url = "pmtiles://" + abs(el.dataset.tiles);
+      if (el.dataset.tiles) s.sources.protomaps.url = "pmtiles://" + abs(el.dataset.tiles);
+      else {                  // no base map: the places alone, style.css says so (.map[data-tiles=""])
+        delete s.sources.protomaps;
+        s.layers = s.layers.filter((l) => l.source !== "protomaps");
+      }
       const map = new maplibregl.Map({
         container: el, style: s, bounds: opts.bounds || TOWN, fitBoundsOptions: opts.fitBoundsOptions,
         maxBounds: opts.maxBounds === null ? undefined : opts.maxBounds || MAX,
@@ -95,7 +99,7 @@ window.petkaMap = (function () {
     if (opts.casing) map.addLayer({ id: id + "-case", type: "line", source: id, layout: round,
                                     paint: { "line-color": "#ffffff", "line-width": opts.casing } });
     map.addLayer({ id, type: "line", source: id, layout: round, paint: opts.paint });
-    if (opts.name) map.once("idle", () => {
+    if (opts.name && map.getSource("protomaps")) map.once("idle", () => {
       const want = fold(opts.name);
       const roads = map.querySourceFeatures("protomaps", { sourceLayer: "roads" })
         .filter((f) => f.properties.name && fold(f.properties.name) === want && /LineString/.test(f.geometry.type));

@@ -6,6 +6,7 @@ import functools
 import hashlib
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi.templating import Jinja2Templates
 
@@ -15,6 +16,7 @@ from markupsafe import Markup
 from .. import config, llm, nav, obvody
 from ..sections import ALL, ALL_BY_SLUG, SECTIONS, enabled
 from ..spolecne import slova
+from . import podklad
 
 HERE = Path(__file__).parent
 
@@ -79,7 +81,7 @@ def kdo(row, pad: int = 1) -> str:
 tpl.env.globals.update(kdo=kdo, AI=llm.label()[0], AI_KDO=llm.label()[1], ORGANY_ZAPISY=[o for o in CFG.organy if o.zapisy])
 tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        PUBLIC_URL=os.environ.get("PUBLIC_URL", CFG.portal.url).rstrip("/"),
-                       PORTAL=CFG.portal, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN, MAP=CFG.uzemi.mapa,
+                       PORTAL=CFG.portal, PODKLAD=podklad.url, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN, MAP=CFG.uzemi.mapa,
                        ORGANY={o.body: o for o in reversed(CFG.organy) if o.jednotka == obvody.DEFAULT.id}
                        | {o.id: o for o in CFG.organy}, BRAND=_brand,
                        SECTIONS=SECTIONS, SECTION=ALL_BY_SLUG, SECTION_ON=enabled, SITE_NAME=SITE_NAME,
@@ -107,13 +109,23 @@ def _ink(hex_color: str) -> str:
 def _usn_zdroj() -> dict:
     """Where the minutes come from, for the „Odkud to víme“ lines: `sekce.usneseni.zapisy`
     ({url, web}) in the configuration, else the first page of an organ's `zapisy`."""
-    from urllib.parse import urlsplit
     z = getattr(CFG.sekce.get("usneseni"), "zapisy", None) or {}
     url = z.get("url") or next((o.zapisy.stranky[0] for o in CFG.organy if o.zapisy and o.zapisy.stranky), CFG.portal.url)
     return {"url": url, "web": z.get("web") or (urlsplit(url).hostname or "").removeprefix("www.")}
 
 
 tpl.env.globals.update(USN_ZDROJ=_usn_zdroj())
+def _soukromi() -> dict:
+    """What this deployment really does with data (petka.web.templates privacy.html): from the
+    environment, so that the page can't promise something else."""
+    from .admin import token
+    return {"hlaseni": bool(os.environ.get("SENTRY_DSN")), "embed": bool(os.environ.get("EMBED_URL")),
+            "push": bool(os.environ.get("VAPID_PUBLIC_KEY")), "admin": bool(token())}
+
+
+tpl.env.globals.update(NASAZENI=_soukromi,
+                       USN_V_GITU=(getattr(CFG.sekce.get("usneseni"), "model_extra", None) or {}).get("data"),
+                       MCP_JMENO=(urlsplit(CFG.portal.url).hostname or "portal").removeprefix("www.").split(".")[0])
 tpl.env.globals.update(LOGO=_icon(CFG.portal.znacka.logo, True), FAVICON=_icon(CFG.portal.znacka.favicon, False),
                        BRAND_COLOR=CFG.portal.znacka.barva, BRAND_INK=_ink(CFG.portal.znacka.barva),
                        BRAND_DEFAULT=CFG.portal.znacka.barva.lower() == "#de091c")

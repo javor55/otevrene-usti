@@ -370,7 +370,7 @@ def export() -> None:
         "sources": [{"title": f"Zápisy a usnesení – {o.nazev}", "path": o.zapisy.stranky[0]}
                     for o in config.get().organy if o.zapisy],
         "description": "Usnesení, hlasování a hlasy zastupitelů vytěžené z PDF zápisů. Specifikace: "
-                       "https://github.com/xaralis/otevrena-petka/blob/main/docs/otevrena-data.md",
+                       f"{config.get().portal.repozitar}/blob/main/docs/otevrena-data.md",
         "resources": resources,
     }, ensure_ascii=False, indent=1) + "\n")
     log.info("export: %s", [r["name"] for r in resources])

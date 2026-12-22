@@ -81,18 +81,15 @@ z termínů voleb.
 
 ## 5. Mapový podklad
 
-Mapy potřebují výřez podkladu Protomaps (soubor `.pmtiles`) pro obálku `mapa.max`:
+Mapy potřebují výřez podkladu Protomaps (soubor `.pmtiles`) pro obálku `mapa.max`. Vyřízne ho příkaz:
 
 ```sh
-# pmtiles: https://github.com/protomaps/go-pmtiles/releases; aktuální build: https://maps.protomaps.com/builds/
-pmtiles extract https://build.protomaps.com/<RRRRMMDD>.pmtiles teplice.pmtiles \
-  --bbox=13.730,50.570,13.920,50.710 --maxzoom=15
-cp teplice.pmtiles src/petka/web/static/map/      # cesta = uzemi.mapa.pmtiles
+docker compose run --rm web petka mapa stahnout
 ```
 
-Soubor patří do obrazu, takže je potřeba obraz znovu sestavit (`docker compose up -d --build`).
-Dokud podklad chybí, stránky fungují, jen mapy jsou prázdné. Tento krok nebyl odsud vyzkoušen:
-build.protomaps.com není v síti, kde návod vznikal, povolený.
+Uloží ho do datového svazku jako `map/<jméno z uzemi.mapa.pmtiles>`, web ho použije hned. Ruční postup bez
+přístupu na build.protomaps.com je v [NASAZENI.md](NASAZENI.md), krok 5. Dokud podklad chybí, mapy ukazují
+body bez podkladu a píšou to.
 
 Hledání míst z usnesení a desky na mapě (adresy, ulice, parcely) se nastavovat nemusí. Bere se
 z RÚIAN podle kódu obce. Lidové názvy ulic patří do `uzemi.ulice_aliasy`

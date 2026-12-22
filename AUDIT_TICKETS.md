@@ -2,7 +2,7 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
-**Hotové tickety (doplněno po auditu):** ID-001 až ID-006, ID-008 a ID-009. Část 1 popisuje stav před opravami.
+**Hotové tickety (doplněno po auditu):** ID-001 až ID-012 (celé P0 a P1). Část 1 popisuje stav před opravami.
 
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
@@ -179,15 +179,16 @@ Společné pro všechny tickety:
 - **Závislosti:** Žádné
 
 ### [ID-007] Generovat ikony a sdílecí obrázky podle značky portálu
+- **Stav:** Hotovo 22. 12. 2026: kreslí `src/petka/web/ikony.py` a `og.py`. Vlastní soubory jsou ve složce `portal.znacka.ikony` (ve `static/` nebo vedle konfigurace); pardubické obrázky zůstaly bajt po bajtu stejné. Na světlé barvě je písmo tmavé, `theme-color` stránek se řídí konfigurací.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/web/og.py`, `src/petka/web/app.py`, `src/petka/web/static/icons/`, `src/petka/web/templates/base.html`, `src/petka/config.py`, `tests/test_og.py`
 - **Popis problému:** Logo v hlavičce a `/znacka.svg` se řídí konfigurací, soubory pro sdílení a mobil ne. **Ověřeno spuštěním** s `usti.yaml`: `/og/soukromi.png` má nahoře logo a nápis „Otevřená Pětka“, dole „Otevřená data městského obvodu“ a červenou barvu, protože `og.py` maluje přes `static/icons/og.png` a barvu má v konstantě `RED`. `/favicon.ico`, `/apple-touch-icon.png` a ikony manifestu ukazují štít s „5“. Každý odkaz sdílený na sociální síti tak nese cizí značku.
 - **Navrhované řešení:** `og._base()` nakreslit v Pillow od základu: pozadí `portal.znacka.barva`, štít s písmenem jako ve `znacka()`, název portálu, vpravo dole `obvod.label`; barvu textu zvolit podle kontrastu. Stejnou kreslicí funkcí vydávat `/favicon.ico`, `/apple-touch-icon.png`, `/icons/192.png`, `/icons/512.png` a obecný sdílecí obrázek pro chybové stránky. Pro `znacka.logo` jiné než `auto` povolit v konfiguraci cestu k vlastním souborům, `pardubice-mo5.yaml` nastavit na ty dosavadní.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] S `usti.yaml` nevrací žádná z těchto adres obrázek z `static/icons/`.
-  - [ ] Obrázky používají `portal.nazev`, písmeno ze `zkratka` a `znacka.barva` (test na barvu bodu a na různý výstup pro dvě konfigurace).
-  - [ ] Pardubická konfigurace vypadá jako dosud.
+  - [x] S `usti.yaml` nevrací žádná z těchto adres obrázek z `static/icons/`.
+  - [x] Obrázky používají `portal.nazev`, písmeno ze `zkratka` a `znacka.barva` (test na barvu bodu a na různý výstup pro dvě konfigurace).
+  - [x] Pardubická konfigurace vypadá jako dosud.
 - **Závislosti:** Žádné
 
 ### [ID-008] Přihlášení do administrace: omezit pokusy a zavést skutečné relace
@@ -217,39 +218,42 @@ Společné pro všechny tickety:
 - **Závislosti:** Vyžaduje dokončení ID-001 a ID-008
 
 ### [ID-010] Mapový podklad pro libovolné město bez sestavení obrazu
+- **Stav:** Hotovo 22. 12. 2026: `src/petka/web/podklad.py`, příkazy `petka mapa stahnout` a `petka mapa stav`, nástroj `pmtiles` je v obrazu. Nový soubor web použije hned, bez restartu; poškozený nebo neúplný přeskočí a ohlásí. Výřez ověřen skutečným nástrojem z místního souboru.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/web/app.py`, `src/petka/web/render.py`, `src/petka/cli.py`, `src/petka/config.py`, `src/petka/web/static/petkamap.js`, `src/petka/web/static/map/map.js`, `docs/NASAZENI.md`, `docs/NOVE-MESTO.md`
 - **Popis problému:** Repozitář obsahuje jen `static/map/pardubice.pmtiles`. Konfigurace Ústí, Teplic i vzoru bez obvodů odkazují na soubory, které neexistují, takže mapy nemají podklad a web to návštěvníkovi neřekne. Správce musí soubor vyříznout ručně, nakopírovat do zdrojového kódu a sestavit obraz znovu.
 - **Navrhované řešení:** (1) `uzemi.mapa.pmtiles` hledat nejdřív v `DATA_DIR/map/`, potom ve `static/`, a vydávat ho na `/mapa/podklad.pmtiles` s podporou Range (stejná výjimka z gzipu jako dnes). (2) Příkaz `petka mapa stahnout`, který podle `uzemi.mapa.max` spustí `pmtiles extract` a výsledek uloží do `DATA_DIR/map/`. (3) Když podklad chybí, neposílat prohlížeči neplatnou adresu: vykreslit body bez podkladu a napsat „Mapový podklad zatím není k dispozici“.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Soubor nakopírovaný do datového svazku se na mapě ukáže po restartu webu, bez sestavení obrazu.
-  - [ ] Bez podkladu zůstanou body i seznam použitelné a konzole prohlížeče je bez chyb.
-  - [ ] `petka config validate` hlásí skutečný stav podle obou míst.
+  - [x] Soubor nakopírovaný do datového svazku se na mapě ukáže po restartu webu, bez sestavení obrazu.
+  - [x] Bez podkladu zůstanou body i seznam použitelné a konzole prohlížeče je bez chyb.
+  - [x] `petka config validate` hlásí skutečný stav podle obou míst.
 - **Závislosti:** Žádné
 
 ### [ID-011] Odkazy na původní repozitář nahradit nastavením portálu
+- **Stav:** Hotovo 22. 12. 2026: odkazy vedou do `portal.repozitar`. Navíc jméno MCP serveru v návodu na `/data` podle domény portálu a příklad obvodu z konfigurace.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/web/templates/data.html`, `src/petka/web/templates/planned.html`, `src/petka/web/templates/usneseni/method.html`, `src/petka/usneseni/jobs.py`, `docs/otevrena-data.md`, `tests/test_konfigurace_sekci.py`
 - **Popis problému:** Portál jiného města posílá lidi do repozitáře `xaralis/otevrena-petka`: `data.html` (řádky 22, 58, 85), `planned.html` (řádek 26, výzva k pomoci), `usneseni/method.html` (řádek 22). `jobs.py:373` stejnou adresu zapisuje do každého exportovaného `datapackage.json`. Řádek 22 v `data.html` navíc tvrdí, že historie dat je v gitu, což platí jen pro Pardubice. **Ověřeno spuštěním** u Ústí, Teplic i vzoru bez obvodů.
 - **Navrhované řešení:** Všude použít `PORTAL.repozitar`, v `jobs.py` `config.get().portal.repozitar`. Větu o historii v gitu zobrazit jen tam, kde je nastavené `sekce.usneseni.data`. Pro Pardubice doplnit `portal.repozitar` do `config/priklady/pardubice-mo5.yaml`. `docs/otevrena-data.md` zobecnit, protože na něj portál odkazuje.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `grep -rn "xaralis" src` nic nenajde.
-  - [ ] Průchod webem s `usti.yaml` a `teplice.yaml` neobsahuje „xaralis“ (test).
-  - [ ] `datapackage.json` odkazuje na `portal.repozitar`.
+  - [x] `grep -rn "xaralis" src` nic nenajde.
+  - [x] Průchod webem s `usti.yaml` a `teplice.yaml` neobsahuje „xaralis“ (test).
+  - [x] `datapackage.json` odkazuje na `portal.repozitar`.
 - **Závislosti:** Žádné
 
 ### [ID-012] Stránky Soukromí a Přístupnost musí odpovídat skutečnému nasazení
+- **Stav:** Hotovo 22. 12. 2026: stránky vycházejí z `.env`, `portal.soukromi` a `portal.pristupnost`. Navíc: Caddy v HTTPS sestavě vedl přístupový log s IP adresami a hledanými výrazy, což stránce odporovalo; log je zrušený a z chyb jsou údaje o návštěvníkovi vynechané. Znění musí před spuštěním schválit provozovatel.
 - **Kategorie:** `Docs`
 - **Priorita:** `P1 - High`
 - **Dotčené soubory:** `src/petka/web/templates/privacy.html`, `src/petka/web/templates/accessibility.html`, `src/petka/config.py`, `config/priklady/usti.yaml`, `docs/NASAZENI.md`
 - **Popis problému:** Právní texty jsou převzaté od původního provozovatele. `privacy.html` tvrdí, že se při překročení limitu dotazů drží IP adresa v paměti (žádný takový limit v aplikaci ani v Caddy není), že záznamy chyb jsou „na našem serveru“ a mažou se po 90 dnech (závisí na `SENTRY_DSN`), že vyhledávání běží „na našem serveru v Česku“ (závisí na `EMBED_URL`) a že web nenačítá nic od třetích stran (`/api/docs` načítá `cdn.jsdelivr.net`, viz ID-026). `accessibility.html` tvrdí, že proběhly testy Lighthouse a axe a ruční kontrola k 1. 11. 2026; ty se týkaly původního webu. Při prázdném `portal.kontakt` je na obou stránkách odkaz `mailto:` bez adresy.
 - **Navrhované řešení:** Věty podmínit skutečným stavem (`SENTRY_DSN`, `EMBED_URL`, ID-008) a přidat do konfigurace volitelné `portal.soukromi` (umístění serveru, doba uchování chyb, datum platnosti) a `portal.pristupnost` (datum a způsob posouzení). Bez posouzení napsat, že zatím neproběhlo. Kontakt vypsat jen, je-li vyplněný. Znění má před ostrým spuštěním schválit provozovatel.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Bez `SENTRY_DSN` a `EMBED_URL` stránka neobsahuje tvrzení o jejich serverech (test).
-  - [ ] Nové nasazení netvrdí, že proběhl test přístupnosti, dokud to konfigurace neuvede.
-  - [ ] Prázdný kontakt nevytvoří odkaz `mailto:` (test).
+  - [x] Bez `SENTRY_DSN` a `EMBED_URL` stránka neobsahuje tvrzení o jejich serverech (test).
+  - [x] Nové nasazení netvrdí, že proběhl test přístupnosti, dokud to konfigurace neuvede.
+  - [x] Prázdný kontakt nevytvoří odkaz `mailto:` (test).
 - **Závislosti:** Žádné
 
 ## P2 – Medium

@@ -53,8 +53,9 @@ zůstávají; odejdou s pardubickým pluginem (F5).
 **Proč:** první dojem. Web s cizím logem a odkazy na jiné město působí nedůvěryhodně, a to i
 kdyby data byla správná.
 
-**Zatím ne:** ikony PNG (favicon.ico, ikona na plochu telefonu) jsou pořád pětka; vygenerovat je
-z konfigurace je další krok. Barva se nekontroluje na kontrast; tmavší odstín odkazů je výpočet,
+Ikony PNG a obrázky pro sdílení se od 22. 12. 2026 kreslí taky z konfigurace (kap. 14).
+
+**Zatím ne:** Barva se nekontroluje na kontrast; tmavší odstín odkazů je výpočet,
 ne záruka (barvu volte tmavou, kontrast proti bílé aspoň 4,5 : 1).
 
 ## 5. Zdroje z obyčejných webových stránek (formát `html`) (19. 12. 2026)
@@ -229,3 +230,20 @@ dodavateli. Stránka Soukromí musí říkat pravdu o tom, kdo dokumenty zpracov
 **Zatím ne:** vyzkoušeno proti zkušebnímu serveru, ne proti skutečným službám (nebyly klíče ani
 přístup k nim). Kvalita češtiny jiných modelů není porovnaná. Karty desky neuvádějí, který model
 je psal, takže po výměně jmenují ten nový.
+
+## 14. Značka, mapa a právní stránky bez zásahu do kódu (22. 12. 2026)
+
+**Co:**
+- Ikony (`/favicon.ico`, `/apple-touch-icon.png`, `/icons/192.png`, `/icons/512.png`) a obrázky pro sdílení se
+  kreslí ze zkratky, názvu a barvy portálu. Na světlé barvě je písmo tmavé. Vlastní soubory jdou dát do složky
+  `portal.znacka.ikony`, i vedle konfigurace.
+- Mapový podklad je v datovém svazku a stáhne ho `petka mapa stahnout`. Bez něj mapy ukazují body a říkají to.
+- Stránky Soukromí a Přístupnost tvrdí jen to, co platí pro tohle nasazení (`.env`, `portal.soukromi`,
+  `portal.pristupnost`). Caddy nevede přístupový log.
+- Odkazy na zdrojový kód a specifikaci vedou do `portal.repozitar`.
+
+**Proč:** nové město nemá sdílet odkazy s cizím logem, sestavovat kvůli mapě vlastní obraz ani slibovat lidem
+něco, co udělal jiný provozovatel.
+
+**Zatím ne:** vlastní logo v hlavičce (`znacka.logo`) musí být pořád ve `static/`. Dokumentace API načítá vzhled
+z cizího serveru (ID-026 v AUDIT_TICKETS.md); stránka Soukromí to do té doby přiznává.

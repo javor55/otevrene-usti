@@ -5,7 +5,7 @@
       "description": "The base map and the boxes code needs; all boxes are (západ, jih, východ, sever) in WGS84.",
       "properties": {
         "pmtiles": {
-          "description": "Mapový podklad (výřez Protomaps), cesta ve static/, např. map/usti.pmtiles.",
+          "description": "Mapový podklad (výřez Protomaps), např. map/usti.pmtiles. Hledá se v DATA_DIR/map/ (tam ho uloží `petka mapa stahnout`), potom ve static/.",
           "title": "Pmtiles",
           "type": "string"
         },
@@ -581,6 +581,7 @@
           "default": {
             "logo": "auto",
             "favicon": "auto",
+            "ikony": "auto",
             "barva": "#de091c"
           }
         },
@@ -589,6 +590,25 @@
           "description": "Smí portál indexovat vyhledávače? Na uzavřený pilot `false` (robots.txt zakáže vše, stránky dostanou noindex).",
           "title": "Indexovat",
           "type": "boolean"
+        },
+        "soukromi": {
+          "$ref": "#/$defs/Soukromi",
+          "default": {
+            "server": "",
+            "hledani": "",
+            "chyby": "",
+            "chyby_dny": null,
+            "platnost": null
+          }
+        },
+        "pristupnost": {
+          "$ref": "#/$defs/Pristupnost",
+          "default": {
+            "datum": null,
+            "zpusob": [],
+            "prezkoumano": null,
+            "povinny_subjekt": false
+          }
         },
         "casove_pasmo": {
           "default": "Europe/Prague",
@@ -603,6 +623,56 @@
         "url"
       ],
       "title": "Portal",
+      "type": "object"
+    },
+    "Pristupnost": {
+      "additionalProperties": false,
+      "description": "The assessment behind the page Přístupnost. Without `datum` the page says there was none.",
+      "properties": {
+        "datum": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kdy byla přístupnost tohoto nasazení posouzena (RRRR-MM-DD).",
+          "title": "Datum"
+        },
+        "zpusob": {
+          "description": "Jak se posuzovalo: odrážky na stránce, např. „automatické testy (axe) na všech typech stránek“.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Zpusob",
+          "type": "array"
+        },
+        "prezkoumano": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kdy bylo prohlášení naposledy přezkoumáno; výchozí = datum.",
+          "title": "Prezkoumano"
+        },
+        "povinny_subjekt": {
+          "default": false,
+          "description": "Provozuje portál povinný subjekt podle zákona č. 99/2019 Sb. (např. město)?",
+          "title": "Povinny Subjekt",
+          "type": "boolean"
+        }
+      },
+      "title": "Pristupnost",
       "type": "object"
     },
     "Sekce": {
@@ -704,6 +774,60 @@
         }
       },
       "title": "Sekce",
+      "type": "object"
+    },
+    "Soukromi": {
+      "additionalProperties": false,
+      "description": "What only the operator knows for the page Soukromí; what is empty the page doesn't claim.",
+      "properties": {
+        "server": {
+          "default": "",
+          "description": "Kde běží server portálu, 6. pád, např. „v Česku u společnosti …“.",
+          "title": "Server",
+          "type": "string"
+        },
+        "hledani": {
+          "default": "",
+          "description": "Kde běží server hledání podle smyslu (`EMBED_URL`), např. „na našem serveru v Česku“.",
+          "title": "Hledani",
+          "type": "string"
+        },
+        "chyby": {
+          "default": "",
+          "description": "Kde se ukládají hlášení chyb (`SENTRY_DSN`), např. „na našem serveru“.",
+          "title": "Chyby",
+          "type": "string"
+        },
+        "chyby_dny": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Po kolika dnech se hlášení chyb mažou.",
+          "title": "Chyby Dny"
+        },
+        "platnost": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Od kdy znění stránky platí (RRRR-MM-DD).",
+          "title": "Platnost"
+        }
+      },
+      "title": "Soukromi",
       "type": "object"
     },
     "Stahovani": {
@@ -1145,6 +1269,12 @@
           "default": "auto",
           "description": "Ikona webu a patičky (na bílém), cesta ve static/; `auto` jako u loga.",
           "title": "Favicon",
+          "type": "string"
+        },
+        "ikony": {
+          "default": "auto",
+          "description": "Složka s vlastními ikonami (favicon.ico, apple-touch-icon.png, icon-192.png, icon-512.png) a obrázkem pro sdílení (og.png, 1200 × 630, titulek stránky se kreslí do výšky 175–470): cesta ve static/ nebo vedle konfiguračního souboru. Co ve složce není, a při `auto` všechno, se nakreslí ze zkratky a barvy.",
+          "title": "Ikony",
           "type": "string"
         },
         "barva": {

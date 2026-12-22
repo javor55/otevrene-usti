@@ -15,7 +15,11 @@
   const style = fetch(el.dataset.style).then((r) => r.json()).then((s) => {
     s.sprite = abs(s.sprite);
     s.glyphs = abs(s.glyphs);
-    s.sources.protomaps.url = "pmtiles://" + abs(el.dataset.tiles);
+    if (el.dataset.tiles) s.sources.protomaps.url = "pmtiles://" + abs(el.dataset.tiles);
+    else {                    // no base map: the places alone, style.css says so (.map[data-tiles=""])
+      delete s.sources.protomaps;
+      s.layers = s.layers.filter((l) => l.source !== "protomaps");
+    }
     return s;
   });
   style.then((s) => init(s));

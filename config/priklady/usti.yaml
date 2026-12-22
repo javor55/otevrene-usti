@@ -11,6 +11,9 @@ portal:
   zdroj_dat: "Otevřené Ústí, zdroj: Statutární město Ústí nad Labem"
   kontakt: ""                 # doplnit
   spravce: ""                 # doplnit: kdo je správce osobních údajů
+  # Stránky Soukromí a Přístupnost tvrdí jen to, co je tady nebo v .env (docs/NASAZENI.md, krok 4).
+  # soukromi: {server: v Česku u společnosti …, chyby: na našem serveru, chyby_dny: 90, platnost: 2027-01-15}
+  # pristupnost: {datum: 2027-01-10, zpusob: [automatické testy (axe) na všech typech stránek, ruční kontrola klávesnicí]}
   priklad_ulice: Mírové náměstí
   o_projektu:
     - >-
@@ -22,7 +25,7 @@ portal:
 uzemi:
   obec: {id: usti, nazev: Ústí nad Labem, v: v Ústí nad Labem, genitiv: Ústí nad Labem, ruian: 554804, ico: "00081531"}
   mapa:                       # obálka obce z RÚIAN (kód 554804)
-    pmtiles: map/usti.pmtiles # vytvořit výřezem z Protomaps (docs/PLAN-UNIVERZALNI.md, kap. 8)
+    pmtiles: map/usti.pmtiles # stáhne `petka mapa stahnout` (docs/NASAZENI.md, krok 5)
     obec: [13.926, 50.570, 14.162, 50.734]
     uvod: [13.990, 50.645, 14.070, 50.680]
     max:  [13.90, 50.55, 14.19, 50.75]

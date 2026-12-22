@@ -30,7 +30,7 @@
 <section class="dash" aria-labelledby="dash-h">
   <h2 id="dash-h" class="dash-h">Aktuálně</h2>
   <div class="ak">
-    <div class="map ak-map" data-ak-map data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset(MAP.pmtiles) }}" data-icons="{{ asset('deska-ikony.svg') }}" data-inline="ak-json" role="region" aria-label="Mapa: dopravní omezení a oznámení z úřední desky u ulic; stejné údaje jsou i v přehledech u mapy"></div>
+    <div class="map ak-map" data-ak-map data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-icons="{{ asset('deska-ikony.svg') }}" data-inline="ak-json" role="region" aria-label="Mapa: dopravní omezení a oznámení z úřední desky u ulic; stejné údaje jsou i v přehledech u mapy"></div>
     <script type="application/json" id="ak-json">{{ akt|tojson }}</script>
     <p class="cl-lg ak-lg" aria-label="Legenda mapy">
       {% if traffic %}<span><i class="ak-lg-mk ak-mk-t"></i>dopravní omezení</span>{% endif %}

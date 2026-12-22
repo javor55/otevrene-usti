@@ -106,11 +106,12 @@ def config_cmd(a) -> int:
         print("  pozor: portal.kontakt je prázdný (patička, stránka Soukromí, security.txt)", file=sys.stderr)
     if not c.portal.spravce:
         print("  pozor: portal.spravce je prázdný (správce osobních údajů na stránce Soukromí)", file=sys.stderr)
-    from pathlib import Path
-    tiles = Path(__file__).parent / "web" / "static" / c.uzemi.mapa.pmtiles
-    if not tiles.exists():
-        print(f"  pozor: mapový podklad {c.uzemi.mapa.pmtiles} chybí ve static/, mapy budou bez podkladu "
-              "(docs/NOVE-MESTO.md, krok 5)", file=sys.stderr)
+    from .web import ikony, podklad
+    if c.portal.znacka.ikony != "auto" and not ikony.slozka(c.portal.znacka.ikony):
+        print(f"  pozor: složka portal.znacka.ikony „{c.portal.znacka.ikony}“ není ve static/ ani vedle konfigurace, "
+              "ikony se nakreslí", file=sys.stderr)
+    for problem in podklad.stav(c):
+        print(f"  pozor: {problem}", file=sys.stderr)
     from .beh.ulohy import nezname
     for name in nezname(c):
         print(f"  pozor: ulohy.{name} není žádná úloha (překlep, nebo zdroj bez rozvrhu?)", file=sys.stderr)
@@ -120,6 +121,16 @@ def config_cmd(a) -> int:
 def mesto(a) -> int:
     from . import mesto as town
     return town.main(a)
+
+
+def mapa(a) -> int:
+    from .web import podklad
+    return podklad.prikaz(a)
+
+
+def _mapa_args(p) -> None:
+    from .web import podklad
+    podklad.prikaz_args(p)
 
 
 MODEL_TEXT = """187/21Z/26 Prodej pozemku p. č. 2646 v k. ú. Střekov
@@ -182,6 +193,7 @@ def _config_args(p) -> None:
 PORTAL = [
     Command("config", "check the configuration file or print its JSON Schema (petka.config)", config_cmd, _config_args),
     Command("mesto", "print the uzemi block of a new town's configuration from RÚIAN (docs/NOVE-MESTO.md)", mesto, _mesto_args),
+    Command("mapa", "the base map: what the web uses, or cut the town out of Protomaps (docs/NASAZENI.md, krok 5)", mapa, _mapa_args),
     Command("model", "ask the configured AI model one small question: key, schema, Czech (docs/NASAZENI.md)",
             model_cmd, _model_args),
     Command("bootstrap", "init container: seed volume from image, load changes", bootstrap),

@@ -48,7 +48,7 @@ PAGES = """
 import json, psycopg
 from petka import db, nav
 try:
-    db.pool().connection().__enter__().execute("SELECT 1")
+    with db.pool().connection() as c: c.execute("SELECT 1")
 except Exception:
     print(json.dumps(None)); raise SystemExit
 from fastapi.testclient import TestClient
@@ -56,6 +56,7 @@ from petka.web.app import app
 t = TestClient(app, raise_server_exceptions=False)
 paths = ["/", "/prehled", "/data", "/soukromi"] + [i.href for g in nav.SHOWN for i in g.items]
 print(json.dumps({p: t.get(p, follow_redirects=False).status_code for p in dict.fromkeys(paths)}))
+db.pool().close()
 """
 
 

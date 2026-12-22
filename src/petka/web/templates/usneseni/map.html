@@ -20,7 +20,7 @@
   {% if f.organ or f.rok or f.tema or f.stav != 'usneseni' %}<a href="/radnice/usneseni/mapa">Zrušit výběr</a>{% endif %}</div>
 </form>
 
-<div class="map map-all" data-map="all" data-style="{{ asset('map/style.json') }}" data-tiles="{{ asset(MAP.pmtiles) }}" data-src="{{ geojson_url }}" role="region" aria-label="Mapa míst z usnesení; stejné údaje jsou níže jako seznam ulic"></div>
+<div class="map map-all" data-map="all" data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-src="{{ geojson_url }}" role="region" aria-label="Mapa míst z usnesení; stejné údaje jsou níže jako seznam ulic"></div>
 <p class="legend map-legend"><span><i class="pk pk-parcel"></i>pozemek</span><span><i class="pk pk-address"></i>dům, adresa</span><span><i class="pk pk-street"></i>ulice</span></p>
 <p class="note">Obecná místa jako „Dukla“ nebo „sídliště“ na mapě nejsou, pozemky jsou v dnešní podobě.</p>
 

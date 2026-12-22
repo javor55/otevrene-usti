@@ -22,7 +22,7 @@ portal:
 uzemi:
   obec: {id: teplice, nazev: Teplice, v: v Teplicích, genitiv: Teplic, ruian: 567442}   # ico: doplnit
   mapa:
-    pmtiles: map/teplice.pmtiles       # výřez podkladu (návod, krok 5); dokud není, mapy jsou prázdné
+    pmtiles: map/teplice.pmtiles       # stáhne `petka mapa stahnout` (návod, krok 5)
     obec: [13.764, 50.609, 13.883, 50.680]
     uvod: [13.806, 50.634, 13.842, 50.656]
     max:  [13.730, 50.570, 13.920, 50.710]

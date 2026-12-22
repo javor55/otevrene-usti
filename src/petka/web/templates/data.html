@@ -19,7 +19,7 @@
   {% endfor %}
   </tbody>
 </table>
-<p>Strojový popis všech tabulek: <a href="/radnice/usneseni/data/datapackage.json">datapackage.json</a> (Frictionless Data Package). Surové výstupy zpracování po jednotlivých jednáních: <a href="/radnice/usneseni/data/extracted.txt">seznam souborů</a>; historie dat je v <a href="https://github.com/xaralis/otevrena-petka/tree/main/data/usneseni">gitu</a>.</p>
+<p>Strojový popis všech tabulek: <a href="/radnice/usneseni/data/datapackage.json">datapackage.json</a> (Frictionless Data Package). Surové výstupy zpracování po jednotlivých jednáních: <a href="/radnice/usneseni/data/extracted.txt">seznam souborů</a>{% if USN_V_GITU %}; historie dat je v <a href="{{ PORTAL.repozitar }}/tree/main/{{ USN_V_GITU }}">gitu</a>{% endif %}.</p>
 
 </section>{% endif %}
 {% if SECTION_ON('uredni-deska') %}<section class="data-tab" id="uredni-deska" data-panel="uredni-deska">
@@ -55,7 +55,7 @@
 <table class="ledger catalog">
   <thead><tr><th scope="col">Data</th><th scope="col">Co obsahuje</th><th scope="col">Stáhnout</th></tr></thead>
   <tbody>
-    <tr><td><b>Místa</b></td><td>Jedno místo: <code>id</code> z OpenStreetMap, druh (<code>potraviny</code>, <code>bankomat</code>, <code>lekarna</code>, <code>jidlo</code>, <code>pamatky</code>, <code>wc</code>, <code>posta</code>, <code>stojan</code>, <code>kontejner</code>, <code>dvur</code> = městský sběrný dvůr s otevírací dobou podle Služeb města, <code>vykupna</code> = soukromá výkupna), název, co to je, adresa, poloha <code>[lon, lat]</code>, otevírací doba, obvody, u kontejneru a dvora odpad (<code>papir</code>, <code>plast</code>, <code>sklo</code>, <code>kov</code>, <code>textil</code>, <code>elektro</code>, <code>baterie</code>, <code>olej</code>, <code>bio</code>), u stojanu kapacita; filtry <code>?obvod=mo5</code> a <code>?druh=stojan,kontejner</code>. Popis formátu: <a href="https://github.com/xaralis/otevrena-petka/blob/main/docs/mista.md">docs/mista.md</a>.</td>
+    <tr><td><b>Místa</b></td><td>Jedno místo: <code>id</code> z OpenStreetMap, druh (<code>potraviny</code>, <code>bankomat</code>, <code>lekarna</code>, <code>jidlo</code>, <code>pamatky</code>, <code>wc</code>, <code>posta</code>, <code>stojan</code>, <code>kontejner</code>, <code>dvur</code> = městský sběrný dvůr s otevírací dobou podle Služeb města, <code>vykupna</code> = soukromá výkupna), název, co to je, adresa, poloha <code>[lon, lat]</code>, otevírací doba, obvody, u kontejneru a dvora odpad (<code>papir</code>, <code>plast</code>, <code>sklo</code>, <code>kov</code>, <code>textil</code>, <code>elektro</code>, <code>baterie</code>, <code>olej</code>, <code>bio</code>), u stojanu kapacita; filtry {% if TOWN_OBVODY %}<code>?obvod={{ TOWN_OBVODY[0].id }}</code> a {% endif %}<code>?druh=stojan,kontejner</code>. Popis formátu: <a href="{{ PORTAL.repozitar }}/blob/main/docs/mista.md">docs/mista.md</a>.</td>
         <td class="nowrap"><a href="/api/v1/mista">JSON</a>, <a href="/api/v1/mista.geojson">GeoJSON</a></td></tr>
   </tbody>
 </table>
@@ -79,10 +79,10 @@ curl --compressed '{{ base }}/api/v1/mista?{{ 'obvod=' ~ TOWN_OBVODY[0].id ~ '&a
 <p>Jeden MCP server pro celý portál, bez přihlášení a jen pro čtení. V Claude.ai ho přidáte v Nastavení mezi konektory jako vlastní konektor s adresou:</p>
 <pre>{{ base }}/mcp</pre>
 <p>V Claude Code:</p>
-<pre>claude mcp add --transport http otevrena-petka {{ base }}/mcp</pre>
+<pre>claude mcp add --transport http {{ MCP_JMENO }} {{ base }}/mcp</pre>
 
 <h2>Pro úřad</h2>
-<p>Formát je popsaný tak, aby ho úřad mohl publikovat rovnou ze svých systémů: <a href="https://github.com/xaralis/otevrena-petka/blob/main/docs/otevrena-data.md">specifikace a doporučení</a>. V Česku pro usnesení a hlasování zatím neexistuje otevřená formální norma (OFN).</p>
+<p>Formát je popsaný tak, aby ho úřad mohl publikovat rovnou ze svých systémů: <a href="{{ PORTAL.repozitar }}/blob/main/docs/otevrena-data.md">specifikace a doporučení</a>. V Česku pro usnesení a hlasování zatím neexistuje otevřená formální norma (OFN).</p>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ asset('tabs.js') }}" defer></script>{% endblock %}

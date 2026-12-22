@@ -1,5 +1,8 @@
 # Otevřená data: Místa
 
+> Adresy a ukázky jsou z původního portálu (otevrenapetka.cz, obvody Pardubic). Na jiném portálu platí
+> stejný formát, jen s jeho doménou a s id jeho obvodů (seznam je na stránce `/data#obvod`).
+
 Jeden denní export bodů celého statutárního města Pardubice (všech osm obvodů) z
 OpenStreetMap: místa „Co je v okolí“ aplikace Pardubice do kapsy, stojany na kola, kontejnery
 na tříděný odpad, sběrné dvory a všechna další pojmenovaná místa (firmy, úřady, lékaři, školy…). Aplikace soubor stahuje celý jednou denně a neposílá s ním

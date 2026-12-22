@@ -1,12 +1,13 @@
 # Otevřená data: usnesení a hlasování orgánů obce
 
-Specifikace formátu, ve kterém tento projekt publikuje usnesení a hlasování Zastupitelstva
-(ZMO) a Rady (RMO) městského obvodu Pardubice V. Je napsaná tak, aby ji mohl převzít úřad a
-publikovat data rovnou ze svého systému, ve stejné struktuře a se stejnými identifikátory.
+Specifikace formátu, ve kterém portál publikuje usnesení a hlasování zastupitelstev a rad obce
+a jejích městských obvodů. Je napsaná tak, aby ji mohl převzít kterýkoli úřad a publikovat data
+rovnou ze svého systému, ve stejné struktuře a se stejnými identifikátory. Které orgány na
+konkrétním portálu jsou, určuje jeho konfigurace (`organy`); příklady níže jsou z několika měst.
 
 Verze 1.0 (31. 10. 2026). Strojově čitelná podoba: `datapackage.json`
 ([Frictionless Data Package](https://datapackage.org/), Table Schema), generovaná z
-`src/usneseni/opendata_schema.py`.
+`src/petka/usneseni/opendata_schema.py`.
 
 ## Stav standardizace v ČR
 
@@ -43,16 +44,16 @@ meetings 1 ── n resolutions 1 ── n votes 1 ── n ballots n ── 1 m
 
 | entita | tvar | příklad |
 |---|---|---|
-| jednání | `<orgán>-<RRRR-MM-DD>-<číslo jednání>` | `zmo-2025-12-17-20` |
+| jednání | `<orgán>-<RRRR-MM-DD>-<číslo jednání>`; orgán = `id` z konfigurace | `zmo-2025-12-17-20` |
 | usnesení | číslo usnesení malými písmeny, `/` a mezera → `-` | `154/2025 Z` → `154-2025-z` |
 | hlasování | `<jednání>-<pořadí v zápisu>` | `zmo-2025-12-17-20-7` |
-| člen | `jmeno-prijmeni` bez diakritiky | `filip-varecha` |
+| člen | `jmeno-prijmeni` bez diakritiky | `jana-novakova` |
 
 ### Tabulky a pole
 
 Úplný seznam polí s typy je v `datapackage.json`; zde význam.
 
-**meetings** – jednání: `id`, `body` (`zmo`/`rmo`), `term` (volební období `2022-2026`),
+**meetings** – jednání: `id`, `body` (id orgánu, např. `zmo` = zastupitelstvo, `rmo` = rada městského obvodu), `term` (volební období `2022-2026`),
 `number`, `kind` (`radne`/`mimoradne`/`ustavujici`), `date`, `place`, `source_url`,
 `present`/`excused`/`absent` (id členů), `status` (`ok`/`needs_review` – jen pro tento
 projekt, úřad ho nepotřebuje).
@@ -64,7 +65,7 @@ projekt, úřad ho nepotřebuje).
 | status | význam |
 |---|---|
 | `prijato` | usnesení prošlo |
-| `neprijato` | **nepřijatý návrh** – nezískal většinu, takže podle zákona o obcích nejde o usnesení; zápisy MO V mu přesto přidělují číslo, proto ho evidujeme pod ním |
+| `neprijato` | **nepřijatý návrh** – nezískal většinu, takže podle zákona o obcích nejde o usnesení; některé úřady mu v zápisu přesto přidělují číslo, proto ho evidujeme pod ním |
 | `castecne` | o částech se hlasovalo zvlášť a některé neprošly |
 | `neovereno` | ze zápisu nelze výsledek určit (např. chybí hlasovací řádek) |
 
@@ -73,11 +74,14 @@ Pole `title`, `summary`, `keywords`, `topics`, `kind`, `places`, `parcels`,
 kvůli vyhledávání). Úřad je publikovat nemusí; pokud ano, `topics` a `kind` z číselníku
 `config/topics.yaml`.
 
+Zveřejňuje-li úřad jen výpis přijatých usnesení bez hlasování, mají všechna `status` `prijato` a
+tabulky `votes` a `ballots` zůstanou prázdné.
+
 **votes** – každé hlasování v zápisu, i procedurální a i o návrzích, které číslo nedostaly:
 `id`, `meeting_id`, `seq`, `resolution_uid` (prázdné u hlasování bez usnesení), `part`
 (část usnesení hlasovaná zvlášť: bod, jedna osoba při volbě), `subject`, `proposer`,
 `procedural`, `n_pro`, `n_proti`, `n_zdrzel`, `n_nehlasoval`, `n_present`, `quorum`
-(nadpoloviční většina **všech** členů orgánu: ZMO 8 z 15, RMO 3 z 5), `passed`, `outcome`,
+(nadpoloviční většina **všech** členů orgánu, např. 8 z 15 nebo 3 z 5), `passed`, `outcome`,
 `stated_outcome` (co uvádí zápis), `ballots_status`, `raw` (hlasovací řádek doslova).
 
 **ballots** – hlas člena: `vote_id`, `member_id`, `choice`
@@ -101,10 +105,10 @@ neúspěšný návrh na revokaci nic neruší).
 
 **places** – místa, kterých se usnesení týká, s geometrií: `uid`, `number`, `kind`
 (`parcel` = pozemek jako polygon, `address` = adresní místo jako bod, `street` = ulice jako
-linie), `label` (úřední název podle RÚIAN, např. „p. p. č. 2515/14, k. ú. Pardubice“),
+linie), `label` (úřední název podle RÚIAN, např. „p. p. č. 2646, k. ú. Střekov“),
 `source_text` (jak místo uvádí zápis), `lon`/`lat` (těžiště, WGS84), `geometry` (GeoJSON).
 Stejná data jsou jako `places.geojson`. Polohy pocházejí z RÚIAN (ČÚZK) v dnešní podobě:
-pozemek, který se od usnesení rozdělil nebo zanikl, chybí. Obecná místa („Dukla“, „sídliště“)
+pozemek, který se od usnesení rozdělil nebo zanikl, chybí. Obecná místa („centrum“, „sídliště“)
 nejsou zahrnuta. Kdyby úřad u usnesení uváděl kódy RÚIAN (parcela, adresní místo, ulice),
 odpadlo by odhadování.
 
@@ -120,7 +124,7 @@ odpadlo by odhadování.
 | relations | (Motion `requirement` / vlastní vazba) | – |
 | places | – (GeoJSON Feature, kódy RÚIAN) | – |
 
-## Doporučení pro úřad (ÚMO Pardubice V)
+## Doporučení pro úřad
 
 1. **Publikovat jmenovité hlasování** – u každého hlasování všechny členy a jejich volbu
    (`ballots` s `provenance = named`). Odpadne odhadování z prezence a dohledávání příchodů

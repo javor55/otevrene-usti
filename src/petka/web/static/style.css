@@ -526,6 +526,9 @@ body > footer { flex-shrink: 0; }
 .map { width: 100%; background: var(--grey); border: 1px solid var(--rule); }
 .map-all { height: min(72vh, 680px); margin: 1.2rem 0 .6rem; }
 .map-detail { height: 320px; max-width: 68ch; margin: .4rem 0 .6rem; }
+.map[data-tiles=""] { position: relative; }
+.map[data-tiles=""]::after { content: "Mapový podklad zatím není k dispozici"; position: absolute; left: .6rem; top: .6rem; z-index: 2;
+  padding: .25rem .6rem; background: #fff; border: 1px solid var(--rule); font-size: .85rem; pointer-events: none; }
 .map:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .place-list { list-style: none; margin: 0 0 .4rem; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.2rem; font-size: .95rem; max-width: 68ch; }
 .pk { display: inline-block; width: 12px; height: 12px; margin-right: .4rem; vertical-align: -1px; }

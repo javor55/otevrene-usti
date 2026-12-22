@@ -4,33 +4,37 @@
 {% block description %}Jak {{ SITE_NAME }} zachází s osobními údaji: bez cookies, bez analytiky, bez logování IP adres a hledaných dotazů.{% endblock %}
 {% block hero %}{{ band('Ochrana osobních údajů', 'Žádné cookies, žádná analytika a žádné záznamy o tom, kdo co hledal.') }}{% endblock %}
 {% block main %}
+{% set nas = NASAZENI() %}{% set s = PORTAL.soukromi %}
 <div class="prose">
 <h2>Kdo údaje zpracovává</h2>
-<p>Správcem je {{ PORTAL.spravce or "provozovatel portálu" }}, autor a provozovatel portálu (nejde o web úřadu). Kontakt: <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.</p>
+<p>Správcem je {% if PORTAL.spravce %}{{ PORTAL.spravce }}, provozovatel portálu.{% else %}provozovatel portálu, jeho jméno zatím není zveřejněné.{% endif %} {% if CONTACT %}Kontakt: <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.{% else %}Kontakt zatím není zveřejněný.{% endif %}</p>
 
 <h2>Návštěvníci webu, API a MCP</h2>
 <ul>
 <li>Nepoužíváme cookies a neměříme návštěvnost. Pár voleb si pamatuje jen váš prohlížeč (vybrané ulice, naposledy otevřený panel). K nám se nedostanou.</li>
-<li>Neukládáme IP adresy ani to, co hledáte. Server nevede přístupový log.</li>
-<li>Při překročení limitu počtu dotazů se IP adresa krátce drží jen v paměti serveru, aby šlo nápor odrazit. Nikam se nezapisuje.</li>
-<li>Když se na serveru něco pokazí, zaznamenáme adresu stránky a technický popis chyby, bez IP adresy. Záznamy jsou na našem serveru a mažou se po 90 dnech.</li>
-<li>Web nenačítá nic od třetích stran: písma, ikony i vyhledávání podle smyslu běží na našem serveru v Česku. Dotazy se nikam dál neposílají.</li>
+{% if s.server %}<li>Server portálu běží {{ s.server }}.</li>
+{% endif %}<li>Neukládáme IP adresy ani to, co hledáte. Server nevede přístupový log.</li>
+{% if nas.admin %}<li>Správce portálu se přihlašuje do administrace. Jen tam se používá jedna technická cookie a po pokusu o přihlášení se IP adresa drží 15 minut v paměti serveru, aby nešlo heslo hádat. Nikam se nezapisuje.</li>
+{% endif %}<li>Když se na serveru něco pokazí, zaznamenáme {% if nas.hlaseni %}adresu stránky a technický popis chyby, bez IP adresy. {% if s.chyby %}Záznamy jsou {{ s.chyby }}{% else %}Záznamy ukládá služba pro hlášení chyb, kterou provozovatel používá{% endif %}{% if s.chyby_dny %} a mažou se po {{ s.chyby_dny }} dnech{% endif %}.{% else %}jen technický popis chyby do logu serveru, bez IP adresy.{% endif %}</li>
+<li>Stránky nenačítají nic od třetích stran, písma, ikony i mapy jsou z našeho serveru. Výjimkou je technická <a href="/api/docs">dokumentace API</a>, jejíž vzhled se načítá z cdn.jsdelivr.net.</li>
+<li>{% if nas.embed %}Hledaný dotaz zpracuje i server pro hledání podle smyslu{% if s.hledani %}, který běží {{ s.hledani }}{% else %}, který používá provozovatel{% endif %}. Dostane jen text dotazu, bez IP adresy.{% else %}Hledání běží přímo na serveru portálu. Dotazy se nikam dál neposílají.{% endif %}</li>
 </ul>
 
-<h2>Můj přehled</h2>
+{% if SECTION_ON('ulice') %}<h2>Můj přehled</h2>
 <p>Odkaz pro čtečku RSS a kalendář obsahují jen vybrané ulice. Nic z toho neukládáme.</p>
-<p>Když zapnete upozornění, uložíme adresu, přes kterou vašemu prohlížeči posílá zprávy jeho poskytovatel (Google, Apple, Mozilla nebo Microsoft), její šifrovací klíče a vybrané ulice a druhy zpráv. Jméno, e-mail ani IP adresu nepotřebujeme. Text upozornění jde přes službu poskytovatele prohlížeče zašifrovaný. Když upozornění vypnete nebo je v prohlížeči zakážete, údaje smažeme. Zpracováváme je na základě vašeho souhlasu (čl. 6 odst. 1 písm. a GDPR), který zapnutím upozornění dáváte.</p>
+{% if nas.push %}<p>Když zapnete upozornění, uložíme adresu, přes kterou vašemu prohlížeči posílá zprávy jeho poskytovatel (Google, Apple, Mozilla nebo Microsoft), její šifrovací klíče a vybrané ulice a druhy zpráv. Jméno, e-mail ani IP adresu nepotřebujeme. Text upozornění jde přes službu poskytovatele prohlížeče zašifrovaný. Když upozornění vypnete nebo je v prohlížeči zakážete, údaje smažeme. Zpracováváme je na základě vašeho souhlasu (čl. 6 odst. 1 písm. a GDPR), který zapnutím upozornění dáváte.</p>{% endif %}
+{% endif %}
 
-<h2>Údaje v datech o usneseních</h2>
-<p>Portál zpracovává údaje, které zveřejnilo město: jména členů zastupitelstva a rady městského obvodu, jejich kandidátní listiny, účast na jednáních a hlasování. Jde o výkon veřejné funkce a zpřístupňujeme je na základě oprávněného zájmu na informování veřejnosti o činnosti samosprávy (čl. 6 odst. 1 písm. f GDPR).</p>
-<p>Texty usnesení přebíráme tak, jak je zveřejnilo město, které jména soukromých osob anonymizuje. Pokud v textu najdete údaj, který by tam být neměl, napište nám a skryjeme ho.</p>
-<p>Názvy, shrnutí a klíčová slova vytváří jazykový model {{ AI }}{% if AI_KDO %} ({{ AI_KDO }}){% endif %} z veřejných dokumentů města. Model dostává jen tyto dokumenty, nikdy nic od návštěvníků.</p>
+{% if SECTION_ON('usneseni') %}<h2>Údaje v datech o usneseních</h2>
+<p>Portál zpracovává údaje, které zveřejnily úřady: jména členů zastupitelstva a rady, kde je známe i kandidátní listiny, a pokud je uvádějí zápisy, i účast na jednáních a hlasování. Jde o výkon veřejné funkce a zpřístupňujeme je na základě oprávněného zájmu na informování veřejnosti o činnosti samosprávy (čl. 6 odst. 1 písm. f GDPR).</p>
+<p>Texty usnesení přebíráme tak, jak je zveřejnil úřad, který jména soukromých osob anonymizuje. Pokud v textu najdete údaj, který by tam být neměl, {{ 'napište nám' if CONTACT else 'dejte nám vědět' }} a skryjeme ho.</p>
+<p>Názvy, shrnutí a klíčová slova vytváří jazykový model {{ AI }}{% if AI_KDO %} ({{ AI_KDO }}){% endif %} z veřejných dokumentů úřadů. Model dostává jen tyto dokumenty, nikdy nic od návštěvníků.</p>{% endif %}
 
-<h2>Údaje na úřední desce</h2>
-<p>Úřední desku obvodu a magistrátu přebíráme z otevřených dat města tak, jak ji město zveřejňuje. Některá oznámení jmenují konkrétní lidi, typicky oznámení o uložení písemnosti pro adresáta, kterého se nepodařilo zastihnout. Město je zveřejňuje jen po dobu vyvěšení, proto u nich po sejmutí jméno ani odkaz na dokument neuvádíme. Popis oznámení, kde bývá i datum narození, vůbec nepřebíráme.</p>
+{% if SECTION_ON('uredni-deska') %}<h2>Údaje na úřední desce</h2>
+<p>Úřední desku přebíráme tak, jak ji úřad zveřejňuje. Některá oznámení jmenují konkrétní lidi, typicky oznámení o uložení písemnosti pro adresáta, kterého se nepodařilo zastihnout. Úřad je zveřejňuje jen po dobu vyvěšení, proto u nich po sejmutí jméno ani odkaz na dokument neuvádíme. Popis oznámení, kde bývá i datum narození, vůbec nepřebíráme.</p>{% endif %}
 
 <h2>Vaše práva</h2>
-<p>Máte právo na přístup ke svým údajům, jejich opravu nebo výmaz, na omezení zpracování a právo vznést námitku. Ozvěte se na <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>; odpovíme do 30 dnů. Stížnost můžete podat u <a href="https://uoou.gov.cz/">Úřadu pro ochranu osobních údajů</a>.</p>
-<p class="note">Platné od 16. 11. 2026.</p>
+<p>Máte právo na přístup ke svým údajům, jejich opravu nebo výmaz, na omezení zpracování a právo vznést námitku. {% if CONTACT %}Ozvěte se na <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>; odpovíme do 30 dnů. {% endif %}Stížnost můžete podat u <a href="https://uoou.gov.cz/">Úřadu pro ochranu osobních údajů</a>.</p>
+{% if s.platnost %}<p class="note">Platné od {{ s.platnost|d }}.</p>{% endif %}
 </div>
 {% endblock %}

@@ -1,43 +1,65 @@
-"""Share images (Open Graph, 1200×630) per page: the brand image with the page's own title.
+"""Share images (Open Graph, 1200×630) per page: the portal's brand with the page's own title.
 
-The base is static/icons/og.png (logo, vote squares and tagline stay as drawn); its headline is painted
-over and replaced by the section name and the page title, wrapped and sized to fit. Bricolage Grotesque
-comes as a full TTF here (fonts/, OFL): the web fonts are woff2 subsets split by script.
+The base is drawn from the configuration: the brand colour, the shield with the portal's name, below
+the title its address and whose open data it is. A town with its own picture (`znacka.ikony`, og.png)
+keeps it: the block of its headline is painted over and gets the section name and the page title.
 """
 
 import io
 import re
 from functools import lru_cache
-from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-HERE = Path(__file__).parent
-BASE = HERE / "static" / "icons" / "og.png"
-FONT = HERE / "fonts" / "BricolageGrotesque.ttf"
-RED = (222, 9, 28)
-WHITE = (255, 255, 255)
-SOFT = (255, 214, 214)                 # kicker: white on red, toned down
+from . import ikony
+from .ikony import WHITE, Znacka, font as _font
 
-LEFT, RIGHT = 80, 1120                 # text column, as in the base image
-HEADLINE = (60, 175, 1150, 470)        # the base's headline, painted over
+SOFT = (255, 214, 214)                 # kicker: white on the default red, toned down
+
+LEFT, RIGHT = 80, 1120                 # text column
+HEADLINE = (60, 175, 1150, 470)        # the headline of an own base image, painted over
 KICKER_Y = 190
-TITLE_TOP, TITLE_BOTTOM = 246, 462     # title block; the vote squares start at 486
-TITLE_TOP_ALONE = 200                  # no kicker: where the base headline starts
-SIZES = range(84, 47, -4)              # the base headline is ~82 px; smaller is unreadable in a chat preview
+TITLE_TOP, TITLE_BOTTOM = 246, 462     # title block; the foot starts at 486
+TITLE_TOP_ALONE = 200                  # no kicker
+SIZES = range(84, 47, -4)              # smaller is unreadable in a chat preview
 
 
-@lru_cache(maxsize=32)
-def _font(size: int, weight: int) -> ImageFont.FreeTypeFont:
-    f = ImageFont.truetype(str(FONT), size)
-    f.set_variation_by_axes([min(96, max(12, size)), weight, 100])     # optical size, weight, width
-    return f
+def _soft(z: Znacka) -> tuple[int, int, int]:
+    """The text colour toned down towards the background."""
+    if z.barva == (222, 9, 28):
+        return SOFT
+    return tuple(round(0.84 * a + 0.16 * b) for a, b in zip(ikony.pismo_na(z.barva), z.barva))
 
 
-@lru_cache(maxsize=1)
-def _base() -> Image.Image:
-    im = Image.open(BASE).convert("RGB")
-    ImageDraw.Draw(im).rectangle(HEADLINE, fill=RED)
+def _sized(text: str, size: int, weight: int, width: int, least: int = 20) -> ImageFont.FreeTypeFont:
+    while size > least and _font(size, weight).getlength(text) > width:
+        size -= 2
+    return _font(size, weight)
+
+
+@lru_cache(maxsize=8)
+def _base(z: Znacka) -> Image.Image:
+    if (own := z.soubor(ikony.OG)):
+        im = Image.open(own).convert("RGB")
+        ImageDraw.Draw(im).rectangle(HEADLINE, fill=z.barva)
+        return im
+    ink, soft = ikony.pismo_na(z.barva), _soft(z)
+    im = Image.new("RGB", (1200, 630), z.barva)
+    d = ImageDraw.Draw(im)
+    mark = ikony.stit(64, z.pismeno, ink, z.barva)
+    im.paste(mark, (LEFT, 78), mark)
+    head, _, last = z.nazev.rpartition(" ")        # the last word bold, as in the page's header
+    size = 46
+    while size > 24 and _font(size, 400).getlength(head + " ") + _font(size, 800).getlength(last) > RIGHT - 164:
+        size -= 2
+    x = 164
+    if head:
+        d.text((x, 110), head + " ", font=_font(size, 400), fill=ink, anchor="lm")
+        x += _font(size, 400).getlength(head + " ")
+    d.text((x, 110), last, font=_font(size, 800), fill=ink, anchor="lm")
+    d.text((LEFT, 548), z.web, font=_sized(z.web, 30, 600, 480), fill=ink, anchor="ls")
+    d.text((RIGHT, 510), "Otevřená data", font=_font(28, 400), fill=soft, anchor="rs")
+    d.text((RIGHT, 548), z.popisek, font=_sized(z.popisek, 28, 400, 520), fill=soft, anchor="rs")
     return im
 
 
@@ -72,20 +94,32 @@ def _fit(title: str, top: int) -> tuple[ImageFont.FreeTypeFont, list[str], int]:
     return font, lines, step
 
 
-def render(title: str, kicker: str = "") -> bytes:
-    im = _base().copy()
+def render(title: str, kicker: str = "", z: Znacka | None = None) -> bytes:
+    z = z or ikony.znacka()
+    ink = WHITE if z.soubor(ikony.OG) else ikony.pismo_na(z.barva)
+    im = _base(z).copy()
     d = ImageDraw.Draw(im)
     title = " ".join(title.split())
     if kicker and title.casefold().startswith(kicker.casefold()):
         kicker = ""                    # the title says it already
     if kicker:
-        d.text((LEFT, KICKER_Y), kicker, font=_font(34, 500), fill=SOFT)
+        d.text((LEFT, KICKER_Y), kicker, font=_font(34, 500), fill=_soft(z))
     top = TITLE_TOP if kicker else TITLE_TOP_ALONE
     font, lines, step = _fit(title, top)
     y = top
     for line in lines:
-        d.text((LEFT, y), line, font=font, fill=WHITE)
+        d.text((LEFT, y), line, font=font, fill=ink)
         y += step
     buf = io.BytesIO()
     im.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+@lru_cache(maxsize=8)
+def obecny(z: Znacka | None = None) -> bytes:
+    """The portal's own image, for pages without one (an error page): an own og.png as it is."""
+    z = z or ikony.znacka()
+    if (own := z.soubor(ikony.OG)):
+        return own.read_bytes()
+    return render("Co se děje a rozhoduje ve městě" if z.popisek.startswith(("město", "obec")) else "Co se děje a rozhoduje v obvodě",
+                  z=z)

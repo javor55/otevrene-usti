@@ -13,6 +13,7 @@ The models below are the single source of truth: `petka config schema` writes th
 file. Secrets never belong here; a string `${NAME}` is replaced by the environment variable NAME.
 """
 
+import datetime as dt
 import json
 import os
 import re
@@ -39,8 +40,36 @@ class Znacka(_Model):
     logo: str = Field("auto", description="Logo v hlavičce (na barevném pozadí), cesta ve static/; "
                                           "`auto` = štít s prvním písmenem zkratky portálu.")
     favicon: str = Field("auto", description="Ikona webu a patičky (na bílém), cesta ve static/; `auto` jako u loga.")
+    ikony: str = Field("auto", description="Složka s vlastními ikonami (favicon.ico, apple-touch-icon.png, icon-192.png, "
+                                           "icon-512.png) a obrázkem pro sdílení (og.png, 1200 × 630, titulek stránky se "
+                                           "kreslí do výšky 175–470): cesta ve static/ nebo vedle konfiguračního souboru. "
+                                           "Co ve složce není, a při `auto` všechno, se nakreslí ze zkratky a barvy.")
     barva: str = Field("#de091c", pattern=r"^#[0-9a-fA-F]{6}$",
                        description="Hlavní barva webu (hlavička, pásy). Odkazy dostanou její tmavší odstín.")
+
+
+class Soukromi(_Model):
+    """What only the operator knows for the page Soukromí; what is empty the page doesn't claim."""
+    server: str = Field("", description="Kde běží server portálu, 6. pád, např. „v Česku u společnosti …“.")
+    hledani: str = Field("", description="Kde běží server hledání podle smyslu (`EMBED_URL`), např. „na našem serveru v Česku“.")
+    chyby: str = Field("", description="Kde se ukládají hlášení chyb (`SENTRY_DSN`), např. „na našem serveru“.")
+    chyby_dny: int | None = Field(None, ge=1, description="Po kolika dnech se hlášení chyb mažou.")
+    platnost: dt.date | None = Field(None, description="Od kdy znění stránky platí (RRRR-MM-DD).")
+
+
+class Pristupnost(_Model):
+    """The assessment behind the page Přístupnost. Without `datum` the page says there was none."""
+    datum: dt.date | None = Field(None, description="Kdy byla přístupnost tohoto nasazení posouzena (RRRR-MM-DD).")
+    zpusob: list[str] = Field(default_factory=list, description="Jak se posuzovalo: odrážky na stránce, např. "
+                                                                "„automatické testy (axe) na všech typech stránek“.")
+    prezkoumano: dt.date | None = Field(None, description="Kdy bylo prohlášení naposledy přezkoumáno; výchozí = datum.")
+    povinny_subjekt: bool = Field(False, description="Provozuje portál povinný subjekt podle zákona č. 99/2019 Sb. (např. město)?")
+
+    @model_validator(mode="after")
+    def _how(self):
+        if self.datum and not self.zpusob:
+            raise ValueError("u data posouzení uveďte i `zpusob`: jak se přístupnost posuzovala")
+        return self
 
 
 class Portal(_Model):
@@ -61,6 +90,8 @@ class Portal(_Model):
     znacka: Znacka = Znacka()
     indexovat: bool = Field(True, description="Smí portál indexovat vyhledávače? Na uzavřený pilot `false` "
                                               "(robots.txt zakáže vše, stránky dostanou noindex).")
+    soukromi: Soukromi = Soukromi()
+    pristupnost: Pristupnost = Pristupnost()
     casove_pasmo: str = Field("Europe/Prague", description="Časové pásmo rozvrhů úloh a zdrojů (IANA).")
 
     @field_validator("casove_pasmo")
@@ -109,7 +140,8 @@ Bbox = tuple[float, float, float, float]
 
 class Mapa(_Model):
     """The base map and the boxes code needs; all boxes are (západ, jih, východ, sever) in WGS84."""
-    pmtiles: str = Field(description="Mapový podklad (výřez Protomaps), cesta ve static/, např. map/usti.pmtiles.")
+    pmtiles: str = Field(description="Mapový podklad (výřez Protomaps), např. map/usti.pmtiles. Hledá se v DATA_DIR/map/ "
+                                     "(tam ho uloží `petka mapa stahnout`), potom ve static/.")
     obec: Bbox = Field(description="Obálka obce (RÚIAN): hledání adres, kontrola, že místo leží ve městě.")
     uvod: Bbox = Field(description="Co mapa ukáže po otevření.")
     max: Bbox = Field(description="Dál mapu posunout nejde (= rozsah výřezu podkladu).")

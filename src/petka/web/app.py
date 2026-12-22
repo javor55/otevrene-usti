@@ -24,14 +24,15 @@ from fastapi.staticfiles import StaticFiles
 from .. import config, db, nav, obvody
 from ..mcp_server import mcp
 from ..sections import BY_SLUG, REGISTRY, SECTIONS
-from . import og
+from . import ikony, og, podklad
 from .render import HERE, asset_version, tpl
 
 PUBLIC_URL = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 
 if os.environ.get("SENTRY_DSN"):
     import sentry_sdk
-    sentry_sdk.init(os.environ["SENTRY_DSN"], traces_sample_rate=0, send_default_pii=False,
+    # errors only: no traces, no personal data, no count of requests ("neměříme návštěvnost", Soukromí)
+    sentry_sdk.init(os.environ["SENTRY_DSN"], traces_sample_rate=0, send_default_pii=False, auto_session_tracking=False,
                     environment=os.environ.get("SENTRY_ENVIRONMENT", "production"),
                     release=os.environ.get("APP_VERSION") or None)
 
@@ -204,17 +205,15 @@ def dataset_usneseni_moved():
 
 # --- files crawlers, browsers and feed readers ask for at fixed paths ---------------------
 
-ICONS = HERE / "static" / "icons"
-
-
 @app.get("/znacka.svg", include_in_schema=False)
 def znacka(inv: bool = False):
     """The generated logo for `znacka.logo: auto` (docs/ZLEPSENI.md, 4): the portal's shield with
     the first letter of its short name; `inv` white on the coloured header, else coloured."""
     from xml.sax.saxutils import escape
     cfg = config.get().portal
-    letter = escape((cfg.zkratka.strip() or cfg.nazev.strip() or "?")[0].upper())
-    shield, ink = ("#fff", cfg.znacka.barva) if inv else (cfg.znacka.barva, "#fff")
+    letter, color = escape(ikony.pismeno(cfg)), ikony.rgb(cfg.znacka.barva)
+    shield, ink = (("#fff", ikony.hexa(ikony.pismeno_na_bile(color))) if inv
+                   else (cfg.znacka.barva, ikony.hexa(ikony.pismo_na(color))))
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
            f'<path d="M6 5 Q32 2 58 5 L58 31 C58 46 47 55 32 61 C17 55 6 46 6 31 Z" fill="{shield}"/>'
            f'<text x="32" y="43" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" '
@@ -222,15 +221,35 @@ def znacka(inv: bool = False):
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=604800"})
 
 
+def _ikona(name: str) -> Response:
+    """The town's own file, or one drawn from the brand (petka.web.ikony)."""
+    return Response(ikony.ikona(name), media_type="image/x-icon" if name.endswith(".ico") else "image/png",
+                    headers={"Cache-Control": "public, max-age=604800"})
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
-    return FileResponse(ICONS / "favicon.ico", headers={"Cache-Control": "public, max-age=604800"})
+    return _ikona("favicon.ico")
 
 
 @app.get("/apple-touch-icon.png", include_in_schema=False)
 @app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
 def apple_touch_icon():
-    return FileResponse(ICONS / "apple-touch-icon.png", headers={"Cache-Control": "public, max-age=604800"})
+    return _ikona("apple-touch-icon.png")
+
+
+@app.get("/icons/{size}.png", include_in_schema=False)
+def app_icon(size: int):
+    """The icons of the web app manifest and of notifications (sw.js)."""
+    if size not in (192, 512):
+        raise HTTPException(404)
+    return _ikona(f"icon-{size}.png")
+
+
+@app.get("/og.png", include_in_schema=False)
+def og_general():
+    """The share image of pages without their own (error pages)."""
+    return Response(og.obecny(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/site.webmanifest", include_in_schema=False)
@@ -238,9 +257,19 @@ def manifest(request: Request):
     return JSONResponse({
         "name": request.state.obvod.brand, "short_name": config.get().portal.zkratka, "lang": "cs", "start_url": "/",
         "display": "standalone",       # added to the home screen it opens as an app: iPhones send notifications only then "background_color": "#ffffff", "theme_color": "#de091c",
-        "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                  {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"}],
+        "icons": [{"src": "/icons/192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "/icons/512.png", "sizes": "512x512", "type": "image/png"}],
     }, media_type="application/manifest+json")
+
+
+@app.get(podklad.URL, include_in_schema=False)
+def base_map(v: str = ""):
+    """The base map, read by the browser in parts (Range; not compressed, see _Gzip)."""
+    p = podklad.podklad()
+    if not p:
+        raise HTTPException(404)
+    return FileResponse(p.soubor, media_type="application/octet-stream", headers={
+        "Cache-Control": "public, max-age=31536000, immutable" if v == p.verze else "no-cache"})
 
 
 @app.get("/sw.js", include_in_schema=False)

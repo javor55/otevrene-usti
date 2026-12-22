@@ -2,7 +2,7 @@
 # Slouží jako regresní test: s ní se portál chová stejně jako upstream.
 # Popis polí: `petka config schema`, plán: docs/PLAN-UNIVERZALNI.md
 portal:
-  znacka: {logo: icons/brand-inv.svg, favicon: icons/favicon.svg}   # pětka Otevřené Pětky
+  znacka: {logo: icons/brand-inv.svg, favicon: icons/favicon.svg, ikony: icons}   # pětka Otevřené Pětky
   nazev: Otevřená Pětka
   zkratka: Pětka
   url: https://otevrenapetka.cz
@@ -16,6 +16,19 @@ portal:
   spravce: Ing. Filip Vařecha
   priklad_ulice: Wolkerova
   repozitar: https://github.com/xaralis/otevrena-petka
+  soukromi:
+    server: v Česku
+    hledani: na našem serveru v Česku
+    chyby: na našem serveru
+    chyby_dny: 90
+    platnost: 2026-11-16
+  pristupnost:
+    datum: 2026-11-01
+    zpusob:
+      - automatické testy (Lighthouse a axe) na všech typech stránek, bez nalezených chyb
+      - ruční kontrola ovládání klávesnicí, viditelnosti fokusu a pořadí procházení
+      - zobrazení v šířce 320 px (odpovídá zvětšení na 400 %) bez vodorovného posouvání
+      - "kontrast textu nejméně 4,5 : 1, jazyk stránky, nadpisy a popisky formulářů"
   o_projektu:
     - >-
       Otevřenou Pětku připravil <b>Filip Vařecha, starosta městského obvodu Pardubice V</b>.

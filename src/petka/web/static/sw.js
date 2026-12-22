@@ -5,7 +5,7 @@ self.addEventListener("push", (e) => {
   try { m = e.data ? e.data.json() : {}; } catch { m = { title: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(m.title || "Otevřená Pětka", {
     body: m.body || "", tag: m.tag, data: { url: m.url || "/muj-prehled" },
-    icon: "/static/icons/icon-192.png", badge: "/static/icons/icon-192.png", lang: "cs",
+    icon: "/icons/192.png", badge: "/icons/192.png", lang: "cs",
   }));
 });
 

@@ -5,6 +5,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends poppler-utils ca-certificates fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
+# cuts the town's base map out of Protomaps (`petka mapa stahnout`)
+COPY --from=protomaps/go-pmtiles:v1.31.2 /go-pmtiles /usr/local/bin/pmtiles
 
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv \

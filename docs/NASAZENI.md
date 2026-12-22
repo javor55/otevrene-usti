@@ -122,7 +122,10 @@ Co v ní **před spuštěním vyplnit nebo ověřit** (u Ústí):
 | `portal.provozovatel` | kdo web provozuje | patička |
 | `portal.indexovat` | `false` na uzavřený pilot | robots.txt zakáže vše, stránky dostanou `noindex`; před ostrým spuštěním smazat nebo dát `true` |
 | `uzemi.weby[].domeny` | vaše doména (a `www.` varianta) | podle domény web pozná, o kterou jednotku jde |
-| `uzemi.mapa.pmtiles` | soubor mapového podkladu (krok 5) | jinak budou mapy bez podkladu |
+| `portal.soukromi` | kde běží server, kde a jak dlouho se drží hlášení chyb, od kdy znění platí | stránka Soukromí tvrdí jen to, co je tady; ostatní bere z `.env` (`SENTRY_DSN`, `EMBED_URL`, `ADMIN_TOKEN`) |
+| `portal.pristupnost` | datum a způsob posouzení přístupnosti; `povinny_subjekt: true`, když portál provozuje město | bez data stránka Přístupnost píše, že posouzení zatím neproběhlo |
+| `portal.znacka` | barva, případně vlastní logo a složka `ikony` | ikony a obrázky pro sdílení se jinak nakreslí ze zkratky a barvy |
+| `uzemi.mapa.pmtiles` | jméno souboru mapového podkladu (krok 5) | jinak budou mapy bez podkladu |
 | `organy[].mandatu` | počty členů, u Ústí ověřit **RM (9)** a **ZMO Střekov (15)** | počty se zobrazují v metodice |
 | `sekce.usneseni.od` | od kdy brát usnesení (`2022-10-01`) | starší dokumenty se nestahují ani neposílají modelu |
 | `sekce.<sekce>.zapnuto` | vypnout, co nechcete (`rozpocet` je u Ústí vypnutý, viz kap. 11) | |
@@ -139,19 +142,29 @@ Popis všech polí je v [config/schema.json](../config/schema.json) a zdroje dat
 ## 5. Mapový podklad
 
 Mapy (úvod, ulice, místa, usnesení na mapě) používají vlastní výřez podkladu Protomaps, který
-se nestahuje z cizího serveru při každém zobrazení. Výřez je potřeba udělat jednou (na
-libovolném počítači s internetem):
+se nestahuje z cizího serveru při každém zobrazení. Po spuštění (krok 6) ho vyřízne jeden příkaz:
 
 ```sh
-# nástroj pmtiles: https://github.com/protomaps/go-pmtiles/releases
-# aktuální build planety: https://maps.protomaps.com/builds/  (datum RRRRMMDD)
-pmtiles extract https://build.protomaps.com/<RRRRMMDD>.pmtiles usti.pmtiles \
-  --bbox=13.90,50.55,14.19,50.75 --maxzoom=15        # = uzemi.mapa.max
-cp usti.pmtiles src/petka/web/static/map/usti.pmtiles
+docker compose run --rm web petka mapa stahnout     # výřez podle uzemi.mapa.max do svazku data
+docker compose run --rm web petka mapa stav         # který soubor web použije a jestli pokrývá mapu
 ```
 
-Soubor bude mít desítky MB (Pardubice V: 10 MB). Patří do obrazu, proto se obraz musí sestavit
-znovu (`--build` v kroku 6). Licence podkladu: © OpenStreetMap, Protomaps; uvádí je mapa sama.
+Server k tomu potřebuje přístup na `build.protomaps.com`. Soubor má desítky MB (okolí Pardubic: 10 MB) a
+uloží se do `DATA_DIR/map/`. Web ho použije hned, bez restartu a bez sestavení obrazu. Stejným příkazem se
+podklad časem obnoví; dokud nový není celý, platí starý.
+
+Bez přístupu ven se výřez udělá na jiném počítači a zkopíruje do svazku:
+
+```sh
+# nástroj: https://github.com/protomaps/go-pmtiles/releases, buildy: https://maps.protomaps.com/builds/
+pmtiles extract https://build.protomaps.com/<RRRRMMDD>.pmtiles usti.pmtiles \
+  --bbox=13.90,50.55,14.19,50.75 --maxzoom=15        # = uzemi.mapa.max, jméno = uzemi.mapa.pmtiles
+docker compose run --rm web mkdir -p /data/map
+docker compose cp usti.pmtiles web:/data/map/usti.pmtiles
+```
+
+Dokud podklad chybí, mapy ukazují body bez podkladu a píšou, že zatím není k dispozici.
+Licence podkladu: © OpenStreetMap, Protomaps; uvádí je mapa sama.
 
 ## 6. Spuštění s HTTPS
 
@@ -179,6 +192,10 @@ Co sestava obsahuje:
 
 Ověřeno: [Caddyfile](../deploy/compose/Caddyfile) před webem Ústí (HTTP/2, gzip, HSTS,
 přesměrování z http, kanonické odkazy podle `portal.url`).
+
+**Log návštěv se nevede.** Stránka Soukromí slibuje, že se neukládají IP adresy ani hledané výrazy, proto Caddy
+píše do logu jen chyby, bez údajů o návštěvníkovi. S vlastní proxy vypněte přístupový log taky (nginx:
+`access_log off;`), nebo stránku Soukromí upravte.
 
 **Uzavřený pilot s heslem:** v `deploy/compose/Caddyfile` odkomentovat `basic_auth`, hash hesla
 vytvoří `dc run --rm caddy caddy hash-password --plaintext '<heslo>'`, pak `dc restart caddy`. Spolu s
@@ -288,7 +305,7 @@ dc up -d --build                           # bootstrap provede migrace databáze
 |---|---|
 | `caddy` nedostane certifikát | DNS ještě nemíří na server, nebo jsou zavřené porty 80/443; `dc logs caddy` |
 | `bootstrap` skončí chybou | `dc logs bootstrap`; nejčastěji neplatná konfigurace: `dc run --rm web petka config validate` |
-| mapy jsou šedé | chybí `.pmtiles` (krok 5), nebo nesouhlasí cesta s `uzemi.mapa.pmtiles` |
+| mapy píšou „Mapový podklad zatím není k dispozici“ | `dc run --rm web petka mapa stav` řekne, kde se soubor hledá a co mu je (krok 5) |
 | úloha opakovaně selhává | `dc exec scheduler petka beh <úloha>` ukáže chybu; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
 | `update` hlásí „gave up after 3 attempts“ | dokument se nepodařilo zpracovat; `dc exec web usneseni check <id>`; po opravě smazat záznam z `attempts.json` ve svazku `data` |
 | usnesení bez názvů a shrnutí | chybí klíč k AI (`dc exec web petka model` řekne co); po doplnění `.env` `dc up -d`, doplní se při dalším `update` |
@@ -315,7 +332,7 @@ Před pilotem (uzavřeným nebo pro pár lidí):
 
 Před ostrým (veřejným) spuštěním navíc:
 
-- [ ] Stránka Soukromí (`/soukromi`) a Přístupnost (`/pristupnost`) odpovídají skutečnosti.
+- [ ] Stránky Soukromí (`/soukromi`) a Přístupnost (`/pristupnost`) přečetl a schválil provozovatel (`portal.soukromi`, `portal.pristupnost`).
 - [ ] Prošli jste vzorek usnesení a karet úřední desky proti originálům (metodika `/radnice/usneseni/metodika`).
 - [ ] Hlídání: ntfy nebo Uptime Kuma, hlášení chyb do Sentry/GlitchTipu.
 - [ ] `portal.indexovat` zpět na `true`, heslo v Caddy odstraněné.
