@@ -2,8 +2,10 @@
 API under /api/v1/uredni-deska."""
 
 import csv
+import hmac
 import io
 import json
+import os
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -166,12 +168,18 @@ def api_kinds():
 
 # --- "pro lidi": the reviewers' preview, card images, one notice (keep /{nid} last) --------
 
-def _reviewer(request: Request) -> None:
-    """The preview has its own ingress with basic auth, which passes the signed-in user on as
-    X-Auth-User; the public ingress strips that header. Without it the page doesn't exist –
-    whatever path spelling got the request here."""
-    if not request.headers.get("x-auth-user", "").strip():
+def _reviewer(request: Request) -> str:
+    """Who reviews: the user signed in at a proxy in front of the web (basic auth), passed on as
+    X-Auth-User. Anybody can send that header, so it counts only together with X-Review-Secret equal
+    to REVIEW_PROXY_SECRET, which only the proxy knows. Without the variable (the default) or with
+    anything missing the page doesn't exist – whatever path spelling got the request here."""
+    secret = os.environ.get("REVIEW_PROXY_SECRET", "").strip()
+    sent = request.headers.get("x-review-secret", "").strip()
+    who = request.headers.get("x-auth-user", "").strip()
+    # bytes: compare_digest refuses text outside ASCII (headers are latin-1)
+    if not (secret and who and hmac.compare_digest(secret.encode(), sent.encode("latin-1"))):
         raise HTTPException(404)
+    return who
 
 
 @pages.get("/navrhy", response_class=HTMLResponse)
@@ -225,12 +233,11 @@ def draft_action(request: Request, nid: str, akce: str):
     the volume is changed and the database reloaded at once; then on to the next card."""
     from fastapi.responses import RedirectResponse
     from .. import db
-    _reviewer(request)
+    who = _reviewer(request)
     _same_site(request)
     if akce not in ("vydat", "zahodit"):
         raise HTTPException(404)
     order = [x["id"] for x in queries.drafts()]
-    who = request.headers.get("x-auth-user", "").strip()
     if akce == "vydat":
         res = digests.publish([nid], reviewed_by="clovek")
         if res and isinstance(res[0], dict) and res[0].get("error"):

@@ -84,11 +84,49 @@ def test_preview_buttons_publish_and_go_on(monkeypatch):
     c = TestClient(app, base_url="https://petka.test")
     url = "/radnice/uredni-deska/navrhy/mo5-1/vydat"
     assert c.post(url).status_code == 404                                  # no reviewer: no page
-    auth = {"x-auth-user": "filip"}
+    user = {"x-auth-user": "filip", "origin": "https://petka.test"}
+    monkeypatch.delenv("REVIEW_PROXY_SECRET", raising=False)
+    assert c.post(url, headers=user).status_code == 404                    # anybody can send the name
+    assert c.post(url, headers=user | {"x-review-secret": ""}).status_code == 404
+    monkeypatch.setenv("REVIEW_PROXY_SECRET", "tajemství-proxy")
+    assert c.post(url, headers=user).status_code == 404
+    assert c.post(url, headers=user | {"x-review-secret": "jiné".encode()}).status_code == 404
+    auth = {"x-auth-user": "filip", "x-review-secret": "tajemství-proxy".encode()}
+    assert c.post(url, headers=auth | {"x-auth-user": " "}).status_code == 404   # the proxy says who
+    assert done == []
     assert c.post(url, headers=auth | {"origin": "https://evil.test"}).status_code == 403
     r = c.post(url, headers=auth | {"origin": "https://petka.test"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("/navrhy/mo5-2")
     assert done == [("vydat", ["mo5-1"], "clovek"), "load"]
+
+
+def test_reviewers_pages_need_the_secret_of_the_proxy(monkeypatch):
+    """X-Auth-User alone opened the drafts to anybody (AUDIT_TICKETS.md, ID-001)."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from petka.uredni_deska import web
+    monkeypatch.setattr(web.queries, "drafts", lambda: [])
+    monkeypatch.setattr(web.queries, "draft", lambda nid: None)
+    app = FastAPI()
+    app.include_router(web.pages)
+    c = TestClient(app)
+    pages = [f"/radnice/uredni-deska/navrhy{p}" for p in ("", "/mo5-1", "/obrazky/mo5-1/a.png")]
+    user = {"x-auth-user": "kdokoli"}
+    monkeypatch.delenv("REVIEW_PROXY_SECRET", raising=False)
+    for p in pages:
+        assert c.get(p, headers=user | {"x-review-secret": "x"}).status_code == 404, p
+    monkeypatch.setenv("REVIEW_PROXY_SECRET", "s3cret")
+    for h in ({}, user, user | {"x-review-secret": "s3cre"}, {"x-review-secret": "s3cret"}):
+        assert c.get(pages[0], headers=h).status_code == 404, h
+    r = c.get(pages[0], headers=user | {"x-review-secret": "s3cret"})
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+
+
+def test_caddy_drops_the_reviewers_headers_of_a_visitor():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "deploy" / "compose" / "Caddyfile").read_text(encoding="utf-8")
+    live = [x.strip() for x in text.splitlines() if not x.strip().startswith("#")]
+    assert "header_up -X-Auth-User" in live and "header_up -X-Review-Secret" in live
 
 
 def test_cards_of_the_image_only_when_the_configuration_names_them(tmp_path, monkeypatch):

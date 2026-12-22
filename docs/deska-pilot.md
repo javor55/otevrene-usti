@@ -71,7 +71,8 @@ Doplňující poznámky:
 ## Co dělá člověk
 
 Jen karty, které čekají, a případné stížnosti. Na stránce ukázky
-**/radnice/uredni-deska/navrhy/<id>** (za přihlášením na ingressu) jsou tlačítka **Vydat**
+**/radnice/uredni-deska/navrhy/<id>** (za přihlášením na proxy, která
+přidá `X-Auth-User` a `X-Review-Secret`, viz [NASAZENI.md](NASAZENI.md), krok 6) jsou tlačítka **Vydat**
 a **Zahodit**: změní kartu na svazku, hned ji načtou do databáze a přejdou na další návrh.
 Zahozené zůstanou jako `rejected` a znovu se nenavrhují.
 

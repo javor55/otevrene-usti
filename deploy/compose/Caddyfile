@@ -6,7 +6,23 @@
 	# basic_auth {
 	# 	pilot <hash>
 	# }
-	reverse_proxy web:8080
+	# Redakce karet úřední desky (docs/NASAZENI.md, krok 6): doplnit REVIEW_PROXY_SECRET do .env a hash
+	# hesla. Se zapnutým uzavřeným pilotem použít v obou blocích stejné jméno i heslo.
+	# @redakce path /radnice/uredni-deska/navrhy /radnice/uredni-deska/navrhy/*
+	# handle @redakce {
+	# 	basic_auth {
+	# 		redakce <hash>
+	# 	}
+	# 	reverse_proxy web:8080 {
+	# 		header_up X-Auth-User {http.auth.user.id}
+	# 		header_up X-Review-Secret {$REVIEW_PROXY_SECRET}
+	# 	}
+	# }
+	reverse_proxy web:8080 {
+		# Hlavičky, kterým redakce karet věří, smí nastavit jen proxy, nikdy návštěvník.
+		header_up -X-Auth-User
+		header_up -X-Review-Secret
+	}
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		-Server

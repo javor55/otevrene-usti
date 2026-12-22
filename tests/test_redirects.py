@@ -104,4 +104,6 @@ def test_share_image_of_an_old_url():
 
 
 def test_drafts_stay_closed_at_the_new_path():
-    assert c.get("/radnice/uredni-deska/navrhy").status_code == 404     # no X-Auth-User from the ingress
+    url = "/radnice/uredni-deska/navrhy"
+    assert c.get(url).status_code == 404
+    assert c.get(url, headers={"X-Auth-User": "kdokoli"}).status_code == 404    # a name without the proxy's secret

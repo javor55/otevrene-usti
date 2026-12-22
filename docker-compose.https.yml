@@ -11,6 +11,7 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       DOMENA: ${DOMENA:?doplňte DOMENA v .env}
+      REVIEW_PROXY_SECRET: ${REVIEW_PROXY_SECRET:-}
     volumes:
       - ./deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

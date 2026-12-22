@@ -49,6 +49,7 @@ nepište: konfigurace je vidět v /admin a v historii verzí.
 | `DB_PASSWORD` | **ano** | heslo databáze | sestava nenastartuje; **jen písmena a číslice** (jde do URL databáze), proto `openssl rand -hex` |
 | `DOMENA` | pro HTTPS | doména portálu (krok 6) | HTTPS sestava nenastartuje |
 | `ADMIN_TOKEN` | ne | zapne `/admin` (editor konfigurace); dlouhý náhodný řetězec, slouží jako heslo | `/admin` je vypnutá (404) |
+| `REVIEW_PROXY_SECRET` | ne | zapne redakci čekajících karet úřední desky (krok 6); dlouhý náhodný řetězec, který zná jen web a proxy | redakce na webu není (404), zbývají příkazy `petka deska-cekajici`, `deska-publish`, `deska-reject` a `deska-load` |
 | `ANTHROPIC_API_KEY` | ne | zpracování jazykovým modelem: karty úřední desky „lidsky“, názvy, shrnutí, témata a místa u usnesení | stránky fungují; deska ukazuje původní názvy oznámení, usnesení mají názvy z dokumentu |
 | `LLM_BACKEND`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | ne | jiná AI než Claude, viz [Která AI](#která-ai); samotné `LLM_MODEL` vybere jiný model Claude | Claude, výchozí model v `src/petka/llm.py` |
 | `EMBED_URL`, `EMBED_MODEL` | ne | vyhledávání podle významu: server s rozhraním `/v1/embeddings` (např. Ollama s modelem `bge-m3`, výchozí `EMBED_MODEL`) | hledání jen podle slov (fulltext), funguje dobře, jen nenajde synonyma |
@@ -181,6 +182,15 @@ přesměrování z http, kanonické odkazy podle `portal.url`).
 **Uzavřený pilot s heslem:** v `deploy/compose/Caddyfile` odkomentovat `basic_auth`, hash hesla
 vytvoří `dc run --rm caddy caddy hash-password --plaintext '<heslo>'`, pak `dc restart caddy`. Spolu s
 `portal.indexovat: false` web neuvidí nikdo bez hesla ani vyhledávače.
+
+**Redakce karet úřední desky** (`/radnice/uredni-deska/navrhy`): karty, které neprošly kontrolou, tu
+člověk vydá nebo zahodí. Návrhy mohou obsahovat osobní údaje, proto je stránka bez nastavení vypnutá.
+Zapnutí: do `.env` dát `REVIEW_PROXY_SECRET` (`openssl rand -hex 24`), v `deploy/compose/Caddyfile`
+odkomentovat blok `@redakce` s hashem hesla a spustit znovu `dc up -d` a `dc restart caddy`.
+
+Web pustí redaktora jen s hlavičkou `X-Auth-User` (jméno) a zároveň `X-Review-Secret` rovnou
+`REVIEW_PROXY_SECRET`. Vlastní proxy nebo ingress (nginx, Traefik, Kubernetes) musí obě hlavičky od
+návštěvníka zahodit a doplnit je až po přihlášení. Samotné `X-Auth-User` nestačí.
 
 **Bez HTTPS** (jen zkouška na vlastním počítači): `docker compose up -d --build`, web je pak na
 <http://localhost:8080>.
