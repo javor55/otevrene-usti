@@ -88,13 +88,28 @@ def download(z: Zdroj, client: httpx.Client | None = None, etag: str | None = No
             client.close()
 
 
+def _lidsky(e: Exception) -> str:
+    """What went wrong with a download, for the person who set the source up."""
+    if isinstance(e, httpx.HTTPStatusError):
+        kod, kde = e.response.status_code, e.request.url.host
+        proc = {401: "vyžaduje přihlášení", 403: "odmítl přístup", 404: "tuhle adresu nezná", 410: "tuhle stránku zrušil",
+                429: "hlásí příliš mnoho dotazů, zkuste to později"}.get(
+                    kod, "má teď výpadek, zkuste to později" if kod >= 500 else "požadavek odmítl")
+        return f"Server {kde} {proc} (HTTP {kod})."
+    if isinstance(e, httpx.TimeoutException):
+        return "Server neodpověděl včas. Zkuste to později."
+    if isinstance(e, httpx.ConnectError):
+        return f"K serveru se nejde připojit; zkontrolujte adresu ({e})."
+    return str(e)
+
+
 def zkusit(z: Zdroj, client: httpx.Client | None = None, limit: int = 20) -> dict:
     """Download and map, store nothing: {"pocet", "zaznamy" (the first `limit`), "chyba"}."""
     try:
         r = download(z, client)
         recs = records(r.content, z, r.encoding)
     except (httpx.HTTPError, FormatError) as e:
-        return {"zdroj": z.id, "pocet": 0, "zaznamy": [], "chyba": str(e)}
+        return {"zdroj": z.id, "pocet": 0, "zaznamy": [], "chyba": _lidsky(e)}
     return {"zdroj": z.id, "pocet": len(recs), "zaznamy": [x.json() for x in recs[:limit]], "chyba": None}
 
 
@@ -171,6 +186,6 @@ def stahnout(z: Zdroj, conn, client: httpx.Client | None = None, force: bool = F
         return res
     except Exception as e:
         conn.rollback()
-        conn.execute("UPDATE zdroje_behy SET konec = now(), ok = false, chyba = %s WHERE id = %s", (str(e)[:2000], run))
+        conn.execute("UPDATE zdroje_behy SET konec = now(), ok = false, chyba = %s WHERE id = %s", (_lidsky(e)[:2000], run))
         conn.commit()
         raise

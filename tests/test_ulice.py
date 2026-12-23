@@ -264,7 +264,12 @@ def test_search_redirects_or_lists(fixture):
     assert "Tahle ulice v Pardubicích V není." in h and 'value="Nádražní"' in h
 
 
-def test_street_page(fixture):
+def test_street_page(fixture, monkeypatch):
+    from petka.ulice import web as ulice_web
+    monkeypatch.setattr(ulice_web, "_closures_known", lambda: False)      # never downloaded: we don't know, and say so
+    h = get("/verejny-prostor/ulice/wolkerova").text
+    assert "<b>zatím bez dat</b>" in h and "se ještě nestáhla" in h and "bez uzavírek" not in h
+    monkeypatch.setattr(ulice_web, "_closures_known", lambda: True)
     r = get("/verejny-prostor/ulice/wolkerova")
     assert r.status_code == 200
     h = r.text

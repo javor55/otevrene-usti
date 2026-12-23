@@ -28,9 +28,9 @@
       <h3>{% if r.url %}<a href="{{ r.url }}">{{ r.titulek or 'Bez názvu' }}</a>{% else %}{{ r.titulek or 'Bez názvu' }}{% endif %}</h3>
       {% if r.text %}<p>{{ r.text|truncate(240) }}</p>{% endif %}
       <p class="row-meta">
-        {%- if r.plati_od or r.plati_do %}{% if r.plati_od %}od {{ r.plati_od|d }}{% endif %}{% if r.plati_do and r.plati_do.year < 2100 %} do {{ r.plati_do|d }}{% endif %} · {% endif %}
-        {%- if r.adresa %}{{ r.adresa }} · {% endif %}
-        {%- if r.sekce_url %}<a href="{{ r.sekce_url }}">další v sekci</a>{% else %}<a href="/api/v1/zaznamy?zdroj={{ r.zdroj }}">data zdroje</a>{% endif %}</p>
+        {%- if r.plati_od or r.plati_do %}{% if r.plati_od %}od {{ r.plati_od|d }}{% endif %}{% if r.plati_do and r.plati_do.year < 2100 %} do {{ r.plati_do|d }}{% endif %}{{ ' · ' if r.adresa or r.sekce_url }}{% endif %}
+        {%- if r.adresa %}{{ r.adresa }}{{ ' · ' if r.sekce_url }}{% endif %}
+        {%- if r.sekce_url %}<a href="{{ r.sekce_url }}">další v sekci</a>{% endif %}</p>
     </div>
   </li>
   {% endfor %}

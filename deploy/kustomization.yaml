@@ -6,7 +6,7 @@
 #     ndic (url, user, password; optional), vapid (public-key, private-key),
 #     notify (url = ntfy topic URL, token, kuma-push-url; all optional)
 #   - PVC `data` (mounted at /data), Service `db` (Postgres on 5432)
-# Every CronJob here has a row in docs/DATA-SOURCES.md, section Joby (tests/test_deploy.py).
+# Every CronJob here has a row in docs/PROVOZ.md, section Úlohy (tests/test_deploy.py).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

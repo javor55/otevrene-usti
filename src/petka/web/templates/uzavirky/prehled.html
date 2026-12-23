@@ -16,7 +16,7 @@
       <script type="application/json" id="uz-fc">{{ fc|tojson }}</script>
     </div>
     <aside class="mbox-col" aria-labelledby="uz-list-h">
-      <div class="mbox-h"><h3 id="uz-list-h">Kde a do kdy</h3><p>{% if rows %}{{ rows|length }} {{ cl_plural(rows|length, 'uzavírka', 'uzavírky', 'uzavírek') }}, {{ 'nejdřív končící nahoře' if views[0].on else 'nejbližší nahoře' }}{% else %}{{ 'teď v obvodu žádná uzavírka neplatí'|jednotka if views[0].on else 'žádná další uzavírka není ohlášená' }}{% endif %}</p></div>
+      <div class="mbox-h"><h3 id="uz-list-h">Kde a do kdy</h3><p>{% if not checked %}Data ŘSD se ještě nestáhla, seznam proto neznamená, že se všude projede.{% elif rows %}{{ rows|length }} {{ cl_plural(rows|length, 'uzavírka', 'uzavírky', 'uzavírek') }}, {{ 'nejdřív končící nahoře' if views[0].on else 'nejbližší nahoře' }}{% else %}{{ 'teď v obvodu žádná uzavírka neplatí'|jednotka if views[0].on else 'žádná další uzavírka není ohlášená' }}{% endif %}</p></div>
       {% if rows %}
       <ol class="pd-rows ul-rows mbox-rows uz-rows">
         {% for r in rows %}<li data-uz-key="{{ r.id }}"><a href="#uz-{{ r.id }}"><span class="pd-rd">{{ r.date }}</span><span class="pd-rt"><b>{{ r.place }}</b><span>{{ r.what }}</span></span><span class="{{ 'st-no' if r.closed and r.now else '' }}">{{ r.status }}</span></a></li>

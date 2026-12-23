@@ -50,7 +50,7 @@ KindsParam = Annotated[tuple[str, ...], Depends(_kinds)]
 
 @api.get("/mista")
 def mista(request: Request, obvod: ObvodParam, druh: KindsParam):
-    """Místa v Pardubicích z OpenStreetMap: obchody s potravinami, bankomaty, lékárny, kde se
+    """Místa ve městě z OpenStreetMap: obchody s potravinami, bankomaty, lékárny, kde se
     najíst, památky, veřejná WC, pošty, stojany na kola, kontejnery na tříděný odpad a sběrné
     dvory. Soubor verze 2 (docs/mista.md), obnovuje se jednou denně. `at` = [lon, lat],
     `obvody` = obvod, ve kterém místo leží. `odpad` jen u kontejneru a dvora, `capacity` jen

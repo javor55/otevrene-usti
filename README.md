@@ -109,13 +109,14 @@ knihovna Postgresu.
 | najít příkaz | [docs/PRIKAZY.md](docs/PRIKAZY.md) |
 | používat otevřená data | [docs/otevrena-data.md](docs/otevrena-data.md), [docs/mista.md](docs/mista.md) |
 | vědět, odkud data jsou a co se s nimi děje | [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md), pro Ústí [docs/ZDROJE-USTI.md](docs/ZDROJE-USTI.md) |
+| vidět všechny dokumenty na jednom místě | [docs/README.md](docs/README.md) |
 | rozumět rozhodnutím v kódu a pojmům | [docs/adr/](docs/adr/), [GLOSSARY.md](GLOSSARY.md) |
 
 ## Původ a licence
 
 Vychází z projektu [Otevřená Pětka](https://github.com/xaralis/otevrena-petka) (MO Pardubice V)
 © 2026 Filip Vařecha, licence MIT ([LICENSE](LICENSE)); úpravy jsou pod stejnou licencí. Proto se příkaz a balíček
-jmenují `petka`. Původní README je pro historii v [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md), popisuje i sekce,
+jmenují `petka`. Původní README je pro historii v [docs/archiv/UPSTREAM-README.md](docs/archiv/UPSTREAM-README.md), popisuje i sekce,
 které tu už nejsou.
 
 Zkontrolovaná data původního portálu jsou v [priklady/pardubice/](priklady/README.md) pod CC BY 4.0. Slouží testům a jako

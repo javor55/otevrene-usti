@@ -2,7 +2,7 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
-**Hotové tickety (doplněno po auditu):** ID-001 až ID-029 (celé P0, P1 a P2). Část 1 popisuje stav před opravami.
+**Hotové tickety (doplněno po auditu):** ID-001 až ID-044 (celé P0 až P3) kromě ID-036, kde se čeká na rozhodnutí vlastníka. Část 1 popisuje stav před opravami.
 
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
@@ -473,70 +473,76 @@ Společné pro všechny tickety:
 ## P3 – Low
 
 ### [ID-030] Odstranit mrtvý kód podnětů (Dej Tip) a blokového čištění
+- **Stav:** Hotovo 23. 12. 2026: pryč jsou podněty a čištění ve skriptech map, prázdné klíče v `ulice/web.py` a 188 nepoužitých stylů (148 → 118 kB). `cleaning()` je `useky()`. Mapy na úvodu, u ulice a v uzavírkách prošly v prohlížeči bez chyb.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/web/static/petkamap.js`, `src/petka/web/static/ulice.js`, `src/petka/web/static/aktualne.js`, `src/petka/web/static/maptip.js`, `src/petka/web/static/style.css`, `src/petka/ulice/web.py`
 - **Popis problému:** Sekce podnětů a čištění v kódu nejsou, ale jejich zobrazení zůstalo. `ulice/web.py` posílá natvrdo prázdné `lines`, `reports`, `cleaning` a `anchors` (řádky 144 a 210–211). `petkamap.js` má funkce `reports()` a `reportCard()` a adresu `https://amg.dejtip.eu/pardubice/?id=`. Skripty a styly pro ně každý návštěvník stahuje zbytečně.
 - **Navrhované řešení:** Odstranit `reports`, `reportCard`, `DETAIL` a větve, které je používají v `ulice.js` a `aktualne.js`, spolu s prázdnými klíči v `ulice/web.py` a nepoužitými pravidly ve `style.css`. Funkci `cleaning()` **ponechat**, používá ji `uzavirky.js` pro skutečná data; přejmenovat ji na `useky()`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `grep -rn "dejtip" src` nic nenajde.
-  - [ ] Mapa na úvodu, na stránce ulice a v uzavírkách funguje beze změny (kontrola v prohlížeči, konzole bez chyb).
+  - [x] `grep -rn "dejtip" src` nic nenajde.
+  - [x] Mapa na úvodu, na stránce ulice a v uzavírkách funguje beze změny (kontrola v prohlížeči, konzole bez chyb).
 - **Závislosti:** Žádné
 
 ### [ID-031] Zrušit tabulky odstraněných sekcí
+- **Stav:** Hotovo 23. 12. 2026: migrace `033_bez_zrusenych_sekci.sql`; neprázdnou tabulku nechá a napíše upozornění.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `migrations/` (nový soubor), `migrations/009_podnety.sql`, `migrations/011_cisteni.sql`, `migrations/021_parkovani.sql`
 - **Popis problému:** Kód nikde nepoužívá 12 tabulek: `citizen_reports`, `citizen_report_obvody`, `citizen_report_photos`, `citizen_report_statuses`, `cleaning_dates`, `cleaning_places`, `cleaning_sources`, `parkovani_builds`, `parkovani_history`, `parkovani_lots`, `parkovani_now` a `parkovani_state`. Zakládají se v každé nové databázi.
 - **Navrhované řešení:** Přidat migraci, která každou z nich zruší, jen pokud je prázdná (`DO $$ … $$` s kontrolou počtu řádků), aby se nesmazala data původního portálu. Staré migrace neměnit, jsou zapsané v `schema_migrations`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Nová databáze tabulky po migraci nemá.
-  - [ ] Neprázdná tabulka zůstane a migrace vypíše upozornění (test).
+  - [x] Nová databáze tabulky po migraci nemá.
+  - [x] Neprázdná tabulka zůstane a migrace vypíše upozornění (test).
 - **Závislosti:** Žádné
 
 ### [ID-032] Odstranit nepoužité závislosti a funkce a zapnout lint v CI
+- **Stav:** Hotovo 23. 12. 2026: pryč `olefile`, `icalendar` a nepoužité funkce; `ruff check` běží v CI před testy.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `pyproject.toml`, `uv.lock`, `.github/workflows/docker.yml`, `src/petka/usneseni/queries.py`, `src/petka/usneseni/mcp_tools.py`, `src/petka/uredni_deska/mcp_tools.py`, `src/petka/rozpocet/source.py`, `src/petka/spolecne/slova.py`, `src/petka/ulice/queries.py`, `src/petka/ulice/feed.py`, `src/petka/zdroje/model.py`
 - **Popis problému:** `olefile` a vývojová závislost `icalendar` se nikde neimportují. Nepoužité jsou `queries.latest_meetings`, obě funkce `register()` v `mcp_tools.py`, `source.page_url`, `slova.nbdm`, `ulice.queries.SIDE_SHORT`, `zdroje.model.FORMATY`, dva importy v `ulice/queries.py` a proměnné `ys` v `rozpocet/web.py:257` a `page` v `ulice/feed.py:80`. `requests` používá `ulice/push.py`, ale v závislostech přímo není. Projekt nemá nastavený lint.
 - **Navrhované řešení:** Uvedené odstranit, `requests` přidat mezi přímé závislosti. Do `pyproject.toml` přidat `[tool.ruff]` s pravidly `E9`, `F` a `B` a do workflow krok `ruff check`. Pozor: `agent_prepare_*` a `agent_accept_*` v `pipeline.py` a `improve` a `rescore` v `digest.py` se volají přes `getattr`, ty **ponechat**.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `uv sync` a všechny testy projdou bez odstraněných balíků.
-  - [ ] `ruff check` projde v CI.
+  - [x] `uv sync` a všechny testy projdou bez odstraněných balíků.
+  - [x] `ruff check` projde v CI.
 - **Závislosti:** Vyžaduje dokončení ID-002
 
 ### [ID-033] Neutrální názvy místo mo5 v API, databázi a MCP
+- **Stav:** Hotovo 23. 12. 2026: `vlastni`, `jen_jednotka`, `posted_vlastni`…; starý parametr i pole v API dál fungují a jsou označené jako dřívější.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/uredni_deska/queries.py`, `src/petka/uredni_deska/web.py`, `src/petka/uredni_deska/source.py`, `src/petka/uredni_deska/jobs.py`, `src/petka/uredni_deska/measures.py`, `src/petka/uredni_deska/digest.py`, `src/petka/uredni_deska/mcp_tools.py`, `src/petka/ulice/queries.py`, `src/petka/ulice/web.py`, `src/petka/rozpocet/cli.py`, `src/petka/web/templates/home.html`, `src/petka/web/templates/uredni_deska/home.html`, `migrations/` (nový soubor)
 - **Popis problému:** Sloupec `notices.is_mo5`, parametr API `?mo5=`, pole exportu `is_mo5`, `posted_mo5` a `removed_mo5`, parametr MCP `jen_mo5` a nápovědy příkazů „MO V“ znamenají „týká se jednotky tohoto webu“. V jiném městě jsou nesrozumitelné a jde o veřejné rozhraní.
 - **Navrhované řešení:** Sloupec přejmenovat na `vlastni`, parametr API na `jen_jednotka`, v MCP stejně. Parametr `mo5` a pole `is_mo5` ponechat v API jako zastaralé (v OpenAPI `deprecated`), dokud je používají klienti. Karty na disku mají v `source` klíč `mo5`; při čtení přijímat oba názvy.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Nové názvy jsou v API, exportu, MCP i dokumentaci; starý parametr vrací stejné výsledky (test).
-  - [ ] Migrace zachová data a existující karty se načtou.
+  - [x] Nové názvy jsou v API, exportu, MCP i dokumentaci; starý parametr vrací stejné výsledky (test).
+  - [x] Migrace zachová data a existující karty se načtou.
 - **Závislosti:** Vyžaduje dokončení ID-003
 
 ### [ID-034] Název projektu, příkazu a komentáře bez Pětky
+- **Stav:** Hotovo 23. 12. 2026: projekt `otevrene-mesto`, příkazy `otevrene-mesto`, `petka` i `usneseni`, jednotný User-Agent. Proč balíček zůstává `petka`: ADR 0005.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `pyproject.toml`, `uv.lock`, `Dockerfile`, `src/petka/cli.py`, `src/petka/usneseni/scrape.py`, `src/petka/web/static/style.css`, `deploy/`
 - **Popis problému:** Projekt se jmenuje `otevrena-petka` s popisem o Pardubicích V. Příkaz má dvě jména (`usneseni` a `petka`), nápověda se hlásí jako `usneseni` a Dockerfile a manifesty volají `usneseni`. Cizím webům se sběr usnesení představuje jako `otevrena-petka`, zatímco obecné zdroje jako `otevrena-data-portal`.
 - **Navrhované řešení:** Projekt přejmenovat na `otevrene-mesto`, přidat stejnojmenný příkaz a `petka` i `usneseni` ponechat jako aliasy. V nápovědě uvádět nový název. Jednu konstantu `USER_AGENT` použít ve všech sběračích. Python balík `petka` nepřejmenovávat, přínos neodpovídá rozsahu změn; důvod zapsat do ADR.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Nový i oba staré příkazy fungují; `uv.lock` je aktuální.
-  - [ ] Všechny sběrače posílají stejný User-Agent s adresou portálu (test).
+  - [x] Nový i oba staré příkazy fungují; `uv.lock` je aktuální.
+  - [x] Všechny sběrače posílají stejný User-Agent s adresou portálu (test).
 - **Závislosti:** Žádné
 
 ### [ID-035] Oddělit dokumenty původního projektu od platných
+- **Stav:** Hotovo 23. 12. 2026: rozcestník `docs/README.md`, zastaralé v `docs/archiv/`, slovník a přehled zdrojů přepsané obecně, úlohy v `docs/PROVOZ.md`. Odkazy v dokumentaci i v kódu a úplnost rozcestníku hlídá test. `ZDROJE-USTI.md` zůstává jako zdroje první instance.
 - **Kategorie:** `Docs`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `docs/DATA-SOURCES.md`, `docs/ROADMAP.md`, `docs/dejtip.md`, `docs/parkovani.md`, `docs/jak-funguje-petka.html`, `docs/agent-backfill.md`, `docs/deska-pilot.md`, `docs/brand/`, `docs/deska-faze2/`, `docs/PROMPT-ANALYZA-USTI.md`, `GLOSSARY.md`, `tests/test_deploy.py`
 - **Popis problému:** Platné a zastaralé dokumenty jsou ve stejné složce. `dejtip.md` a `parkovani.md` popisují odstraněné sekce, `DATA-SOURCES.md` a `GLOSSARY.md` jen Pardubice, `ROADMAP.md` je sám označený jako nahrazený, `docs/brand` jsou skici loga Pětky. Další agent nebo správce z nich snadno vyvodí nepravdu.
 - **Navrhované řešení:** Vytvořit `docs/README.md` s rozcestníkem platných dokumentů. Zastaralé přesunout do `docs/archiv/` s jednou větou nahoře, proč už neplatí. Slovník zobecnit (obvod, jednotka, orgán, zdroj, záznam, karta). Tabulku úloh přesunout z `DATA-SOURCES.md` do `docs/PROVOZ.md` a upravit `tests/test_deploy.py`, který ji čte. Opravit odkazy v komentářích kódu.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Každý soubor přímo v `docs/` platí pro obecný portál a je v rozcestníku.
-  - [ ] Žádný odkaz v dokumentaci ani v komentářích kódu nevede na neexistující soubor.
-  - [ ] `tests/test_deploy.py` projde.
+  - [x] Každý soubor přímo v `docs/` platí pro obecný portál a je v rozcestníku.
+  - [x] Žádný odkaz v dokumentaci ani v komentářích kódu nevede na neexistující soubor.
+  - [x] `tests/test_deploy.py` projde.
 - **Závislosti:** Vyžaduje dokončení ID-024
 
 ### [ID-036] Zobecnit nebo odstranit manifesty Kubernetes
@@ -551,89 +557,97 @@ Společné pro všechny tickety:
 - **Závislosti:** Žádné
 
 ### [ID-037] Srozumitelné chybové stránky i pro 401, 403, 409, 422 a 503
+- **Stav:** Hotovo 23. 12. 2026: stránka s vysvětlením pro všechny chybové kódy, API dál vrací JSON.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/web/app.py`, `src/petka/web/templates/error.html`, `tests/test_sections.py`
 - **Popis problému:** `http_error()` vykreslí stránku jen pro 404 a 500, ostatní chyby dostane člověk jako JSON. **Ověřeno spuštěním:** `/novinky?obvod=xx` ukáže v prohlížeči `{"detail":"Neznámý obvod: xx…"}`. Stejně dopadnou chyby redakce a chyby validace FastAPI, pro které není žádný obslužný kód.
 - **Navrhované řešení:** Pro cesty mimo `/api/`, `/admin/api/` a `/mcp` vracet vždy `error.html` s textem z `detail`. Přidat obsluhu `RequestValidationError` a texty pro uvedené kódy.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Stránka s neplatným parametrem vrátí HTML s vysvětlením a správným kódem (test).
-  - [ ] API dál vrací JSON.
+  - [x] Stránka s neplatným parametrem vrátí HTML s vysvětlením a správným kódem (test).
+  - [x] API dál vrací JSON.
 - **Závislosti:** Žádné
 
 ### [ID-038] Datový katalog bez odkazů na neexistující soubory
+- **Stav:** Hotovo 23. 12. 2026: `/data` ukazuje jen soubory, které opravdu jsou, s velikostí; jinak „Data připravujeme“.
 - **Kategorie:** `Bug`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/web/templates/data.html`, `src/petka/usneseni/section.py`, `src/petka/usneseni/web.py`
 - **Popis problému:** `/data` nabízí stažení souborů usnesení (`meetings`, `resolutions`, `votes`, `ballots` v CSV a JSON), i když je úloha `export` ještě nevytvořila. **Ověřeno spuštěním:** nad prázdnou databází vracejí 404 a `/api/v1/mista` 503. Nové město tak má po spuštění na stránce nefunkční odkazy; města jen s usneseními budou mít soubory hlasování vždy prázdné.
 - **Navrhované řešení:** V `catalog()` sekce předat existenci, velikost a datum souborů. Bez nich napsat „Data připravujeme, první soubory vzniknou po prvním zpracování“. Hlasování nabídnout jen tehdy, když v databázi nějaké je.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Nad prázdnou databází nevede z `/data` žádný odkaz na 404 (test).
-  - [ ] Po exportu se odkazy objeví s velikostí a datem.
+  - [x] Nad prázdnou databází nevede z `/data` žádný odkaz na 404 (test).
+  - [x] Po exportu se odkazy objeví s velikostí a datem.
 - **Závislosti:** Žádné
 
 ### [ID-039] Roky ve filtru usnesení podle dat, ne od roku 2018
+- **Stav:** Hotovo 23. 12. 2026: roky podle prvního a posledního jednání.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/usneseni/web.py`, `src/petka/usneseni/queries.py`
 - **Popis problému:** Na řádcích 51 a 76 je `range(2018, …)`, tedy první rok dat Pardubic V. Ústí má v konfiguraci `sekce.usneseni.od: 2022-10-01`, takže filtr nabízí čtyři prázdné roky. Město se staršími daty by naopak starší roky vybrat nemohlo.
 - **Navrhované řešení:** Do `queries.stats()` přidat datum prvního jednání a roky počítat od něj; bez dat nabídnout jen letošní rok.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Filtr obsahuje jen roky mezi prvním a posledním jednáním (test pro data od 2015 i od 2022).
+  - [x] Filtr obsahuje jen roky mezi prvním a posledním jednáním (test pro data od 2015 i od 2022).
 - **Závislosti:** Žádné
 
 ### [ID-040] Web jednoho obvodu má nejdřív ukázat vlastní usnesení
+- **Stav:** Hotovo 23. 12. 2026: web obvodu začíná vlastním zastupitelstvem a radou, `?organ=vse` ukáže všechno.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/usneseni/web.py`, `src/petka/usneseni/organy.py`, `src/petka/usneseni/search.py`, `src/petka/web/templates/usneseni/home.html`
 - **Popis problému:** Nasazení může mít orgány města i obvodů. Web, jehož `uzemi.weby[].jednotka` je obvod, ale bez filtru vypíše usnesení všech orgánů a vlastní se ztratí mezi městskými.
 - **Navrhované řešení:** Bez zadaného parametru `organ` omezit výpis a hledání na orgány jednotky webu a nad výsledky nabídnout „Hledat i v usneseních města a ostatních obvodů“. Web celého města beze změny. API nechat bez výchozího omezení a popsat to.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Web obvodu ukáže ve výchozím stavu jen usnesení svého zastupitelstva a rady (test).
-  - [ ] Jedním klepnutím lze zobrazit vše a volba je v adrese.
+  - [x] Web obvodu ukáže ve výchozím stavu jen usnesení svého zastupitelstva a rady (test).
+  - [x] Jedním klepnutím lze zobrazit vše a volba je v adrese.
 - **Závislosti:** Žádné
 
 ### [ID-041] Formulář pro základní nastavení portálu
+- **Stav:** Hotovo 23. 12. 2026: formulář „Základní nastavení“ v `/admin` (`src/petka/web/formular.py`); navíc čísla řádků v editoru, chyby česky a s odkazem na řádek.
 - **Kategorie:** `Admin`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/web/admin.py`, `src/petka/web/templates/admin/` (nová šablona), `src/petka/web/static/admin.js`, `src/petka/config.py`
 - **Popis problému:** Vše se nastavuje úpravou YAML. Pro úředníka bez technických znalostí je nesnadné změnit i kontakt, barvu nebo zapnutí sekce. Popisy polí ve schématu existují, ale v editoru jsou jen jako odkaz na JSON.
 - **Navrhované řešení:** Nad editor přidat formulář pro nejčastější pole (`portal.nazev`, `kontakt`, `spravce`, `provozovatel`, `popis`, `indexovat`, `znacka.barva`, `sekce.*.zapnuto`) s popisy ze schématu. Změnu zapisovat do textu tak, aby zůstaly komentáře a kotvy (knihovna `ruamel.yaml` nebo cílená úprava řádku), a uložit stejnou cestou přes `save()`. YAML zůstává jediným zdrojem pravdy.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Změna kontaktu formulářem změní v `usti.yaml` jediný řádek, komentáře zůstanou (test).
-  - [ ] Neplatná hodnota ukáže chybu u pole a nic se neuloží.
+  - [x] Změna kontaktu formulářem změní v `usti.yaml` jediný řádek, komentáře zůstanou (test).
+  - [x] Neplatná hodnota ukáže chybu u pole a nic se neuloží.
 - **Závislosti:** Vyžaduje dokončení ID-015 a ID-016
 
 ### [ID-042] Migrace databáze chránit zámkem
+- **Stav:** Hotovo 23. 12. 2026: `db.migrate()` si bere zámek databáze.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/db.py`, `tests/` (nový test)
 - **Popis problému:** `migrate()` volá web při startu, `bootstrap` i každá úloha na konci běhu. Seznam hotových migrací se čte bez zámku, takže dva procesy mohou po aktualizaci spustit stejnou migraci zároveň a jeden skončí chybou. V compose to z velké části zakrývá pořadí služeb, při více instancích webu ne.
 - **Navrhované řešení:** Na začátku `migrate()` vzít `pg_advisory_lock` s pevným číslem, seznam načíst až pod zámkem a na konci ho uvolnit.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Dva souběžné procesy nad prázdnou databází skončí oba úspěšně (test).
+  - [x] Dva souběžné procesy nad prázdnou databází skončí oba úspěšně (test).
 - **Závislosti:** Vyžaduje dokončení ID-002
 
 ### [ID-043] Kontrola rozměru embeddingů u jiného modelu
+- **Stav:** Hotovo 23. 12. 2026: srozumitelná chyba, hledání přejde na slova, `petka model` rozměr ověří; popsáno v `docs/NASAZENI.md`.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `src/petka/usneseni/embed.py`, `src/petka/cli.py`, `docs/NASAZENI.md`
 - **Popis problému:** Sloupce v `migrations/001_init.sql` jsou `vector(1024)`, což odpovídá výchozímu modelu `bge-m3`. `EMBED_MODEL` lze nastavit na cokoli, ale model s jiným počtem rozměrů databáze odmítne až při zápisu a dokumentace omezení neuvádí.
 - **Navrhované řešení:** V `_call()` ověřit délku vektoru a při neshodě vyhodit chybu s oběma čísly; vyhledávání má v tom případě přejít na fulltext. Kontrolu přidat k příkazu `petka model`. V návodu uvést, že model musí mít 1024 rozměrů.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Model s jiným rozměrem dá srozumitelnou chybu a hledání slovy funguje dál (test).
-  - [ ] Omezení je v `docs/NASAZENI.md`.
+  - [x] Model s jiným rozměrem dá srozumitelnou chybu a hledání slovy funguje dál (test).
+  - [x] Omezení je v `docs/NASAZENI.md`.
 - **Závislosti:** Žádné
 
 ### [ID-044] Nepouštět tajné soubory do kontextu sestavení
+- **Stav:** Hotovo 23. 12. 2026: `.dockerignore` doplněný; zkušební obraz s `COPY . .` neobsahoval `.env`, `konfigurace/` ani historii verzí. Celý obraz sestavilo CI.
 - **Kategorie:** `Security`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `.dockerignore`
 - **Popis problému:** `.dockerignore` nevynechává `.env`, `konfigurace/`, `docs/`, `.github/` ani `.ruff_cache`. Do výsledného obrazu se dnes nedostanou, protože `Dockerfile` kopíruje jen vyjmenované složky. Při sestavení na vzdáleném stroji by se ale hesla poslala s kontextem a stačí jediné `COPY . .` v budoucnu.
 - **Navrhované řešení:** Doplnit `.env`, `.env.*` (s výjimkou `!.env.example`), `konfigurace`, `docs`, `.github`, `.ruff_cache`, `.pytest_cache` a `AUDIT_TICKETS.md`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `docker compose build` projde.
-  - [ ] Zkušební obraz s `COPY . .` neobsahuje `.env` ani `konfigurace/`.
+  - [x] `docker compose build` projde.
+  - [x] Zkušební obraz s `COPY . .` neobsahuje `.env` ani `konfigurace/`.
 - **Závislosti:** Žádné
 
 ---

@@ -1,4 +1,4 @@
--- Podněty: the public photos, shrunk and served by the portal (podnety/photos.py, docs/dejtip.md).
+-- Podněty: the public photos, shrunk and served by the portal (podnety/photos.py, docs/archiv/dejtip.md).
 -- Only a photo the reporter made public; it goes when the report loses it or is deleted. A row
 -- without an image is a download that failed (404, not an image) and waits before another try.
 CREATE TABLE IF NOT EXISTS citizen_report_photos (

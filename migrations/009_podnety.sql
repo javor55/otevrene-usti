@@ -1,4 +1,4 @@
--- Podněty: citizens' reports from the city's Dej Tip app, mirrored per obvod (see docs/dejtip.md).
+-- Podněty: citizens' reports from the city's Dej Tip app, mirrored per obvod (see docs/archiv/dejtip.md).
 -- Only what a public map needs: what, where (street without house number), when and how it
 -- stands. Never the reporter's comment, the office's notes, photos, devices or logins.
 

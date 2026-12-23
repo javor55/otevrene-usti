@@ -335,7 +335,7 @@ spec:
                 requests: {cpu: 10m, memory: 96Mi}
                 limits: {memory: 256Mi}
 ---
-# Úřední deska pro lidi (docs/deska-pilot.md): cards in plain Czech for new MO V notices, written
+# Úřední deska pro lidi (docs/karty-desky.md): cards in plain Czech for new MO V notices, written
 # and checked through the Claude API (writer Sonnet, check Opus), published on their own when the
 # check finds them reliable; the rest waits on /admin/deska (Vydat / Zahodit).
 # Cards live on the volume (/data/uredni_deska) and go to the database at the end of the run.

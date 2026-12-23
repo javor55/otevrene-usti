@@ -53,7 +53,7 @@ nepište: konfigurace je vidět v /admin a v historii verzí.
 | `REVIEW_PROXY_SECRET` | ne | zapne redakci čekajících karet úřední desky (krok 6); dlouhý náhodný řetězec, který zná jen web a proxy | redakce na webu není (404), zbývají příkazy `petka deska-cekajici`, `deska-publish`, `deska-reject` a `deska-load` |
 | `ANTHROPIC_API_KEY` | ne | zpracování jazykovým modelem: karty úřední desky „lidsky“, názvy, shrnutí, témata a místa u usnesení | stránky fungují; deska ukazuje původní názvy oznámení, usnesení mají názvy z dokumentu |
 | `LLM_BACKEND`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | ne | jiná AI než Claude, viz [Která AI](#která-ai); samotné `LLM_MODEL` vybere jiný model Claude | Claude, výchozí model v `src/petka/llm.py` |
-| `EMBED_URL`, `EMBED_MODEL` | ne | vyhledávání podle významu: server s rozhraním `/v1/embeddings` (např. Ollama s modelem `bge-m3`, výchozí `EMBED_MODEL`) | hledání jen podle slov (fulltext), funguje dobře, jen nenajde synonyma |
+| `EMBED_URL`, `EMBED_MODEL` | ne | vyhledávání podle významu: server s rozhraním `/v1/embeddings` (např. Ollama s modelem `bge-m3`, výchozí `EMBED_MODEL`); model musí vracet vektory o 1024 číslech, ověří to `petka model` | hledání jen podle slov (fulltext), funguje dobře, jen nenajde synonyma |
 | `NDIC_URL`, `NDIC_USER`, `NDIC_PASSWORD` | ne | uzavírky silnic z NDIC (ŘSD), předplatné na dopravniinfo.gov.cz | sekce Uzavírky je prázdná, úloha se přeskočí |
 | `SENTRY_DSN` | ne | hlášení chyb (Sentry / GlitchTip) | chyby jen v logu |
 | `NTFY_URL`, `NTFY_TOKEN` | ne | upozornění na selhané úlohy (ntfy) | jen v logu a v tabulce `beh` |
@@ -291,6 +291,9 @@ curl -s https://<doména>/healthz              # {"ok":true}; 503, když neodpov
 chyby při psaní (i duplicitní klíče), každé uložení je verze v `konfigurace/historie/` a dá se
 vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování.
 
+- **Základní nastavení:** formulář pro název, popis, kontakt, barvu a zapnuté sekce. V souboru změní jen upravené
+  hodnoty, komentáře a pořadí zůstanou. Chybná hodnota se ukáže u svého pole a nic se neuloží.
+- **Celý soubor:** editor YAML pro všechno ostatní. Chyby jsou česky a s číslem řádku, klepnutí na ně skočí na místo.
 - **Použít změny:** po uložení tlačítko na stránce spustí web znovu s novou konfigurací (pár sekund není
   dostupný). Nejdřív ji vyzkouší; kdyby s ní web nenaběhl, běží dál se starou a řekne proč. Plánovač úloh si
   novou konfiguraci převezme sám do minuty a běžící úlohy nepřeruší. Restart na serveru není potřeba.
@@ -299,7 +302,6 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
 - **Úlohy** (`/admin/ulohy`): rozvrh, poslední a příští běh, chyby, co čeká na člověka a kolik tokenů si úloha
   vzala. **Spustit teď** předá úlohu plánovači, ten ji spustí do pár sekund. Dokumenty usnesení, které se opakovaně
   nepodařilo zpracovat, tam jde pustit znovu.
-
 - **Karty úřední desky** (`/admin/deska`, odkaz s počtem čekajících je nahoře v administraci): ukázka karty,
   tlačítka **Vydat** a **Zahodit**. Změna je na webu hned, bez restartu. Upozornění na čekající kartu vede
   přímo na ni. Jméno zadané při přihlášení se uloží ke kartě; web ani API ho neukazují.

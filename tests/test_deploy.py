@@ -1,4 +1,4 @@
-"""deploy/ (what runs when) and docs/DATA-SOURCES.md (section Joby) describe the same jobs."""
+"""deploy/ (what runs when) and docs/PROVOZ.md (section Úlohy) describe the same jobs."""
 import re
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOY = ROOT / "deploy"
-DOC = ROOT / "docs" / "DATA-SOURCES.md"
+DOC = ROOT / "docs" / "PROVOZ.md"
 
 
 def _manifests():
@@ -35,9 +35,9 @@ def _command(cronjob: dict) -> str:
 
 
 def _doc_rows() -> dict[str, tuple[str, str]]:
-    """CronJob -> (schedule, command) from the table under „## Joby“."""
+    """CronJob -> (schedule, command) from the table under „### Úlohy“."""
     text = DOC.read_text()
-    section = text.split("\n## Joby\n", 1)[1].split("\n## ", 1)[0]
+    section = text.split("\n### Úlohy\n", 1)[1].split("\n##", 1)[0]
     rows = {}
     for line in section.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]

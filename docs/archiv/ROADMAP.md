@@ -1,7 +1,9 @@
 # Plán: od Otevřené Pětky k Otevřenému Ústí
 
+> **Archiv.** První náčrt převodu na Ústí; nahradil ho [plán univerzálního portálu](../PLAN-UNIVERZALNI.md).
+
 > **Nahrazeno** podrobným plánem univerzálního, konfigurovatelného portálu:
-> [PLAN-UNIVERZALNI.md](PLAN-UNIVERZALNI.md). Tento soubor zůstává jako první náčrt.
+> [PLAN-UNIVERZALNI.md](../PLAN-UNIVERZALNI.md). Tento soubor zůstává jako první náčrt.
 
 ## 1. Základ
 

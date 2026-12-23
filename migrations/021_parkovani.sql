@@ -1,5 +1,5 @@
 -- Parkování: the town's car parks from ChytřejšíParking (the operator's unofficial app API), their
--- free places live and the history of occupancy. See petka/parkovani and docs/parkovani.md.
+-- free places live and the history of occupancy. See petka/parkovani and docs/archiv/parkovani.md.
 
 -- Every daily build of the lots (`parkovani-update`): the source's facts of each lot as JSON. The
 -- last accepted one is served; a refused one (fewer than 70 % of the last accepted) is kept.

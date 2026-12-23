@@ -1,5 +1,7 @@
 # Prompt: hloubková analýza datových zdrojů Ústí nad Labem
 
+> **Archiv.** Jednorázové zadání výzkumu; výsledek je v [ZDROJE-USTI.md](../ZDROJE-USTI.md). Pro jiné město ho jde použít po přepsání názvů a kódů.
+
 Zkopírujte celý text pod čarou do nástroje s hlubokým webovým výzkumem (Claude Research
 nebo podobný). Výsledek pošlete zpět; zdroje z něj se přepíšou do `config/priklady/usti.yaml`.
 

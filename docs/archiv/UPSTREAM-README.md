@@ -1,5 +1,7 @@
 # Otevřená Pětka
 
+> **Archiv.** README původního projektu tak, jak bylo; odkazy v něm vedou do jeho repozitáře. Platné je [README](../../README.md) tohoto projektu.
+
 Portál otevřených dat **městského obvodu Pardubice V**: co rozhodlo zastupitelstvo a rada
 a kdo jak hlasoval, kde se to děje na mapě, kdo chodí na jednání a co právě visí na
 úřední desce. Web, otevřená data, REST API a jeden MCP server pro Claude a další AI asistenty.

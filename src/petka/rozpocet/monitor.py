@@ -11,7 +11,7 @@ kept. Configuration: `sekce.rozpocet: {adapter: monitor, od: 2018}`, the IČO is
 
 A row is paragraf (what for) × položka (what kind) with the approved budget, the budget after changes
 and the money really paid, in Kč. Two things to know, both checked against the totals the Monitor
-itself shows (docs/rozpocet-reserse.md):
+itself shows (docs/archiv/rozpocet-reserse.md):
 
 - Money moved between the town's own accounts, funds and městské obvody is in the rows twice, once
   out and once in, and is several times the real budget. KONSOLIDACE lists the položky the state

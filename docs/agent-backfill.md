@@ -1,8 +1,8 @@
-# Zpracování jednoho jednání subagentem
+# Ruční zpracování jednoho jednání
 
-Postup pro Claude Code subagenta, který místo API (`usneseni process`) zpracuje jedno
-jednání ZMO/RMO ručně. Pracovní adresář je kořen repa `otevrena-petka`. Výsledek ukládá jen
-`uv run usneseni agent-accept-*`, které ho validuje stejně jako automatická cesta.
+Postup pro člověka nebo AI agenta s přístupem k repozitáři, který místo úlohy `update` (`petka process`) zpracuje jedno
+jednání zastupitelstva nebo rady. Hodí se, když ho model dvakrát nezvládl. Pracovní adresář je kořen repozitáře. Výsledek ukládá jen
+`uv run petka agent-accept-*`, které ho validuje stejně jako automatická cesta.
 
 Neměň kód, konfiguraci ani soubory jiných jednání. Nespouštěj git.
 
@@ -14,14 +14,14 @@ Pokud `data/usneseni/text/<ID>.txt` neexistuje (sken bez textové vrstvy), pře�
 
 ## 1. Struktura (parse)
 
-Pokud `uv run usneseni status | grep <ID>` už ukazuje `parse=y`, krok 1 přeskoč.
+Pokud `uv run petka status | grep <ID>` už ukazuje `parse=y`, krok 1 přeskoč.
 
-1. `uv run usneseni agent-prepare-parse <ID>` vytvoří ve `work/usneseni/<ID>/`:
+1. `uv run petka agent-prepare-parse <ID>` vytvoří ve `work/usneseni/<ID>/`:
    `parse-system.md` (instrukce), `parse-schema.json` (JSON schéma), `numbered.txt` (text
    s čísly řádků).
 2. Přečti instrukce a celý `numbered.txt`. Vytvoř `work/usneseni/<ID>/parse.json` – jeden JSON
    objekt přesně podle schématu (všechna pole povinná, `null` kde schéma dovoluje).
-3. `uv run usneseni agent-accept-parse <ID>`. Při `REJECTED` oprav `parse.json` podle
+3. `uv run petka agent-accept-parse <ID>`. Při `REJECTED` oprav `parse.json` podle
    hlášení a spusť znovu. `[warn]` nevadí, `[error]` ano.
 
 Chyby typu `vote-count-mismatch`, `resolution-missing`, `outcome-contradiction` téměř vždy
@@ -39,11 +39,11 @@ neodvozuj z toho, že návrh má číslo usnesení.
 
 ## 2. Popis (enrich)
 
-1. `uv run usneseni agent-prepare-enrich <ID>` vytvoří `enrich-system.md`,
+1. `uv run petka agent-prepare-enrich <ID>` vytvoří `enrich-system.md`,
    `enrich-schema.json`, `enrich-input.txt`.
 2. Podle instrukcí vytvoř `work/usneseni/<ID>/enrich.json` (jeden objekt podle schématu, všechna
    usnesení z `enrich-input.txt`).
-3. `uv run usneseni agent-accept-enrich <ID>`; při `REJECTED` oprav a opakuj.
+3. `uv run petka agent-accept-enrich <ID>`; při `REJECTED` oprav a opakuj.
 
 ## 3. Výsledek
 

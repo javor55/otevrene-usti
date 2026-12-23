@@ -1,5 +1,7 @@
 # Rozpočet a hospodaření – rešerše (11. 11. 2026)
 
+> **Archiv.** Rešerše z listopadu 2026, z níž vznikla sekce Rozpočet. Jak sekce funguje dnes, říká [přehled zdrojů](../DATA-SOURCES.md#rozpočet); popis formátu FIN 2-12 M platí dál.
+
 Co umí hotová řešení (nepřebíráme je, jde o představu „svatého grálu“) a jaká data pro
 MO Pardubice V skutečně existují. Co nešlo ověřit, je označeno „neověřeno“.
 

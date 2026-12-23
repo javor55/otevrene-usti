@@ -50,6 +50,15 @@ def _street_closures(obvod: str, name: str, today: dt.date) -> list[dict]:
     return [m for m in _closures(obvod, today) if uzq.names(m["closure"], name)]
 
 
+def _closures_known() -> bool:
+    """Has the portal ever downloaded the closures? If not, a page mustn't say there are none."""
+    from ..uzavirky import queries as uzq
+    try:
+        return uzq.checked() is not None
+    except Exception:
+        return False
+
+
 def _closures(obvod: str, today: dt.date) -> list[dict]:
     """The obvod's closures from NDIC (petka.uzavirky) as the front page's traffic marks: those
     going on and those starting within a week, each on the middle of its stretch, linked to its
@@ -212,7 +221,7 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
     return tpl.TemplateResponse(request, "ulice/ulice.html", {
         "today": today, "s": s, "names": names,
         "n_res": n_res, "res_years": q.resolution_years(res, today), "res_last": [q.resolution_row(r, today) for r in res[:3]],
-        "notices": notice_rows, "closures": closure_rows,
+        "notices": notice_rows, "closures": closure_rows, "uz_checked": _closures_known(),
         "n_records": len(records), "record_days": RECORD_DAYS,
         "detail": detail if detail in DETAILS else "usneseni",
         "q_url": "/radnice/usneseni?q=" + quote_plus(s.name) + "&rezim=fulltext",

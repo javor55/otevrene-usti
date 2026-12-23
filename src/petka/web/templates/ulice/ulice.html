@@ -24,7 +24,7 @@
 <div class="pd-kpi ul-kpi" data-kpi-remember="ulice">
   {% call tile('usneseni', 'Po letech') %}<b>{{ n_res|ul_thousands if n_res else 'žádné' }} usnesení</b><span>rady a zastupitelstva, která ulici zmiňují</span>{% endcall %}
   {% call tile('deska', 'Co visí') %}{% if n_notices %}<b>{{ n_notices }} {{ cl_plural(n_notices, 'oznámení', 'oznámení', 'oznámení') }}</b><span>teď visí na úřední desce</span>{% else %}<b>nic nevisí</b><span>na úřední desce o ulici</span>{% endif %}{% endcall %}
-  {% call tile('uzavirky', 'Kde a dokdy') %}{% if closures %}<b class="ul-red">{{ closures|length }} {{ cl_plural(closures|length, 'uzavírka', 'uzavírky', 'uzavírek') }}</b><span>platí teď nebo do týdne začne</span>{% else %}<b>bez uzavírek</b><span>podle Národního dopravního informačního centra</span>{% endif %}{% endcall %}
+  {% call tile('uzavirky', 'Kde a dokdy') %}{% if closures %}<b class="ul-red">{{ closures|length }} {{ cl_plural(closures|length, 'uzavírka', 'uzavírky', 'uzavírek') }}</b><span>platí teď nebo do týdne začne</span>{% elif not uz_checked %}<b>zatím bez dat</b><span>o uzavírkách z Národního dopravního informačního centra</span>{% else %}<b>bez uzavírek</b><span>podle Národního dopravního informačního centra</span>{% endif %}{% endcall %}
 </div>
 
 <div id="ul-panel" class="pd-panel ul-panel">
@@ -57,7 +57,7 @@
 
   <section data-pd-detail="uzavirky" aria-label="Uzavírky"{% if detail != 'uzavirky' %} hidden{% endif %}>
     <h2>Uzavírky a dopravní omezení</h2>
-    {% if closures %}{{ row_list(closures) }}{% else %}<p>Teď tu nic neplatí a do týdne nic nezačne.</p>{% endif %}
+    {% if closures %}{{ row_list(closures) }}{% elif not uz_checked %}<p>Data o uzavírkách se ještě nestáhla.</p>{% else %}<p>Teď tu nic neplatí a do týdne nic nezačne.</p>{% endif %}
     <a class="more ul-panel-more" href="/verejny-prostor/uzavirky">Všechny uzavírky</a>
   </section>
 </div>

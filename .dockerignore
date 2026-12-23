@@ -17,3 +17,5 @@ docs
 .ruff_cache
 .pytest_cache
 AUDIT_TICKETS.md
+**/historie
+**/.env

@@ -23,7 +23,7 @@
     <h2><a href="/radnice/usneseni">{{ U.question|jednotka }}</a></h2>
     <div class="index-meta">
       <p class="index-name">{{ U.title }}</p>
-      <p><a href="/radnice/usneseni">{{ stats.resolutions }} usnesení</a> a <a href="/radnice/usneseni?stav=neprijato">{{ stats.rejected }} nepřijatých návrhů</a> z <a href="/radnice/usneseni/jednani">{{ stats.meetings }} jednání</a>{% if stats.first_date %} od roku {{ stats.first_date.year }}{% endif %}.</p>
+      <p>{% if not stats.meetings %}První zápisy se teprve zpracovávají.{% else %}<a href="/radnice/usneseni">{{ stats.resolutions }} usnesení</a>{% if stats.rejected %} a <a href="/radnice/usneseni?stav=neprijato">{{ stats.rejected }} {{ "nepřijatý návrh" if stats.rejected == 1 else ("nepřijaté návrhy" if stats.rejected < 5 else "nepřijatých návrhů") }}</a>{% endif %} z <a href="/radnice/usneseni/jednani">{{ stats.meetings }} jednání</a>{% if stats.first_date %} od roku {{ stats.first_date.year }}{% endif %}.{% endif %}</p>
     </div>
     {% if latest %}
     <div class="index-latest">

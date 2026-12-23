@@ -1,5 +1,7 @@
 # Dej Tip – podněty občanů (13. 11. 2026)
 
+> **Archiv.** Sekce Podněty (Dej Tip) byla odstraněná, četla jen aplikaci města Pardubice. Podobná data se dnes přidávají jako [zdroj](../ZDROJE.md).
+
 Dej Tip je městská aplikace na hlášení závad a podnětů (mobilní aplikace a formulář na webu).
 Veřejná mapa: https://amg.dejtip.eu/pardubice/. Sekce `podnety` z ní přebírá podněty všech osmi
 obvodů města (`petka podnety-update`). Stránka a MCP nástroj `podnety` ukazují obvod portálu,

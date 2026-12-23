@@ -67,6 +67,28 @@ ulohy:
 Rozvrh je cron s pěti poli: minuta, hodina, den v měsíci, měsíc, den v týdnu (`*`, čísla,
 rozsahy `1-5`, kroky `*/15`, seznamy `2,14`; neděle je 0 i 7).
 
+### Úlohy
+
+Úlohy zapnutých sekcí a jejich výchozí rozvrh; `petka scheduler --plan` ukáže ty, které na vašem portálu opravdu
+běží. Tabulku s kódem (`src/petka/beh/ulohy.py`) a s `deploy/` porovnává test `tests/test_deploy.py`.
+
+| Úloha | Rozvrh | Kdy | Příkaz | Co dělá |
+|---|---|---|---|---|
+| `update` | `15 6 * * *` | denně 6:15 | `update` | stáhne nové zápisy a zpracuje usnesení |
+| `deska` | `7 * * * *` | každou hodinu v :07 | `deska-update` | stáhne oznámení úředních desek |
+| `deska-karty` | `23 7,11,14,18 * * *` | denně 7:23, 11:23, 14:23 a 18:23 | `deska-auto` | napíše a zkontroluje [karty pro lidi](karty-desky.md) |
+| `doprava` | `*/10 * * * *` | každých 10 minut | `doprava-update` | uzavírky z NDIC |
+| `mista` | `40 4 * * *` | denně 4:40 | `mista-update` | místa z OpenStreetMap |
+| `mista-doplnky` | `30 5 * * 0` | v neděli 5:30 | `mista-doplnky` | otevírací doby z webů míst |
+| `rozpocet` | `41 5 * * *` | denně 5:41 | `rozpocet-update` | výkazy z Monitoru státní pokladny |
+| `ulice` | `47 3 2 * *` | 2. den v měsíci 3:47 | `ulice-update` | ulice a hranice z RÚIAN |
+| `muj-prehled-push` | `7 7-21 * * *` | každou hodinu v :07 od 7 do 21 | `muj-prehled-push` | upozornění odběratelům Mého přehledu |
+| `hlidac` | `*/15 * * * *` | každých 15 minut | `hlidac` | ověří, že všechny úlohy proběhly |
+
+Každá úloha se zapíše do tabulky `beh`. Upozornění přijde podle pravidla úlohy (`ulohy.py`): po každém běhu, jen když něco
+čeká na člověka, nebo jen při chybě. Hlídač ověří, že každá úloha doběhla v čase daném její `mezera`, jinak jednou nahlásí
+„neproběhlo“. Zdroje z konfigurace mají vlastní úlohy `zdroj-<id>` podle svého `rozvrh` ([ZDROJE.md](ZDROJE.md)).
+
 ### Zálohy a aktualizace
 
 - Databáze: `docker compose exec db pg_dump -U app app | gzip > zaloha-$(date +%F).sql.gz`.
@@ -77,5 +99,5 @@ rozsahy `1-5`, kroky `*/15`, seznamy `2,14`; neděle je 0 i 7).
 
 [`deploy/`](../deploy/) je kustomize základ bez namespace, tajemství a domén (co doplní cluster,
 popisuje `deploy/kustomization.yaml`). Úlohy sekcí jsou CronJoby
-([přehled](DATA-SOURCES.md#joby)); zdroje z konfigurace spouští Deployment `zdroje`
+([přehled](#úlohy)); zdroje z konfigurace spouští Deployment `zdroje`
 (`petka scheduler --jen-zdroje`), protože jejich seznam je v konfiguraci, ne v `deploy/`.

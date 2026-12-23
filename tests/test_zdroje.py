@@ -513,3 +513,9 @@ def test_records_of_a_removed_or_switched_off_source_are_only_an_archive(monkeyp
     finally:
         with _db() as conn:
             conn.execute("DELETE FROM zaznamy WHERE zdroj IN ('test', 'jiny')")
+
+
+@pytest.mark.parametrize("status, says", [(404, "tuhle adresu nezná (HTTP 404)"), (502, "má teď výpadek"), (403, "odmítl přístup")])
+def test_a_failed_download_is_explained_in_czech(status, says):
+    out = jobs.zkusit(zdroj("json"), client=fake(b"", status=status))
+    assert says in out["chyba"] and "error" not in out["chyba"]

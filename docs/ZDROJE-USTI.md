@@ -43,7 +43,7 @@ Kódy RÚIAN z prohlížecí služby ČÚZK (vrstva 12 Obec, vrstva 8 MOMC).
 
 ## Inventura 20. 12. 2026 (hloubkový webový výzkum)
 
-Výzkum podle [PROMPT-ANALYZA-USTI.md](PROMPT-ANALYZA-USTI.md). Stavy: **ověřeno** = výzkum
+Výzkum podle [PROMPT-ANALYZA-USTI.md](archiv/PROMPT-ANALYZA-USTI.md). Stavy: **ověřeno** = výzkum
 viděl data, **odkaz** = adresa doložená, obsah neviděl, **nenalezeno**. Ve sloupci *Konfigurace*
 je, co z toho je v `config/priklady/usti.yaml`.
 
@@ -72,7 +72,7 @@ je, co z toho je v `config/priklady/usti.yaml`.
 | Hlasování | ZM jen součty pro/proti/zdržel; RM jmenuje zdržené a proti; ZMO bez hlasování | PDF | ověřeno | – |
 | Čísla usnesení | ZM `473/25Z/26`, RM `86/6R/19` (od 2019), dříve `\d+/\d{2}` | | ověřeno | pro parser F7 |
 | Usnesení obvodů | ZMO a RMO: `mesto-ul.cz/cz/zastupitelstvo/usneseni-zmo/`, `…/cz/rada/usneseni-rmo/`; stejně `nestemice.eu`; `strekov.cz/cz/zastupitelstvo/usneseni-zmo/usneseni-zastupitelstva.html`, `…/cz/rada/usneseni/usneseni-rady.html`; Severní Terasa od 11/2022 přes `rmzm.mag-ul.cz` (jako město) | textové PDF bez hlasování, čísla `187/21Z/26` | **sběr vyzkoušen 20. 12.** (8 orgánů, 694 dokumentů; Město, Neštěmice a Střekov stažení, rozdělení a zobrazení ověřeno) | `organy` `zmo-mesto` … `rmo-strekov`; členů ZMO/RMO: Město 21/7, Neštěmice 15/5, Terasa 15/5, Střekov ?/5 (složení ZMO na webu je z 2014, nastaveno 15). Neštěmice 2014 jen .docx (přeskočeno). Starší PDF Terasy (2014–2022) obsahují jména kupujících a dlužníků, vzor je nebere; Střekov anonymizuje |
-| Rozpočet | Monitor státní pokladny (IČO 00081531 a IČO příspěvkových organizací) | API, CSV, XML | ověřeno 23. 12. (20. 12. byl mimo provoz) | **napojeno**: sekce Rozpočet, adaptér `monitor` ([rozpocet-reserse.md](rozpocet-reserse.md)) |
+| Rozpočet | Monitor státní pokladny (IČO 00081531 a IČO příspěvkových organizací) | API, CSV, XML | ověřeno 23. 12. (20. 12. byl mimo provoz) | **napojeno**: sekce Rozpočet, adaptér `monitor` ([rozpocet-reserse.md](archiv/rozpocet-reserse.md)) |
 | Rozpočty obvodů | rubriky „Rozpočet…“ na deskách obvodů (přílohy PDF) | PDF | ověřeno | přijdou s deskami obvodů |
 | Smlouvy | Registr smluv, dump `data.smlouvy.gov.cz/index.xml` (filtr IČO) | XML | odkaz | potřebuje filtr podle IČO (velké měsíční soubory) |
 | Zakázky | město E-ZAK `zakazky.usti.cz/profile_display_2.html` (`?page=N`); ÚMO město a Střekov Tender arena; Sev. Terasa uverejnovani.cz | HTML | **vyzkoušeno 20. 12.** (město, 15 na stránce; zakázka = `<tbody>` o dvou řádcích) | `zakazky-mesto` |

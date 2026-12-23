@@ -23,7 +23,7 @@ Reports used (all for one unit and year):
   RROZROZK0032     výdaje dle odborů: odbor → paragraf → položka × schváleno/upraveno/skutečnost
                    (the menu calls it "Kapitoly rozpočtu"; names only, no codes)
 Others (0002 paragrafy v odvětví, 0005–0010, 0020–0022, 0025) are listed in
-docs/rozpocet-reserse.md.
+docs/archiv/rozpocet-reserse.md.
 """
 
 import datetime as dt

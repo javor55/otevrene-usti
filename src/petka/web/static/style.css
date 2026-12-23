@@ -575,6 +575,7 @@ body > footer { flex-shrink: 0; }
   .notice-ref span { display: inline; }
   .notice-day, .notice-year { display: inline; }
   .notice-board { display: inline; margin: 0 0 0 .5rem; }
+  .notice-board:first-child { margin-left: 0; }
 }
 /* pro lidi: cards, the notice page, the reviewers' preview */
 .card-row .row-text { display: block; overflow: visible; }

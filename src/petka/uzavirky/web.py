@@ -93,9 +93,9 @@ API_CACHE = "public, max-age=300"
 
 @api.get("")
 def closures(request: Request, obvod: ObvodParam):
-    """Uzavírky a dopravní omezení v Pardubicích (Národní dopravní informační centrum, ŘSD) jako
+    """Uzavírky a dopravní omezení ve městě (Národní dopravní informační centrum, ŘSD) jako
     GeoJSON: jedna uzavírka = jeden feature, platné teď i ohlášené dopředu. Celé město, jen některé
-    obvody s `?obvod=mo5` (víc oddělte čárkou).
+    obvody s `?obvod=` (id obvodu, víc oddělte čárkou).
 
     `text` je text NDIC beze změny; `place`, `what` a poloha jsou odvozené (`placed`: street =
     úsek podle ulice, straight = spojnice konců, point = bod). `now`: platí už teď. `obvody`:

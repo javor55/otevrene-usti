@@ -1,5 +1,7 @@
 # Otevřená data: Parkování
 
+> **Archiv.** Sekce Parkování byla odstraněná, četla jen systémy města Pardubice. Podobná data se dnes přidávají jako [zdroj](../ZDROJE.md).
+
 Parkoviště celého statutárního města Pardubice pro aplikaci Otevřené Pardubice a kohokoli
 dalšího: parkoviště správce s čidly, ceník podle nařízení, SMS kódy DPMP, automaty, hranice zón,
 lokalit a placených úseků ulic; obsazenost každou minutu a statistiky z její historie.
@@ -36,7 +38,7 @@ proti OpenStreetMap); ten se při změně příloh spustí znovu a jeho výstup 
 
 ## Adresy
 
-Všechny jsou za celé město a berou `?obvod=` (`mo1`–`mo8`, víc oddělte čárkou; [ADR 0002](adr/0002-data-za-cele-mesto-filtr-obvod.md)).
+Všechny jsou za celé město a berou `?obvod=` (`mo1`–`mo8`, víc oddělte čárkou; [ADR 0002](../adr/0002-data-za-cele-mesto-filtr-obvod.md)).
 Všechny posílají slabý `ETag`; dotaz s `If-None-Match` se stejným ETagem dostane 304 bez těla.
 
 ### `GET /api/v1/parkovani`

@@ -2,7 +2,7 @@
 {% from "_portal.html" import band, source %}
 {% block title %}Zastupitelé {{ obvod.gen }}{% endblock %}
 {% block description %}Zastupitelé a radní {{ obvod.gen }}: kdo za koho kandidoval, jak hlasoval a jak chodil na jednání.{% endblock %}
-{% block hero %}{{ band('Zastupitelé', slozeni, tabs=section_tabs(request.url.path)) }}{% endblock %}
+{% block hero %}{{ band('Zastupitelé', slozeni if terms else slozeni.split(', podle kandidátek')[0] ~ '.', tabs=section_tabs(request.url.path)) }}{% endblock %}
 {% block main %}
 {% for term, clubs in terms.items() %}
 <section class="year">
@@ -20,5 +20,5 @@
 </section>
 {% endfor %}
 {% if not terms %}<div class="empty"><p>{% if HLASOVANI %}Seznam zastupitelů tu bude, jakmile portál zpracuje první zápisy.{% else %}Seznam zastupitelů zatím nemáme: {{ USN_ZDROJ.web }} zveřejňuje jen přijatá usnesení, bez prezence a hlasování, takže z nich nejde zjistit, kdo na jednání byl a jak hlasoval.{% endif %}</p></div>{% endif %}
-{% call source(usn_updated()) %}Kandidátky a výsledky voleb jsou z <a href="https://www.volby.cz">volby.cz</a>, členství v radě, nástupy náhradníků a prezence ze zápisů z jednání na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Seznam zastupitelů je v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
+{% call source(usn_updated()) %}Kandidátky a výsledky voleb jsou z <a href="https://www.volby.cz">volby.cz</a>, členství v radě, nástupy náhradníků a prezence ze zápisů z jednání na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>.{% if terms %} Seznam zastupitelů je v části <a href="/data#usneseni">Data a API</a>.{% endif %}{% endcall %}
 {% endblock %}

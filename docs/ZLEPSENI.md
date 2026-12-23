@@ -288,3 +288,24 @@ Test `tests/test_dokumentace.py` teď hlídá odkazy v dokumentaci i to, že př
 
 **Zatím ne:** data zůstávají v historii gitu, takže klon repozitáře se nezmenšil. Přepsat historii může jen vlastník
 repozitáře a rozbilo by to všechny existující klony.
+
+## 18. Nastavení bez YAML a stránky, které neslibují, co nemají
+
+**Co:** administrace má nahoře formulář „Základní nastavení“ (název, popis, provozovatel, kontakt, barva, vyhledávače a zapnuté
+sekce). Editor celého souboru má čísla řádků, chyby říká česky a klepnutí na chybu skočí na její řádek. Prošli jsme vzhled
+všech stránek na počítači i telefonu:
+
+- na telefonu a tabletu se vrátilo hledání ulice na úvodní stránce;
+- stránky mluví podle toho, co město zveřejňuje: kde úřad nevydává hlasování, web se na něj neptá ani ho nenabízí;
+- dokud se data poprvé nestáhnou, stránka to řekne. Uzavírky dřív tvrdily „žádná uzavírka neplatí“, i když portál žádná
+  data neměl;
+- v novinkách není první soupis věcí bez data (91 dětských hřišť není novinka) ani odkaz na data pro programátory;
+- chyba má vždy vlastní stránku s vysvětlením.
+
+**Proč:** kontakt nebo barvu má umět změnit i ten, kdo YAML nikdy neviděl, a neměl by přitom riskovat rozbití souboru.
+Formulář proto mění jen jednotlivé hodnoty v textu souboru, komentáře nechá a výsledek před uložením znovu přečte. Druhý
+zápis vedle souboru nevzniká. Tvrzení „nic tu není“ je pro člověka informace; když jen chybí data, je to nepravda.
+
+**Zatím ne:** formulář pro zdroje, orgány a obvody. Mají mnoho podob a tlačítko „Vyzkoušet zdroj“ s ukázkou
+z [ZDROJE.md](ZDROJE.md) dnes poslouží líp než formulář o desítkách polí. Formulář také neumí změnit hodnotu sdílenou přes
+kotvu YAML; řekne to a odkáže na editor.

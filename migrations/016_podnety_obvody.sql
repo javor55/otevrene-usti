@@ -1,5 +1,5 @@
 -- Podněty for the whole town: which obvody the job has mirrored, so the first run of an obvod
--- (two years back) happens once even for an obvod without a single report (see docs/dejtip.md).
+-- (two years back) happens once even for an obvod without a single report (see docs/archiv/dejtip.md).
 CREATE TABLE IF NOT EXISTS citizen_report_obvody (
   obvod       text PRIMARY KEY,                     -- mo1 … mo8
   since       date NOT NULL,                        -- the earliest day downloaded for it

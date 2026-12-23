@@ -1,35 +1,28 @@
 # Úřední deska „pro lidi“ – autonomní karty se semaforem
 
-Každé oznámení, které se týká MO Pardubice V, dostane kartu v běžné češtině: co se děje, kde,
+Každé oznámení, které se týká území portálu, dostane kartu v běžné češtině: co se děje, kde,
 kdy, koho se to týká a co s tím můžete udělat do kdy, s obrázkem tam, kde pomůže (výkres nebo
 fotka z přílohy, letecký snímek ČÚZK s vyznačeným místem, mapa, značky, graf rozpočtu). Karta jde
 ven bez člověka, pokud obstojí v kontrole. Kód: `src/petka/uredni_deska/digest.py` a `score.py`.
 
-## Denní běh (CronJob `deska-karty` v clusteru)
+## Denní běh
 
-Od 9. 12. 2026 běží v clusteru jako ostatní joby: `usneseni beh deska-karty` v 7:23, 11:23, 14:23
-a 18:23 (`deploy/cronjobs.yaml`). Karty píše Sonnet přes API klíč aplikace (`LLM_DESKA_MODEL`),
-kontroluje Opus. Karty žijí na svazku aplikace (`/data/uredni_deska`), na konci běhu se načtou do
-databáze a hned jsou na webu. Žádná VM, žádný commit, žádný Claude účet.
+Úloha `deska-karty` (`petka deska-auto`) běží čtyřikrát denně ([rozvrh](PROVOZ.md#úlohy)). Potřebuje klíč k jazykovému modelu
+([NASAZENI.md](NASAZENI.md#která-ai)); bez něj deska ukazuje oznámení v úředním znění. Které desky karty dostanou, určuje
+`sekce.uredni-deska.zdroje`. Kartu píše model `LLM_DESKA_MODEL`, kontroluje ji silnější `LLM_REVIEW_MODEL`.
 
-Po každém běhu přijde notifikace (ntfy, `petka/beh`): kolik karet vyšlo, které čekají (s odkazem
-na ukázku) a co selhalo. Chyby jdou i do GlitchTipu. Když běh vůbec neproběhne, ozve se hlídač.
+Karty leží v datovém svazku (`uredni_deska/` v `DATA_DIR`), ten je zdroj pravdy; na konci běhu se načtou do databáze a hned jsou na
+webu. Karty přiložené k obrazu (`sekce.uredni-deska.karty`) jen naplní prázdný svazek při nové instalaci a nikdy nepřepíšou kartu, která už tam je.
 
-Svazek je zdroj pravdy. Karty v gitu (`priklady/pardubice/uredni_deska/digests`) slouží jen k naplnění prázdného
-svazku při nové instalaci; seed z image nikdy nepřepíše kartu, která už na svazku je. Čekající
-karty (JSON) vypíše `kubectl exec … usneseni deska-cekajici`.
+Po každém běhu přijde upozornění (ntfy, když je nastavené): kolik karet vyšlo, které čekají a co selhalo. Čekající jsou v
+**/admin/deska**, z příkazové řádky `petka deska-cekajici`.
 
-Ruční postup z VM (`LLM_BACKEND=claude-cli … deska-auto`, `scripts/deska-sync.sh`, commit) se už
-nepoužívá: `deska-receive` by nahradil karty na svazku obsahem checkoutu.
-
-Stav `pripojeno` znamená, že druhá úřadovna (magistrát nebo obvod) vyvěsila kopii oznámení, které
-už má vydanou kartu. Kopie se připojí ke kartě do `members` a nová karta nevznikne. Karta se tím
-změnila, takže i v tomto případě je potřeba sync, commit a push. Jinak web u kopie dál ukazuje
-úřední znění (tak se to stalo 27. 11. 2026 u mo5-15879 k mmp-15873).
+Stav `pripojeno` znamená, že druhá úřadovna (město nebo obvod) vyvěsila kopii oznámení, které už vydanou kartu má. Kopie se
+připojí ke kartě a nová nevznikne.
 
 ## Semafor
 
-Kartu píše Sonnet a kontroluje silnější Opus (`LLM_REVIEW_MODEL`), protože kontrola rozhoduje, co vyjde bez člověka. Kartu po napsání přečte druhý, nezávislý běh modelu a porovná ji s originály i s obrázky z karty.
+Kontroluje silnější model než ten, který kartu napsal, protože kontrola rozhoduje, co vyjde bez člověka. Kartu po napsání přečte druhý, nezávislý běh modelu a porovná ji s originály i s obrázky z karty.
 Známkuje 0–5 přesnost, úplnost, srozumitelnost a obrázky podle předem popsaných stupňů. Kód z toho
 udělá jeden ze tří stavů (`score.py`):
 
@@ -46,13 +39,13 @@ písemností jsou pevná šablona bez modelu, takže semafor nemají.
 
 Semafor je na webu u každé karty. Po najetí nebo klepnutí bublina vysvětlí, že text přepsala a zkontrolovala AI, a ukáže výsledek po rozměrech. Pod kartou je věta, jestli
 ji pustil člověk, nebo jen kontrola. Když kartu schválí člověk, semafor je zelený. Staré karty ohodnotí
-`uv run usneseni deska-score`; ty prošly člověkem, takže se u nich nic jiného nezmění a červený stav
+`petka deska-score`; ty prošly člověkem, takže se u nich nic jiného nezmění a červený stav
 se u nich na webu neukazuje, jen ho dostane redaktor ve výpisu. `deska-improve` je přepíše podle výtek: zelený
 přepis kartu nahradí, jinak vydaná karta zůstane beze změny.
 
 Doplňující poznámky:
 
-- `deska-auto` vezme vyvěšená oznámení MO V z databáze (bez `DATABASE_URL` nebo s `--z-webu` z veřejného
+- `deska-auto` vezme vyvěšená oznámení z databáze (bez `DATABASE_URL` nebo s `--z-webu` z veřejného
   API na `PUBLIC_URL`), sloučí balíčky (směrnice + přílohy,
   změna rozpočtu + tabulky) a stáhne přílohy. Hotové obrázky vznikají deterministicky.
 - Kartu dostane každé oznámení, které na desce visí. Co už proběhlo, karta popíše v minulém čase;
@@ -60,12 +53,12 @@ Doplňující poznámky:
 
 ## Obrázky u úprav provozu
 
-- **Fotka z ulice**: nejbližší 360° snímek z Panoramaxu do 40 m (CC BY-SA, autor uveden). Claude
+- **Fotka z ulice**: nejbližší 360° snímek z Panoramaxu do 40 m (CC BY-SA, autor uveden). Model
   vybere ze tří pohledů ten, na kterém místo opravdu odpovídá výkresu, a určí, kde stojí rušené
   značky a kam patří nové. Když si není jistý (nízká shoda), fotka „po změně“ nevznikne. Do fotky
   se značky jen kreslí (rušené přeškrtnuté, nové v panelu se šipkou ke sloupu), nic se negeneruje.
   V náhledu je u fotky zdůvodnění – ověřit, že sedí s výkresem.
-- **Schéma stání** jen tam, kde výkres řadu stání opravdu ukazuje a dají se spočítat; Claude uvádí,
+- **Schéma stání** jen tam, kde výkres řadu stání opravdu ukazuje a dají se spočítat; model uvádí,
   podle čeho počty určil, a bez výkresu se schéma nikdy nekreslí. V náhledu je hned nad výkresem.
 - 3D pohledy ani generované obrázky se nepoužívají.
 
@@ -78,8 +71,8 @@ Zahozené zůstanou jako `rejected` a znovu se nenavrhují. Kdo kartu vydal, je 
 (`approved_by`), na webu ani v API ne. Stejné stránky jsou i na `/radnice/uredni-deska/navrhy` pro
 redaktory, které přihlašuje proxy (NASAZENI.md, krok 6).
 
-Úpravu textu karty zatím dělá člověk s přístupem do clusteru (úprava `digest.json` na svazku nebo
-`usneseni deska-drafts <id>` a pak `deska-publish`, `deska-load`).
+Úpravu textu karty zatím dělá člověk s přístupem na server (úprava `digest.json` na svazku nebo
+`petka deska-drafts <id>` a pak `deska-publish`, `deska-load`).
 
 ## Pravidla, která hlídá kontrola
 
