@@ -132,7 +132,27 @@ def test_town_list(tmp_path):
     p.write_text(json.dumps({"places": [{**entry, "hours": "Po-Pá 8-17"}]}))
     with pytest.raises(ValueError, match="w1 Magistrát"):
         d.town_list(p)
-    assert isinstance(d.town_list(), dict)       # the list in the repository reads
+    assert d.list_path().name == "hodiny.json" and d.town_list(d.list_path())       # the original portal's list reads
+
+
+def test_a_town_without_its_own_list_reads_nobody_elses(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from petka import config
+    stored = {}
+    monkeypatch.setattr(d, "_places", lambda conn: [{"id": "w1"}])
+    monkeypatch.setattr(d, "_replace", lambda conn, source, rows: stored.update({source: rows}) or len(rows))
+    usti = config.load(Path(__file__).resolve().parents[1] / "config" / "priklady" / "usti.yaml")
+    monkeypatch.setattr(config, "get", lambda: usti)
+    assert d.list_path() is None and d.run_mesto(None, None) == {"places": 0, "unknown_ids": []} and stored == {"mesto": {}}
+
+    # its own list beside the configuration
+    monkeypatch.setattr(config, "path", lambda: tmp_path / "portal.yaml")
+    (tmp_path / "hodiny.json").write_text(json.dumps({"places": [
+        {"id": i, "name": "Úřad", "hours": "Mo 08:00-17:00", "url": "https://x.cz"} for i in ("w1", "w9")]}))
+    own = usti.model_copy(update={"sekce": {**usti.sekce, "mista": config.Sekce(hodiny="hodiny.json")}})
+    monkeypatch.setattr(config, "get", lambda: own)
+    assert d.run_mesto(None, None) == {"places": 1, "unknown_ids": ["w9"]} and set(stored["mesto"]) == {"w1"}
 
 
 ROW = {"id": "n1", "kind": "misto", "name": "MUDr. Nová", "what": "Zubař", "address": None, "lon": 15.77, "lat": 50.03,

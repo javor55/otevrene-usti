@@ -61,6 +61,28 @@ nepište: konfigurace je vidět v /admin a v historii verzí.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | ne | upozornění v prohlížeči (Můj přehled); vytvoří `docker compose run --rm web petka muj-prehled-vapid` | upozornění nejsou |
 | `PORT` | ne | port webu bez HTTPS sestavy (výchozí 8080) | |
 
+<details><summary>Další proměnné, které obvykle měnit nepotřebujete</summary>
+
+| Proměnná | Výchozí | K čemu | Kdo ji nastavuje |
+|---|---|---|---|
+| `PUBLIC_URL` | `portal.url` z konfigurace | veřejná adresa portálu; **přebije konfiguraci** v odkazech, RSS, sitemapě, MCP i v kartách úřední desky. Nastavte jen u zkušebního nasazení na jiné adrese | správce |
+| `DATABASE_URL` | `postgresql:///usneseni` | připojení k databázi | `docker-compose.yml` |
+| `PETKA_CONFIG` | `config/portal.yaml` | soubor s konfigurací; když neexistuje, portál nenastartuje a řekne, co zkopírovat | `docker-compose.yml` |
+| `DATA_DIR` | `data/` v repozitáři | datový svazek: stažená PDF, mezivýsledky modelu, exporty, mapa | `docker-compose.yml` |
+| `CONFIG_HISTORY` | `historie/` vedle konfigurace | kam editor v `/admin` ukládá předchozí verze | správce |
+| `OVERPASS_URL` | `overpass-api.de` | jiný server Overpass (místa z OpenStreetMap) | správce |
+| `EMBED_QUERY_TIMEOUT` | `2` | kolik sekund hledání čeká na `EMBED_URL`, pak hledá jen podle slov | správce |
+| `VAPID_SUBJECT` | adresa portálu | kontakt pro služby, které doručují upozornění do prohlížečů (`mailto:…` nebo adresa) | správce |
+| `SENTRY_ENVIRONMENT` | `production` | označení prostředí v hlášení chyb, např. `pilot` | správce |
+| `APP_VERSION` | prázdné | verze v hlášení chyb, např. číslo commitu | správce |
+| `LLM_CLI_MODEL` | `opus` | model pro `LLM_BACKEND=claude-cli` (dávky z počítače s přihlášeným Claude Code) | vývojář |
+| `DESKA_WORK` | `/tmp/petka-deska` | pracovní složka při psaní karet | vývojář |
+| `ROZPOCET_NAHLED_TOKEN` | prázdné | heslo k náhledu pardubického rozpočtu | jen původní portál |
+
+</details>
+
+Úplnost obou tabulek hlídá test (`tests/test_deploy.py`).
+
 ### Která AI
 
 Claude není povinný. Aplikace umí každou službu s rozhraním „chat completions“ jako OpenAI:
@@ -262,13 +284,21 @@ Rozvrh u Ústí (místní čas, mění se v `ulohy:` konfigurace, viz [PROVOZ.md
 ```sh
 dc ps                                        # všechny služby "running" / "healthy"
 dc logs --since 1h scheduler | grep -i error
-dc exec db psql -U app app -c "SELECT uloha, max(konec), bool_and(ok) FROM beh WHERE zacatek > now() - interval '1 day' GROUP BY 1 ORDER BY 1"
-curl -sI https://<doména>/robots.txt
+curl -s https://<doména>/healthz              # {"ok":true}; 503, když neodpovídá databáze
 ```
 
 **Administrace:** `https://<doména>/admin`, přihlášení tokenem z `ADMIN_TOKEN`. Editor hlídá
 chyby při psaní (i duplicitní klíče), každé uložení je verze v `konfigurace/historie/` a dá se
-vrátit. Po uložení je potřeba restart: `dc restart web scheduler`.
+vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování.
+
+- **Použít změny:** po uložení tlačítko na stránce spustí web znovu s novou konfigurací (pár sekund není
+  dostupný). Nejdřív ji vyzkouší; kdyby s ní web nenaběhl, běží dál se starou a řekne proč. Plánovač úloh si
+  novou konfiguraci převezme sám do minuty a běžící úlohy nepřeruší. Restart na serveru není potřeba.
+- **Dva správci najednou:** když soubor mezitím změnil někdo jiný, uložení se zastaví a ukáže rozdíl. Pak jde
+  cizí verzi načíst, nebo přepsat (zůstane v historii).
+- **Úlohy** (`/admin/ulohy`): rozvrh, poslední a příští běh, chyby, co čeká na člověka a kolik tokenů si úloha
+  vzala. **Spustit teď** předá úlohu plánovači, ten ji spustí do pár sekund. Dokumenty usnesení, které se opakovaně
+  nepodařilo zpracovat, tam jde pustit znovu.
 
 - **Karty úřední desky** (`/admin/deska`, odkaz s počtem čekajících je nahoře v administraci): ukázka karty,
   tlačítka **Vydat** a **Zahodit**. Změna je na webu hned, bez restartu. Upozornění na čekající kartu vede
@@ -306,8 +336,9 @@ dc up -d --build                           # bootstrap provede migrace databáze
 | `caddy` nedostane certifikát | DNS ještě nemíří na server, nebo jsou zavřené porty 80/443; `dc logs caddy` |
 | `bootstrap` skončí chybou | `dc logs bootstrap`; nejčastěji neplatná konfigurace: `dc run --rm web petka config validate` |
 | mapy píšou „Mapový podklad zatím není k dispozici“ | `dc run --rm web petka mapa stav` řekne, kde se soubor hledá a co mu je (krok 5) |
-| úloha opakovaně selhává | `dc exec scheduler petka beh <úloha>` ukáže chybu; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
-| `update` hlásí „gave up after 3 attempts“ | dokument se nepodařilo zpracovat; `dc exec web usneseni check <id>`; po opravě smazat záznam z `attempts.json` ve svazku `data` |
+| `web` nebo `scheduler` je `unhealthy` | web: neodpovídá databáze (`dc logs db`); po jejím návratu se vzpamatuje sám. Scheduler: hlídač se 20 minut neozval, `dc logs scheduler` |
+| úloha opakovaně selhává | důvod je v `/admin/ulohy`, celý výpis dá `dc exec scheduler petka beh <úloha>`; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
+| `update` hlásí, že jednání je potřeba zpracovat ručně | dokument dvakrát selhal a dál se nezkouší; důvod je v `/admin/ulohy`, tam je i **Zkusit znovu** |
 | usnesení bez názvů a shrnutí | chybí klíč k AI (`dc exec web petka model` řekne co); po doplnění `.env` `dc up -d`, doplní se při dalším `update` |
 
 **Kam aplikace přistupuje** (pro firewall s omezeným odchozím provozem): weby a soubory města a

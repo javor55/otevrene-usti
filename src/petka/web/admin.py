@@ -14,11 +14,19 @@
   the list) and can restore any of them.
 - „Vyzkoušet zdroj“ downloads one source of the text in the editor (saved or not) and shows the
   records it would store, without touching the database.
-- The configuration is read at start-up: a saved change takes effect after a restart of the
-  web and the jobs (the page says so).
+- The editor sends the fingerprint of the file it was opened with: a file changed meanwhile by
+  somebody else is not overwritten (409 with the difference). Overwriting is saving again with the
+  fingerprint the 409 brought, so it can only replace the version the person has seen.
+- The configuration is read at start-up. „Použít změny“ tries the start aside and then restarts the
+  web's process; the scheduler takes the file over by itself (petka.prevzeti).
+- /admin/ulohy: the scheduled tasks, their last runs, „Spustit teď“ (petka.beh.pozadavky) and the
+  documents of the usnesení put aside after repeated failures.
 """
 
+import contextlib
 import datetime as dt
+import difflib
+import fcntl
 import hmac
 import logging
 import os
@@ -30,9 +38,10 @@ import psycopg
 import psycopg_pool
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel
 
-from .. import config
+from .. import config, prevzeti
 from ..spolecne import cas
 from . import relace
 from .render import tpl
@@ -45,7 +54,7 @@ _VERSION = re.compile(r"^\d{8}-\d{6}(-\d+)?\.yaml$")
 
 
 MIN_TOKEN = 16
-_KAM = re.compile(r"^/admin(/deska(/[a-z0-9][a-z0-9_-]*)?)?$")     # where a sign-in may lead
+_KAM = re.compile(r"^/admin(/ulohy|/deska(/[a-z0-9][a-z0-9_-]*)?)?$")     # where a sign-in may lead
 
 
 def token() -> str | None:
@@ -98,7 +107,7 @@ def prihlaseny(request: Request) -> str:
     r = _relace(request)
     if r is None:
         path = request.url.path if request.method == "GET" else request.url.path.rsplit("/", 1)[0]
-        kam = path if _KAM.match(path) else "/admin/deska"
+        kam = path if _KAM.match(path) else "/".join(path.split("/")[:3])
         raise HTTPException(303, "Přihlaste se.", headers={"Location": f"/admin/prihlaseni?kam={quote(kam, safe='/')}",
                                                            "Cache-Control": "no-store"})
     return r["jmeno"] or "správce"
@@ -108,6 +117,10 @@ def history_dir() -> Path:
     return Path(os.environ.get("CONFIG_HISTORY") or config.path().parent / "historie")
 
 
+def _kdy_verze(name: str) -> str:
+    return dt.datetime.strptime(name[:15], "%Y%m%d-%H%M%S").isoformat(sep=" ")
+
+
 def versions() -> list[dict]:
     d = history_dir()
     if not d.exists():
@@ -115,7 +128,7 @@ def versions() -> list[dict]:
     out = []
     for f in sorted(d.iterdir(), reverse=True):
         if _VERSION.match(f.name):
-            out.append({"name": f.name, "when": dt.datetime.strptime(f.name[:15], "%Y%m%d-%H%M%S"),
+            out.append({"name": f.name, "when": _kdy_verze(f.name),
                         "size": f.stat().st_size})
     return out
 
@@ -130,22 +143,39 @@ def validate(text: str) -> config.Config:
     return cfg
 
 
-def save(text: str) -> Path:
-    """Write a valid configuration; the current file goes to the history first."""
+class Zmeneno(Exception):
+    """The file is not the one the editor was opened with."""
+
+
+@contextlib.contextmanager
+def _zamek():
+    """One writer at a time, across processes: between comparing the file and replacing it."""
+    d = history_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d / ".zamek", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield d
+
+
+def save(text: str, otisk: str) -> str | None:
+    """Write a valid configuration in place of the version `otisk` ("" = no file yet); that version
+    goes to the history first. Returns its name there."""
     validate(text)                                # raises ConfigError: nothing is written
     p = config.path()
-    if p.exists():
-        d = history_dir()
-        d.mkdir(parents=True, exist_ok=True)
-        stamp = cas.ted().strftime("%Y%m%d-%H%M%S")
-        name, n = f"{stamp}.yaml", 1
-        while (d / name).exists():
-            name, n = f"{stamp}-{n}.yaml", n + 1
-        (d / name).write_bytes(p.read_bytes())
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(text, encoding="utf-8", newline="\n")
-    tmp.replace(p)
-    return p
+    with _zamek() as d:
+        if config.otisk() != otisk:
+            raise Zmeneno
+        name = None
+        if p.exists():
+            stamp = cas.ted().strftime("%Y%m%d-%H%M%S")
+            name, n = f"{stamp}.yaml", 1
+            while (d / name).exists():
+                name, n = f"{stamp}-{n}.yaml", n + 1
+            (d / name).write_bytes(p.read_bytes())
+        tmp = p.with_suffix(p.suffix + ".tmp")
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        tmp.replace(p)
+    return name
 
 
 def _errors(text: str) -> list[dict]:
@@ -226,7 +256,8 @@ def home(request: Request):
     if not signed_in(request):
         return RedirectResponse("/admin/prihlaseni", status_code=303)
     p = config.path()
-    text = p.read_text(encoding="utf-8") if p.exists() else ""
+    data = p.read_bytes() if p.exists() else None
+    text = data.decode("utf-8") if data else ""
     try:
         from ..zdroje import queries
         runs = queries.behy()
@@ -238,7 +269,8 @@ def home(request: Request):
         log.exception("administrace: počet čekajících karet")
         cards = None
     return tpl.TemplateResponse(request, "admin/config.html", {
-        "text": text, "path": p, "writable": os.access(p.parent, os.W_OK), "versions": versions()[:30],
+        "otisk": config.otisk_dat(data) if data is not None else "", "bezi": config.otisk_behu(),
+        "jde_pouzit": prevzeti.server is not None, "text": text, "path": p, "writable": os.access(p.parent, os.W_OK), "versions": versions()[:30],
         "errors": _errors(text) if text else [], "runs": runs, "sources": config.get().zdroje, "cards": cards,
     }, headers={"Cache-Control": "no-store"})
 
@@ -246,12 +278,14 @@ def home(request: Request):
 class Text(BaseModel):
     text: str
     zdroj: str | None = None
+    otisk: str | None = None      # the version the editor was opened with
 
 
 @router.post("/api/kontrola")
 def check(request: Request, body: Text):
     _guard(request, write=True)
-    return {"chyby": _errors(body.text)}
+    return {"chyby": _errors(body.text), "varovani": [
+        {"kde": kde, "chyba": f"proměnná {name} není nastavená (.env na serveru)"} for kde, name in config.nenastavene(body.text)]}
 
 
 @router.post("/api/ulozit")
@@ -261,10 +295,38 @@ def store(request: Request, body: Text):
     if errs:
         return JSONResponse({"ulozeno": False, "chyby": errs}, status_code=422)
     try:
-        save(body.text)
+        name = save(body.text, body.otisk or "")
+    except Zmeneno:
+        p = config.path()
+        data = p.read_bytes() if p.exists() else b""
+        ted = data.decode("utf-8", "replace")
+        diff = difflib.unified_diff(ted.splitlines(), body.text.splitlines(), "v souboru", "v editoru", lineterm="", n=2)
+        return JSONResponse({"ulozeno": False, "chyby": [], "konflikt": True, "text": ted, "rozdil": "\n".join(diff),
+                             "otisk": config.otisk_dat(data) if data else ""}, status_code=409)
     except OSError as e:
         return JSONResponse({"ulozeno": False, "chyby": [{"kde": "(soubor)", "chyba": str(e)}]}, status_code=500)
-    return {"ulozeno": True, "chyby": [], "poznamka": "Uloženo. Změna se projeví po restartu webu a úloh."}
+    return {"ulozeno": True, "chyby": [], "otisk": config.otisk_dat(body.text.encode()),
+            "verze": {"name": name, "when": _kdy_verze(name)} if name else None}
+
+
+@router.get("/api/stav")
+def state(request: Request):
+    """Which configuration runs and which is saved (the page waits by it for the restart)."""
+    _guard(request)
+    return {"bezi": config.otisk_behu(), "soubor": config.otisk()}
+
+
+@router.post("/api/pouzit")
+def apply(request: Request):
+    """Restart this web with the saved file, if the web would start with it."""
+    _guard(request, write=True)
+    if prevzeti.server is None:
+        raise HTTPException(409, "Tenhle web se umí znovu spustit jen pod `petka serve`; restartujte ho na serveru.")
+    if chyba := prevzeti.zkouska("petka.web.app"):
+        return JSONResponse({"detail": f"S uloženou konfigurací by web nenaběhl, běží dál se starou: {chyba}"},
+                            status_code=422)
+    log.info("administrace: web se spouští znovu s uloženou konfigurací")
+    return JSONResponse({"otisk": config.otisk()}, background=BackgroundTask(prevzeti.pozadat))
 
 
 @router.get("/api/verze/{name}")
@@ -292,6 +354,96 @@ def try_source(request: Request, body: Text):
         return JSONResponse({"chyba": f"Zdroj {body.zdroj!r} v konfiguraci není."}, status_code=404)
     from ..zdroje import jobs
     return jobs.zkusit(z, limit=20)
+
+
+# --- tasks ------------------------------------------------------------------------------------
+
+def _hm(t: dt.datetime | None) -> str:
+    return f"{cas.mistni(t):%-d. %-m. %H:%M}" if t else ""
+
+
+def _trvani(b: dict) -> str:
+    s = int((b["konec"] - b["zacatek"]).total_seconds()) if b.get("konec") else 0
+    return f"{s} s" if s < 120 else f"{round(s / 60)} min"
+
+
+def ulohy_stav(conn, now: dt.datetime | None = None) -> list[dict]:
+    """Every scheduled task (as `petka scheduler --plan`): schedule, next run, last run, request."""
+    from ..beh import cron, pozadavky, ulohy
+    now = now or cas.ted()
+    last = {r["uloha"]: r for r in conn.execute(
+        "SELECT DISTINCT ON (uloha) uloha, zacatek, konec, ok, souhrn, polozky, chyby FROM beh "
+        "ORDER BY uloha, zacatek DESC").fetchall()}
+    asked = pozadavky.posledni(conn)
+    out = []
+    for u in ulohy.ULOHY:
+        if not u.rozvrh:
+            continue
+        b, p = last.get(u.name), asked.get(u.name)
+        ceka = bool(p and not p["prevzato"])
+        out.append({
+            "id": u.name, "popis": u.popis, "rozvrh": u.rozvrh, "pristi": cron.parse(u.rozvrh).next(now),
+            "beh": b and {**b, "kdy": _hm(b["zacatek"]), "trvani": _trvani(b)},
+            "pozde": bool(b and b["konec"] and now - b["konec"] > u.mezera),
+            "ceka": ceka, "dlouho": ceka and now - p["vytvoreno"] > dt.timedelta(minutes=2),
+            # started on request and nothing recorded since: it runs (a run is recorded at its end)
+            "spusteno": _hm(p["prevzato"]) if p and p["prevzato"] and now - p["prevzato"] < dt.timedelta(hours=6)
+            and not (b and b["konec"] and b["konec"] > p["prevzato"]) else "",
+        })
+    return sorted(out, key=lambda x: x["pristi"])
+
+
+def _planovac(conn) -> dt.datetime | None:
+    """When the scheduler was last seen: its watchdog's last run (every 15 minutes)."""
+    return conn.execute("SELECT max(konec) AS t FROM beh WHERE uloha = 'hlidac'").fetchone()["t"]
+
+
+def _odlozene() -> list[dict]:
+    from ..sections import enabled
+    if not enabled("usneseni"):
+        return []
+    from ..usneseni import jobs
+    return jobs.odlozene()
+
+
+STAVY = {"zadano": "Úloha čeká na plánovač, spustí ji do minuty.", "ceka": "Úloha už na spuštění čeká.",
+         "uvolneno": "Dokument se zkusí znovu při příštím běhu úlohy „update“.",
+         "neni": "Dokument už mezi odloženými není."}
+
+
+@router.get("/ulohy", response_class=HTMLResponse)
+def tasks_page(request: Request, stav: str = ""):
+    prihlaseny(request)
+    from .. import db
+    with db.pool().connection() as conn:
+        rows, videl = ulohy_stav(conn), _planovac(conn)
+    chybi = videl is None or cas.ted() - videl > dt.timedelta(minutes=20)
+    return tpl.TemplateResponse(request, "admin/ulohy.html", {
+        "rows": rows, "videl": _hm(videl), "planovac_chybi": chybi, "odlozene": _odlozene(),
+        "zprava": STAVY.get(stav), "pasmo": cas.pasmo().key,
+    }, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/ulohy/spustit")
+def run_task(request: Request, uloha: str = Form()):
+    kdo = prihlaseny(request)
+    _own_origin(request)
+    from ..beh import pozadavky, ulohy
+    if uloha not in ulohy.BY_NAME:
+        raise HTTPException(404)
+    stav = "zadano" if pozadavky.pridat(uloha, kdo) else "ceka"
+    return RedirectResponse(f"/admin/ulohy?stav={stav}", status_code=303)
+
+
+@router.post("/ulohy/uvolnit")
+def release_document(request: Request, klic: str = Form()):
+    prihlaseny(request)
+    _own_origin(request)
+    from ..sections import enabled
+    if not enabled("usneseni"):
+        raise HTTPException(404)
+    from ..usneseni import jobs
+    return RedirectResponse(f"/admin/ulohy?stav={'uvolneno' if jobs.uvolnit(klic) else 'neni'}", status_code=303)
 
 
 @router.get("/api/schema")

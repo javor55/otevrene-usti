@@ -1,28 +1,40 @@
 {% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
 {% block title %}Konfigurace – administrace{% endblock %}
 {% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
 {% block main %}
 <section class="adm">
-  <div class="adm-top">
-    <h1>Konfigurace portálu</h1>
-    <form method="post" action="/admin/odhlaseni"><button type="submit" class="adm-link">Odhlásit</button></form>
-  </div>
+  {{ nav("config") }}
+  <h1>Konfigurace portálu</h1>
   {% if cards is not none %}<p class="adm-cards"><a href="/admin/deska">Karty úřední desky ke kontrole</a>
     {%- if cards %}: <b>{{ cards }}</b> {{ 'čeká' if cards == 1 or cards > 4 else 'čekají' }} na vydání nebo zahození{% else %}: žádná nečeká{% endif %}</p>{% endif %}
   <p class="adm-note">Soubor <code>{{ path }}</code>. Kontroluje se při psaní podle stejného schématu jako
-    <code>petka config validate</code>; neplatný soubor se neuloží. Změna se projeví po restartu webu a úloh.
+    <code>petka config validate</code>; neplatný soubor se neuloží. Uložená změna se na webu projeví po použití, plánovač úloh si ji převezme sám do minuty.
     Popis polí: <a href="/admin/api/schema">schéma</a>, návod ke zdrojům: <a href="{{ PORTAL.repozitar }}/blob/main/docs/ZDROJE.md">ZDROJE.md</a>.</p>
   {% if not writable %}<p class="adm-err" role="alert">Do složky s konfigurací nejde zapisovat: uložení selže. Připojte ji jako zapisovatelný svazek.</p>{% endif %}
 
+  <div id="pouzit-box" class="adm-box" data-bezi="{{ bezi }}" data-jde="{{ 1 if jde_pouzit else 0 }}"{% if otisk == bezi %} hidden{% endif %}>
+    <p id="pouzit-text">Web běží se starší verzí konfigurace, než je uložená.{% if not jde_pouzit %} Použije ji po restartu na serveru (<code>docker compose restart web</code>).{% endif %}</p>
+    {% if jde_pouzit %}<button type="button" id="pouzit">Použít změny</button> <small>Web se znovu spustí, pár sekund nebude dostupný.</small>{% endif %}
+  </div>
+
   <div class="adm-grid">
     <div class="adm-editor">
-      <textarea id="cfg" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Konfigurace (YAML)">{{ text }}</textarea>
+      <textarea id="cfg" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Konfigurace (YAML)" data-otisk="{{ otisk }}">
+{{ text }}</textarea>
       <div class="adm-bar">
         <button type="button" id="ulozit">Uložit</button>
         <button type="button" id="zahodit" class="adm-link">Zahodit změny</button>
         <span id="stav" role="status" aria-live="polite"></span>
       </div>
+      <div id="konflikt" class="adm-box" role="alert" hidden>
+        <p><b>Neuloženo.</b> Soubor mezitím změnil někdo jiný. Rozdíl mezi souborem (−) a editorem (+):</p>
+        <pre id="rozdil"></pre>
+        <button type="button" id="prepsat">Přepsat mou verzí</button>
+        <button type="button" id="nacist" class="adm-link">Načíst verzi ze souboru, moje změny zahodit</button>
+      </div>
       <ul id="chyby" class="adm-errors" aria-live="polite">{% for e in errors %}<li><b>{{ e.kde }}</b>: {{ e.chyba }}</li>{% endfor %}</ul>
+      <ul id="varovani" class="adm-warnings" aria-live="polite"></ul>
     </div>
 
     <aside class="adm-side">
@@ -45,12 +57,10 @@
         <input id="zkusit-id" placeholder="id zdroje"> <button type="button" id="zkusit">Vyzkoušet</button></p>
 
       <h2>Historie</h2>
-      {% if versions %}
-      <ul class="adm-versions">
-        {% for v in versions %}<li><button type="button" class="adm-link" data-verze="{{ v.name }}">{{ v.when.isoformat(sep=' ') }}</button></li>{% endfor %}
+      <ul class="adm-versions" id="verze">
+        {% for v in versions %}<li><button type="button" class="adm-link" data-verze="{{ v.name }}">{{ v.when }}</button></li>{% endfor %}
       </ul>
-      <p class="adm-note">Kliknutím se verze načte do editoru; uloží se až tlačítkem Uložit.</p>
-      {% else %}<p>Zatím žádné uložené verze.</p>{% endif %}
+      <p class="adm-note">Předchozí verze souboru. Kliknutím se verze načte do editoru; uloží se až tlačítkem Uložit.</p>
     </aside>
   </div>
 

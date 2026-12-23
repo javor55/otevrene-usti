@@ -13,7 +13,6 @@ import os
 import sys
 
 from .section import Command
-from .sections import REGISTRY
 
 
 def trusted_proxies() -> str:
@@ -31,9 +30,21 @@ def trusted_proxies() -> str:
 
 def serve(a) -> None:
     import uvicorn
-    # no access log: it would keep visitors' IP addresses next to their searches
-    uvicorn.run("petka.web.app:app", host=a.host, port=a.port, proxy_headers=True,
-                forwarded_allow_ips=trusted_proxies(), access_log=False)
+
+    from . import prevzeti
+    # no access log: it would keep visitors' IP addresses next to their searches; an MCP client's
+    # open stream must not hold the end of the process
+    server = prevzeti.server = uvicorn.Server(uvicorn.Config(
+        "petka.web.app:app", host=a.host, port=a.port, proxy_headers=True,
+        forwarded_allow_ips=trusted_proxies(), access_log=False, timeout_graceful_shutdown=8))
+    try:
+        server.run()
+    except KeyboardInterrupt:
+        pass
+    if not server.started:
+        sys.exit(3)
+    if prevzeti.vyzadano():
+        prevzeti.nahradit()
 
 
 def _serve_args(p) -> None:
@@ -42,6 +53,7 @@ def _serve_args(p) -> None:
 
 
 def bootstrap(a) -> None:
+    from .sections import REGISTRY
     for s in REGISTRY:
         if s.bootstrap:
             s.bootstrap()
@@ -62,6 +74,22 @@ def hlidac(a) -> int:
     return watchdog.main(a)
 
 
+def zdravi(a) -> int:
+    """The healthcheck of the scheduler's container: its watchdog has run lately, or the scheduler
+    has only just started (then Docker's start_period hides the answer)."""
+    from . import db
+    try:
+        with db.connect(connect_timeout=5) as conn:
+            ok = conn.execute("SELECT max(konec) > now() - interval '20 minutes' AS ok FROM beh "
+                              "WHERE uloha = 'hlidac'").fetchone()["ok"]
+    except Exception as e:  # noqa: BLE001 (the reason goes to `docker inspect`)
+        print(f"databáze: {e}", file=sys.stderr)
+        return 1
+    if not ok:
+        print("hlídač se 20 minut neozval", file=sys.stderr)
+    return 0 if ok else 1
+
+
 def scheduler(a) -> int:
     from .beh import scheduler as sch
     return sch.main(a)
@@ -72,20 +100,27 @@ def _scheduler_args(p) -> None:
     sch._args(p)
 
 
+def _config_error(e) -> None:
+    print(f"{e.path}: neplatná konfigurace", file=sys.stderr)
+    for loc, msg in e.errors:
+        print(f"  {loc or '(celek)'}: {msg}", file=sys.stderr)
+
+
 def config_cmd(a) -> int:
     from . import config
     if a.akce == "schema":
         print(config.schema_json())
         return 0
     try:
-        c = config.load(a.soubor)
+        c = config.load()                    # main() has set PETKA_CONFIG to `a.soubor`
+        from .sections import config_errors
+        if errors := config_errors(c):
+            raise config.ConfigError(str(config.path()), errors)
     except config.ConfigError as e:
-        print(f"{e.path}: neplatná konfigurace", file=sys.stderr)
-        for loc, msg in e.errors:
-            print(f"  {loc or '(celek)'}: {msg}", file=sys.stderr)
+        _config_error(e)
         return 1
     u = c.uzemi
-    print(f"OK {a.soubor or config.path()}: {c.portal.nazev}, {u.obec.nazev}, "
+    print(f"OK {config.path()}: {c.portal.nazev}, {u.obec.nazev}, "
           f"obvodů {len(u.obvody)}, webů {len(u.weby) or 1}, orgánů {len(c.organy)}, "
           f"vypnuté sekce: {', '.join(k for k, s in c.sekce.items() if not s.zapnuto) or 'žádné'}")
     if c.sekce_zapnuta("rozpocet"):
@@ -101,6 +136,8 @@ def config_cmd(a) -> int:
             dt.date.fromisoformat(str(od))
         except ValueError:
             print(f"  pozor: sekce.usneseni.od „{od}“ není datum RRRR-MM-DD", file=sys.stderr)
+    for kde, name in config.nenastavene(config.path().read_text(encoding="utf-8")):
+        print(f"  pozor: {kde}: proměnná {name} není nastavená (.env)", file=sys.stderr)
     # what a public launch needs and the schema can't require (empty in the examples on purpose)
     if not c.portal.kontakt:
         print("  pozor: portal.kontakt je prázdný (patička, stránka Soukromí, security.txt)", file=sys.stderr)
@@ -201,12 +238,14 @@ PORTAL = [
     Command("beh", "run a scheduled task: record the run, notify, report errors to GlitchTip (petka.beh)",
             beh, _beh_args),
     Command("hlidac", "check that every scheduled task ran; heartbeat to Uptime Kuma", hlidac),
+    Command("zdravi", "healthcheck of the scheduler: exit 0 when its watchdog ran in the last 20 minutes", zdravi),
     Command("scheduler", "run the scheduled tasks and sources on their schedules (without Kubernetes; petka.beh.scheduler)",
             scheduler, _scheduler_args),
 ]
 
 
 def commands() -> list[Command]:
+    from .sections import REGISTRY
     out = []
     for s in REGISTRY:
         if s.commands:
@@ -214,10 +253,10 @@ def commands() -> list[Command]:
     return out + PORTAL
 
 
-def parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="usneseni")
+def parser(cmds: list[Command] | None = None) -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="petka")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in commands():
+    for c in commands() if cmds is None else cmds:
         p = sub.add_parser(c.name, help=c.help)
         c.args(p)
         p.set_defaults(run=c.run)
@@ -226,11 +265,27 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    a = parser().parse_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:2] == ["config", "validate"] and len(argv) > 2:
+        os.environ["PETKA_CONFIG"] = argv[2]        # the file to check, not the one that runs
+    from .config import ConfigError
+    try:
+        a = parser().parse_args(argv)
+    except ConfigError as e:
+        # no usable configuration: what makes or checks one still works, the rest says what is wrong
+        if argv[:1] not in (["config"], ["mesto"]):
+            _config_error(e)
+            sys.exit(2)
+        a = parser([c for c in PORTAL if c.name in ("config", "mesto")]).parse_args(argv)
     # GlitchTip from the first line: a crash at start-up or outside a job's units is reported too
     from .beh import sentry_init
     sentry_init(a.cmd)
-    sys.exit(a.run(a) or 0)
+    try:
+        code = a.run(a) or 0
+    finally:
+        if used := sys.modules.get("petka.db"):
+            used.close()                  # an open pool would hold the process for another 20 s
+    sys.exit(code)
 
 
 if __name__ == "__main__":

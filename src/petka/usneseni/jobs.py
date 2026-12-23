@@ -422,10 +422,9 @@ def update() -> None:
     enrich = pipeline.can_enrich()       # without a model the meetings load without derived titles
     todo = [mid for mid in todo if not (store.text_path(mid).exists() and store.extracted(mid, "parse")
                                         and (store.extracted(mid, "enrich") or not enrich))]
-    attempts = _attempts()
     for mid in todo:
-        key = f"{mid}:{store.text_sha(mid) if store.text_path(mid).exists() else 'scan'}"
-        if attempts.get(key, 0) >= MAX_ATTEMPTS:
+        key = _attempt_key(mid)
+        if _attempts().get(key, 0) >= MAX_ATTEMPTS:
             failures.append(f"{mid}: gave up after {MAX_ATTEMPTS} attempts, needs a person")
             continue
         try:
@@ -434,8 +433,9 @@ def update() -> None:
         except Exception as e:
             log.exception("process %s failed", mid)
             failures.append(f"{mid}: {e}")
+            attempts = _attempts()           # read again: a person may have released another one
             attempts[key] = attempts.get(key, 0) + 1
-            store._write(store.DATA / "attempts.json", json.dumps(attempts, indent=1))
+            _save_attempts(attempts)
     try:  # places → geometry; only new strings go to ČÚZK, the rest comes from geo_cache.json
         from . import geo
         geo.build()
@@ -460,6 +460,34 @@ MAX_ATTEMPTS = 2  # paid API calls per meeting and text version before a person 
 def _attempts() -> dict:
     p = store.DATA / "attempts.json"
     return json.loads(p.read_text()) if p.exists() else {}
+
+
+def _save_attempts(attempts: dict) -> None:
+    store._write(store.DATA / "attempts.json", json.dumps(attempts, indent=1))
+
+
+def _attempt_key(mid: str) -> str:
+    return f"{mid}:{store.text_sha(mid) if store.text_path(mid).exists() else 'scan'}"
+
+
+def odlozene() -> list[dict]:
+    """Documents `update` has given up on in their present version (/admin/ulohy)."""
+    out = []
+    for key, n in _attempts().items():
+        mid = key.rsplit(":", 1)[0]
+        if n >= MAX_ATTEMPTS and key == _attempt_key(mid):
+            out.append({"klic": key, "jednani": mid, "pokusu": n})
+    return sorted(out, key=lambda x: x["jednani"])
+
+
+def uvolnit(key: str) -> bool:
+    """Let the next `update` try the document again."""
+    attempts = _attempts()
+    if key not in attempts:
+        return False
+    del attempts[key]
+    _save_attempts(attempts)
+    return True
 
 
 def _report(changed, processed, failures) -> None:

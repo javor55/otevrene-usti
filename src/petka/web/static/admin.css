@@ -1,5 +1,4 @@
 .adm { margin: 2rem 0 4rem; }
-.adm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .adm-note { color: #555; max-width: 70ch; }
 .adm-err { color: #b00020; }
 .adm-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); gap: 1.5rem; margin-top: 1rem; }
@@ -14,6 +13,20 @@
 .adm-errors { color: #b00020; padding-left: 1.2rem; }
 .adm-sources, .adm-versions { list-style: none; padding: 0; }
 .adm-sources li { margin-bottom: .9rem; }
-.adm-preview pre { max-height: 60vh; overflow: auto; background: #f5f6f7; padding: 1rem; border-radius: 6px; font-size: 12px; }
+.adm-preview pre { max-height: 60vh; overflow: auto; background: #f5f6f7; color: #191c1f; padding: 1rem; border-radius: 6px; font-size: 12px; }
 .adm-login form { display: grid; gap: .5rem; max-width: 22rem; }
 .adm-login input { padding: .5rem; }
+.adm-nav { display: flex; gap: 1.2rem; align-items: baseline; flex-wrap: wrap; padding-bottom: .6rem; margin-bottom: 1.2rem; border-bottom: 1px solid #c8ccd0; }
+.adm-nav a[aria-current] { font-weight: 700; color: inherit; text-decoration: none; }
+.adm-nav form { margin-left: auto; }
+.adm-nav button { cursor: pointer; background: none; color: inherit; border: none; padding: 0; text-decoration: underline; font: inherit; }
+.adm-box { border: 1px solid #c8ccd0; border-left: 4px solid #191c1f; border-radius: 6px; padding: .75rem 1rem; margin: 1rem 0; }
+.adm-box p { margin: 0 0 .5rem; }
+.adm-box pre { max-height: 40vh; overflow: auto; background: #f5f6f7; color: #191c1f; padding: .75rem; font-size: 12px; }
+.adm-ok { color: #1b6e3c; }
+.adm-table { overflow-x: auto; }
+.adm-table table { width: 100%; border-collapse: collapse; }
+.adm-table th, .adm-table td { text-align: left; vertical-align: top; padding: .7rem 1rem .7rem 0; border-bottom: 1px solid #e3e6e8; }
+.adm-table ul { margin: .3rem 0; padding-left: 1.2rem; }
+.adm-table form button { white-space: nowrap; }
+.adm-warnings { color: #7a4b00; padding-left: 1.2rem; }

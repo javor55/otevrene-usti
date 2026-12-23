@@ -247,3 +247,19 @@ něco, co udělal jiný provozovatel.
 
 **Zatím ne:** vlastní logo v hlavičce (`znacka.logo`) musí být pořád ve `static/`. Dokumentace API načítá vzhled
 z cizího serveru (ID-026 v AUDIT_TICKETS.md); stránka Soukromí to do té doby přiznává.
+
+## 15. Administrace bez příkazové řádky a provoz, který o sobě mluví pravdu (23. 12. 2026)
+
+**Co:**
+- `/admin`: tlačítko „Použít změny“, ochrana před přepsáním cizí úpravy, varování na nenastavené proměnné,
+  správné hlášky po vypršení přihlášení.
+- `/admin/ulohy`: co kdy běží, jak to dopadlo, „Spustit teď“, odložené dokumenty.
+- Plánovač si novou konfiguraci převezme sám; úloha končí hned, dřív ještě 20 sekund čekala na uzavření spojení.
+- Výpadek databáze je stránka „Data teď nejsou dostupná“ do 5 sekund a kontejner hlásí `unhealthy`.
+- Bezpečnostní hlavičky (CSP) a dokumentace API bez cizích serverů.
+
+**Proč:** portál má jít spravovat z prohlížeče. Kdo nemá přístup na server, dřív změnu uložil, ale nikdy neuviděl, a o
+selhané úloze se dozvěděl jen z databáze.
+
+**Zatím ne:** při použití nové konfigurace web pár sekund neodpovídá (jeden proces). Se dvěma kopiemi webu by se
+musela restartovat každá zvlášť.

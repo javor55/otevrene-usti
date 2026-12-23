@@ -28,7 +28,7 @@ def own() -> Path | None:
     """The town's directory with members.yaml, funkce.yaml, aliases.yaml (`sekce.usneseni.clenove`)."""
     from .. import config
     p = (getattr(config.get().sekce.get("usneseni"), "model_extra", None) or {}).get("clenove")
-    return (ROOT / p) if p else None
+    return config.soubor(p) if p else None
 
 
 @dataclass(frozen=True)

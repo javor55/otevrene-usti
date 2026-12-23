@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dokumentace API – {{ SITE_NAME }}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="{{ asset('swagger/swagger-ui.css') }}">
+</head>
+<body>
+<p style="font: 16px/1.4 sans-serif; margin: 1rem 1.25rem 0"><a href="/data">Zpět na Data a API</a></p>
+<div id="swagger-ui" data-openapi="{{ openapi }}"></div>
+<script src="{{ asset('swagger/swagger-ui-bundle.js') }}"></script>
+<script src="{{ asset('swagger/start.js') }}"></script>
+</body>
+</html>

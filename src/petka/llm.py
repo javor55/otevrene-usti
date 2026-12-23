@@ -34,6 +34,14 @@ class LLMError(RuntimeError):
 # --- usage (per thread, across adapters: one card is written by one model and checked by another)
 
 _usage = threading.local()
+_celkem = {"calls": 0, "input": 0, "output": 0}      # the whole process, every thread
+_celkem_lock = threading.Lock()
+
+
+def spotreba() -> dict:
+    """What this process has used so far: a scheduled task is a process, so its run (petka.beh)."""
+    with _celkem_lock:
+        return dict(_celkem)
 
 
 def track_usage() -> dict:
@@ -44,6 +52,10 @@ def track_usage() -> dict:
 
 
 def _add_usage(u: dict, usd: float = 0.0) -> None:
+    with _celkem_lock:
+        _celkem["calls"] += 1
+        _celkem["input"] += sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        _celkem["output"] += u.get("output_tokens") or 0
     t = getattr(_usage, "totals", None)
     if t is not None:
         t["calls"] += 1
@@ -147,7 +159,12 @@ class AnthropicAPI(LLM):
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
         ) as stream:
-            return stream.get_final_message()
+            msg = stream.get_final_message()
+        # here, not after the answer is checked: a refused or invalid one is paid for as well
+        u = msg.usage
+        _add_usage({k: getattr(u, k, None) for k in ("input_tokens", "output_tokens", "cache_read_input_tokens",
+                                                     "cache_creation_input_tokens")})
+        return msg
 
 
 def too_complex(e: Exception) -> bool:
@@ -367,15 +384,16 @@ class OpenAICompatible(LLM):
 
     def _finish(self, res: dict, schema: dict) -> dict:
         import jsonschema
+        u = res.get("usage") or {}
+        cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0      # part of prompt_tokens
+        _add_usage({"input_tokens": (u.get("prompt_tokens") or 0) - cached, "output_tokens": u.get("completion_tokens"),
+                    "cache_read_input_tokens": cached})
         choice = (res.get("choices") or [{}])[0]
         msg = choice.get("message") or {}
         if msg.get("refusal"):
             raise LLMError(f"refused: {msg['refusal']}")
         if choice.get("finish_reason") == "length":
             raise LLMError("output truncated at max_tokens")
-        u = res.get("usage") or {}
-        _add_usage({"input_tokens": u.get("prompt_tokens"), "output_tokens": u.get("completion_tokens"),
-                    "cache_read_input_tokens": (u.get("prompt_tokens_details") or {}).get("cached_tokens")})
         log.info("llm %s model=%s in=%s out=%s", self.backend, res.get("model"), u.get("prompt_tokens"),
                  u.get("completion_tokens"))
         text = msg.get("content") or ""

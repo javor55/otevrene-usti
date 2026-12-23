@@ -75,7 +75,7 @@ hned ověřit opravu. Stránky, které obsah dokreslují JavaScriptem, tímhle f
 ## 3. Vyzkoušet a stáhnout
 
 ```bash
-petka config validate config/portal.yaml   # je konfigurace v pořádku?
+petka config validate config/portal.yaml   # je konfigurace v pořádku? (i proměnné ${…}, které chybí)
 petka zdroj seznam                         # nastavené zdroje
 petka zdroj vyzkouset akce-mesta           # stáhne a ukáže prvních 5 záznamů, nic neuloží
 petka zdroj stahnout akce-mesta            # stáhne a uloží (bez id: všechny zapnuté)
@@ -91,6 +91,9 @@ běhů, chyba jde do GlitchTipu a ntfy a hlídač ohlásí zdroj, který dlouho 
 
 - Záznam se pozná podle `klic`; změna se uloží, nic se neduplikuje.
 - Záznam, který ze zdroje zmizel, se označí jako sejmutý (`po_zmizeni: ponechat` ho nechá).
+- Zdroj, který z konfigurace odeberete nebo vypnete (`zapnuto: false`), se přestane stahovat a jeho záznamy hned
+  zmizí z webu, RSS, API i MCP, protože by už nebyly aktuální. Nemažou se: po zapnutí se vrátí a jako archiv jsou
+  na `/api/v1/zaznamy?vse=true&zdroj=<id>`.
 - Když zdroj vrátí méně než `min_podil` (výchozí 70 %) záznamů než minule, nic se neuloží
   a běh skončí chybou: zdroj nejspíš vrátil jen část. Po skutečném úbytku `--force`.
 - Ptá se jen na změnu (`ETag`, `Last-Modified`), pokud to zdroj umí. Po změně nastavení zdroje

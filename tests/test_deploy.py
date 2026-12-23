@@ -84,3 +84,30 @@ def test_every_task_runs_through_beh_and_is_registered():
         assert {"DATABASE_URL", "SENTRY_DSN", "NTFY_URL"} <= env, name
     assert set(jobs) == {n for n in BY_NAME if not n.startswith("zdroj-")}
     assert _raw_command(_cronjobs()["hlidac"]) == "hlidac"
+
+
+# --- the environment -------------------------------------------------------------------------
+
+def _read_variables() -> set[str]:
+    """Every environment variable src/ reads: os.environ, `env` of petka.llm, names in a tuple."""
+    out = set()
+    for f in (ROOT / "src").rglob("*.py"):
+        text = f.read_text(encoding="utf-8")
+        out |= set(re.findall(r"""\benv(?:iron)?(?:\.(?:get|pop)\(|\[)["']([A-Z][A-Z0-9_]+)["']""", text))
+        for names in re.findall(r"environ\.get\(k[^)]*\) for k in \(([^)]*)\)", text):
+            out |= set(re.findall(r'"([A-Z_]+)"', names))
+    return out
+
+
+def test_every_variable_is_documented():
+    names = _read_variables()
+    assert {"PUBLIC_URL", "LLM_MODEL", "NDIC_URL", "ADMIN_TOKEN"} <= names            # the search finds them
+    doc = (ROOT / "docs" / "NASAZENI.md").read_text(encoding="utf-8")
+    assert not sorted(n for n in names if f"`{n}" not in doc)
+
+
+def test_the_example_env_has_only_what_something_reads():
+    text = (ROOT / ".env.example").read_text(encoding="utf-8")
+    compose = "".join((ROOT / f).read_text(encoding="utf-8") for f in ("docker-compose.yml", "docker-compose.https.yml"))
+    offered = set(re.findall(r"^#?\s?([A-Z][A-Z0-9_]+)=", text, re.M))
+    assert "DB_PASSWORD" in offered and not offered - _read_variables() - set(re.findall(r"\$\{([A-Z_]+)", compose))

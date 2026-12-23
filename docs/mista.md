@@ -132,12 +132,30 @@ otevřených zdrojů (`src/petka/mista/doplnky.py`):
 
 | `hours_from` | zdroj | jak se páruje |
 |---|---|---|
-| `mesto` | ruční seznam úřadů a institucí města v `data/mista/hodiny.json`: úřední hodiny magistrátu a obvodů, knihovny, bazény…, každá doba se stránkou, odkud je, a dnem ověření | podle `id` místa |
+| `mesto` | ruční seznam úřadů a institucí města, soubor `sekce.mista.hodiny` v konfiguraci (viz níže): úřední hodiny magistrátu a obvodů, knihovny, bazény…, každá doba se stránkou, odkud je, a dnem ověření | podle `id` místa |
 | `alltheplaces` | [All The Places](https://www.alltheplaces.xyz/) (CC0): oficiální vyhledávače poboček řetězců (Albert, Lidl, Dr.Max, Česká pošta, banky…), jednou týdně | nejbližší místo do 100 m, jehož název obsahuje značku řetězce; u pošty nejbližší pošta |
 | `web` | vlastní web místa (jeho `web` z OSM, ne Facebook ani Instagram), jen když stránka dobu uvádí jako strukturovaná data schema.org (`openingHoursSpecification`, `openingHours`) | podle `web` místa |
 
 Doba z webu se vezme, jen když vypadá věrohodně (každý úsek aspoň 30 minut, nic neotevírá mezi půlnocí a pátou, přes půlnoc nejdéle do šesti). Úloha chodí jen na veřejné adresy http(s), i po přesměrování. OSM má vždy přednost; ze zdrojů `mesto` před `alltheplaces` před `web`. Zdroj, který se ten
 týden nepodaří načíst, nechá doplňky z minula. Chybějící dobu je nejlepší doplnit přímo do OSM.
+
+### Vlastní seznam otevíracích dob
+
+Seznam je soubor JSON vedle konfigurace (`konfigurace/hodiny.json`) nebo v repozitáři; bez něj se zdroj `mesto`
+přeskočí:
+
+```yaml
+sekce:
+  mista: {hodiny: hodiny.json}
+```
+
+```json
+{"places": [{"id": "w123456", "name": "Magistrát města", "hours": "Mo,We 08:00-17:00; Tu,Th 08:00-14:00",
+             "url": "https://www.mesto.cz/uredni-hodiny", "checked": "2026-12-01", "phone": "+420 475 271 111"}]}
+```
+
+`id` je místo v exportu (`n…`, `w…`, `r…` podle OSM), `hours` má tvar `opening_hours` z OSM, `url` je stránka, odkud
+doba je. `phone` a `web` jsou nepovinné. Id, které v exportu není, úloha vypíše jako `unknown_ids`.
 
 ## Licence
 

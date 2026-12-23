@@ -16,7 +16,7 @@
 {% endif %}<li>Neukládáme IP adresy ani to, co hledáte. Server nevede přístupový log.</li>
 {% if nas.admin %}<li>Správce portálu se přihlašuje do administrace. Jen tam se používá jedna technická cookie a po pokusu o přihlášení se IP adresa drží 15 minut v paměti serveru, aby nešlo heslo hádat. Nikam se nezapisuje.</li>
 {% endif %}<li>Když se na serveru něco pokazí, zaznamenáme {% if nas.hlaseni %}adresu stránky a technický popis chyby, bez IP adresy. {% if s.chyby %}Záznamy jsou {{ s.chyby }}{% else %}Záznamy ukládá služba pro hlášení chyb, kterou provozovatel používá{% endif %}{% if s.chyby_dny %} a mažou se po {{ s.chyby_dny }} dnech{% endif %}.{% else %}jen technický popis chyby do logu serveru, bez IP adresy.{% endif %}</li>
-<li>Stránky nenačítají nic od třetích stran, písma, ikony i mapy jsou z našeho serveru. Výjimkou je technická <a href="/api/docs">dokumentace API</a>, jejíž vzhled se načítá z cdn.jsdelivr.net.</li>
+<li>Stránky nenačítají nic od třetích stran, písma, ikony i mapy jsou z našeho serveru.</li>
 <li>{% if nas.embed %}Hledaný dotaz zpracuje i server pro hledání podle smyslu{% if s.hledani %}, který běží {{ s.hledani }}{% else %}, který používá provozovatel{% endif %}. Dostane jen text dotazu, bez IP adresy.{% else %}Hledání běží přímo na serveru portálu. Dotazy se nikam dál neposílají.{% endif %}</li>
 </ul>
 

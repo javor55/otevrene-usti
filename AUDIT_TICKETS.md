@@ -2,7 +2,7 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
-**Hotové tickety (doplněno po auditu):** ID-001 až ID-012 (celé P0 a P1). Část 1 popisuje stav před opravami.
+**Hotové tickety (doplněno po auditu):** ID-001 až ID-012 (celé P0 a P1), z P2 ID-013 až ID-020, ID-023 a ID-025 až ID-029. Část 1 popisuje stav před opravami.
 
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
@@ -259,96 +259,104 @@ Společné pro všechny tickety:
 ## P2 – Medium
 
 ### [ID-013] Neukazovat jako aktuální záznamy odebraných a vypnutých zdrojů
+- **Stav:** Hotovo 23. 12. 2026: dotazy pro web, RSS, API i MCP berou jen zapnuté zdroje (`zdroje/queries.py`), archiv je na `vse=true`.
 - **Kategorie:** `Bug`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/zdroje/queries.py`, `src/petka/zdroje/web.py`, `src/petka/zdroje/obecne.py`, `src/petka/zdroje/jobs.py`, `docs/ZDROJE.md`, `tests/test_zdroje.py`
 - **Popis problému:** `queries.hledat()` a `o_ulici()` neberou ohled na konfiguraci. Když správce zdroj smaže nebo vypne, jeho záznamy mají v tabulce `zaznamy` navždy `stav = 'aktivni'`, protože „sejmutý“ stav nastaví jen další stažení. Zůstanou tak na `/novinky`, v RSS, na stránkách ulic a v API. **Ověřeno spuštěním:** záznam zdroje, který v konfiguraci není, se na `/novinky` vypsal s id místo názvu a odkaz „data zdroje“ vrátil 422. V Ústí to nastane po zániku obvodů 30. 4. 2027.
 - **Navrhované řešení:** Do dotazů pro web, RSS, API a MCP přidat ve výchozím stavu podmínku na id zdrojů, které jsou v konfiguraci zapnuté. Archiv odebraného zdroje zpřístupnit parametrem `vse=true`; neznámé id v něm nesmí vracet 422, pokud pro něj v databázi záznamy jsou. Záznamy nemazat. Chování popsat v `docs/ZDROJE.md`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Po odebrání nebo vypnutí zdroje zmizí jeho záznamy z `/novinky`, RSS, vlastních sekcí a stránek ulic (test).
-  - [ ] Přes `/api/v1/zaznamy?vse=true&zdroj=<id>` zůstanou dostupné.
-  - [ ] Po opětovném zapnutí se záznamy znovu ukážou.
+  - [x] Po odebrání nebo vypnutí zdroje zmizí jeho záznamy z `/novinky`, RSS, vlastních sekcí a stránek ulic (test).
+  - [x] Přes `/api/v1/zaznamy?vse=true&zdroj=<id>` zůstanou dostupné.
+  - [x] Po opětovném zapnutí se záznamy znovu ukážou.
 - **Závislosti:** Žádné
 
 ### [ID-014] Upozornění v prohlížeči bez názvu „Pětka“
+- **Stav:** Hotovo 23. 12. 2026: hlášky jmenují portál podle konfigurace, service worker má neutrální titulek.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/static/sw.js`, `src/petka/web/static/upozorneni.js`, `src/petka/web/templates/ulice/`
 - **Popis problému:** `sw.js:6` má výchozí titulek „Otevřená Pětka“. `upozorneni.js:115` radí „Pak Pětku otevřete z plochy“ a řádek 124 píše „Upozornění máte pro Pětku v prohlížeči zakázaná“. Uživatel v Ústí neví, o čem je řeč.
 - **Navrhované řešení:** V `upozorneni.js` číst název z atributu `data-portal` prvku na stránce (`SITE_NAME`) a věty upravit, aby název stál v 1. pádě („portál {název}“). V `sw.js` použít neutrální výchozí titulek „Upozornění portálu“.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `grep -rn "Pětk" src/petka/web/static/*.js` nic nenajde.
-  - [ ] S `usti.yaml` obsahují hlášky „Otevřené Ústí“.
+  - [x] `grep -rn "Pětk" src/petka/web/static/*.js` nic nenajde.
+  - [x] S `usti.yaml` obsahují hlášky „Otevřené Ústí“.
 - **Závislosti:** Žádné
 
 ### [ID-015] Administrace: správné hlášky po vypršení přihlášení a po uložení
+- **Stav:** Hotovo 23. 12. 2026: `admin.js` rozlišuje odpovědi serveru, po uložení má nový výchozí text a hlídá odchod s neuloženými změnami. Ověřeno v Playwrightu.
 - **Kategorie:** `Admin`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/static/admin.js`, `src/petka/web/templates/admin/config.html`
 - **Popis problému:** Skript nečte stav odpovědi. Po vypršení přihlášení vrací server 401 s `{"detail": …}`; `check()` pak ukáže „V pořádku, neuloženo.“ a uložení „Neuloženo: konfigurace má chyby.“ bez jediné chyby. Obě hlášky jsou nepravdivé. Konstanta `original` se po uložení neaktualizuje, takže „Zahodit změny“ vrátí text z doby před uložením. Při zavření stránky s neuloženými změnami se nic nezeptá.
 - **Navrhované řešení:** V `post()` rozlišit 401 (hláška „Přihlášení vypršelo, přihlaste se v nové záložce, text zůstane zde“), 403, 422 a 5xx. `original` změnit na proměnnou a po uložení ji nastavit na uložený text; doplnit nový řádek do historie. Při neuložených změnách použít `beforeunload`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Po smazání cookie ukáže kontrola i uložení hlášku o vypršení a text v editoru zůstane.
-  - [ ] „Zahodit změny“ po uložení vrátí poslední uloženou verzi.
-  - [ ] Chování ověřuje test v Playwrightu nebo popsaný ruční postup.
+  - [x] Po smazání cookie ukáže kontrola i uložení hlášku o vypršení a text v editoru zůstane.
+  - [x] „Zahodit změny“ po uložení vrátí poslední uloženou verzi.
+  - [x] Chování ověřuje test v Playwrightu nebo popsaný ruční postup.
 - **Závislosti:** Žádné
 
 ### [ID-016] Administrace: zabránit přepsání cizí změny
+- **Stav:** Hotovo 23. 12. 2026: uložení posílá otisk otevřené verze; při neshodě 409 s rozdílem, zápis je pod zámkem souboru. Přepsat jde jen verzi, kterou správce viděl.
 - **Kategorie:** `Admin`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/admin.py`, `src/petka/web/static/admin.js`, `src/petka/web/templates/admin/config.html`, `tests/test_admin.py`
 - **Popis problému:** `save()` přepíše soubor bez kontroly, zda se od otevření editoru nezměnil. Druhý správce nebo úprava přímo na serveru se tak ztratí z aktivní konfigurace (zůstane jen v historii) a nikdo se to nedozví.
 - **Navrhované řešení:** Stránka dostane sha256 načteného souboru a pošle ho při uložení. Při neshodě vrátit 409 s aktuálním textem; editor nabídne zobrazit rozdíl, načíst novou verzi nebo přepsat. Porovnání a zápis chránit zámkem souboru.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Uložení nad změněným souborem vrátí 409 a soubor se nezmění (test).
-  - [ ] Výslovné přepsání funguje a předchozí verze je v historii.
+  - [x] Uložení nad změněným souborem vrátí 409 a soubor se nezmění (test).
+  - [x] Výslovné přepsání funguje a předchozí verze je v historii.
 - **Závislosti:** Vyžaduje dokončení ID-015
 
 ### [ID-017] Použít novou konfiguraci bez příkazové řádky
+- **Stav:** Hotovo 23. 12. 2026: jinak než v návrhu: proces se nahradí sám sebou (`os.execv`, `src/petka/prevzeti.py`) místo ukončení a restartu Dockerem. Funguje tak i bez Dockeru a nepotřebuje `ADMIN_RESTART`. Plánovač nečeká na dlouhé úlohy: převezme je do nového procesu. Nová konfigurace se nejdřív zkusí spustit stranou.
 - **Kategorie:** `Admin`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/admin.py`, `src/petka/beh/scheduler.py`, `src/petka/web/templates/admin/config.html`, `src/petka/web/static/admin.js`, `docs/PROVOZ.md`
 - **Popis problému:** Konfigurace se čte jednou při startu (`config.get()` s `lru_cache`). Po uložení je nutné na serveru spustit `docker compose restart web scheduler`. Kdo má jen `/admin`, změnu nikdy neuvidí a stránka mu neukáže, že běží starší verze.
 - **Navrhované řešení:** (1) Na `/admin` ukázat, zda se liší otisk běžící konfigurace a souboru. (2) Tlačítko „Použít změny“: web soubor ještě jednou ověří, odpoví a ukončí se signálem SIGTERM; `restart: unless-stopped` ho spustí znovu. Zapnout jen s proměnnou `ADMIN_RESTART=1`, kterou nastaví `docker-compose.yml`. (3) Plánovač každou minutu porovná otisk souboru; při platné změně nechá doběhnout úlohy a ukončí se stejně. Při neplatném souboru běží dál se starou konfigurací a zapíše varování.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] V compose se změna názvu portálu po kliknutí projeví na webu bez příkazu na serveru.
-  - [ ] Plánovač načte nový rozvrh sám, běžící úlohu nepřeruší.
-  - [ ] Neplatný soubor web ani plánovač neshodí (test).
+  - [x] V compose se změna názvu portálu po kliknutí projeví na webu bez příkazu na serveru.
+  - [x] Plánovač načte nový rozvrh sám, běžící úlohu nepřeruší.
+  - [x] Neplatný soubor web ani plánovač neshodí (test).
 - **Závislosti:** Vyžaduje dokončení ID-015
 
 ### [ID-018] Administrace: přehled a ruční spuštění úloh
+- **Stav:** Hotovo 23. 12. 2026: stránka `/admin/ulohy`, tabulka `beh_pozadavky`, uvolnění odložených dokumentů. Požadavek starší než hodina propadne.
 - **Kategorie:** `Admin`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/admin.py`, `src/petka/web/templates/admin/` (nová šablona), `src/petka/beh/scheduler.py`, `src/petka/beh/ulohy.py`, `migrations/` (nový soubor), `src/petka/usneseni/jobs.py`
 - **Popis problému:** Tabulka `beh` obsahuje výsledek každé úlohy, souhrn, chyby i položky pro člověka, ale `/admin` ukazuje jen poslední běh zdrojů. Stav úloh správce zjistí jen dotazem do databáze (`docs/NASAZENI.md`, krok 8), spuštění jen přes `docker compose exec`. Dokumenty usnesení odložené po opakovaném selhání jsou v `attempts.json` ve svazku a uvolní je jen ruční úprava souboru.
 - **Navrhované řešení:** Stránka `/admin/ulohy`: rozvrh, příští běh, poslední výsledek, chyby a položky pro člověka. Tlačítko „Spustit teď“ zapíše řádek do nové tabulky `beh_pozadavky`; plánovač ho nejpozději do minuty převezme a dodrží pravidlo, že se běžící úloha nespouští podruhé. Seznam odložených dokumentů s tlačítkem „Zkusit znovu“.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Stránka ukazuje všechny úlohy z `petka scheduler --plan` s posledním během.
-  - [ ] Požadavek z webu plánovač spustí právě jednou (test).
-  - [ ] Odložený dokument jde uvolnit bez přístupu k souborům.
+  - [x] Stránka ukazuje všechny úlohy z `petka scheduler --plan` s posledním během.
+  - [x] Požadavek z webu plánovač spustí právě jednou (test).
+  - [x] Odložený dokument jde uvolnit bez přístupu k souborům.
 - **Závislosti:** Vyžaduje dokončení ID-008
 
 ### [ID-019] Ruční seznam otevíracích dob místo Pardubic podle konfigurace
+- **Stav:** Hotovo 23. 12. 2026: klíč `sekce.mista.hodiny`; bez něj se zdroj přeskočí. Popis v `docs/mista.md`.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/mista/doplnky.py`, `src/petka/config.py`, `config/priklady/pardubice-mo5.yaml`, `docs/mista.md`, `tests/test_mista_doplnky.py`
 - **Popis problému:** Konstanta `LIST` ukazuje napevno na `data/mista/hodiny.json`, kde jsou úřady Pardubic. Úloha `mista-doplnky` ho čte v každém městě, nic nepřiřadí a ve výsledku vypíše cizí id jako `unknown_ids`. Jiné město vlastní seznam zadat nemůže.
 - **Navrhované řešení:** Cestu brát ze `sekce.mista.hodiny` (relativně ke kořeni repozitáře nebo ke složce konfigurace). Bez ní `run_mesto()` vrátí prázdný výsledek. Pardubicím klíč doplnit do konfigurace, stejně jako u `sekce.usneseni.clenove`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] S `usti.yaml` se soubor z `data/mista` nečte a výsledek nemá `unknown_ids` (test).
-  - [ ] Vlastní seznam vedle `portal.yaml` funguje a je popsaný v `docs/mista.md`.
+  - [x] S `usti.yaml` se soubor z `data/mista` nečte a výsledek nemá `unknown_ids` (test).
+  - [x] Vlastní seznam vedle `portal.yaml` funguje a je popsaný v `docs/mista.md`.
 - **Závislosti:** Žádné
 
 ### [ID-020] Chybějící konfigurace nesmí spustit portál Pardubic
+- **Stav:** Hotovo 23. 12. 2026: bez konfigurace nic nenastartuje a vypíše se, co zkopírovat. Nenastavené proměnné vypíše `petka config validate` i editor. `config validate <soubor>` a `mesto` fungují i bez vlastní konfigurace.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/config.py`, `src/petka/cli.py`, `README.md`, `tests/test_config.py`
 - **Popis problému:** Bez `PETKA_CONFIG` a bez `config/portal.yaml` použije `path()` tiše `config/priklady/pardubice-mo5.yaml`. Kdo proměnnou zapomene, provozuje „Otevřenou Pětku“. Když `PETKA_CONFIG` míří na neexistující soubor, vypíše se neošetřený traceback `FileNotFoundError` (**ověřeno spuštěním**). `_expand()` navíc nedefinovanou `${PROMENNA}` nahradí prázdným textem bez varování, takže zdroj dostane prázdný klíč a selže až při stahování.
 - **Navrhované řešení:** Pardubický vzor z `DEFAULT_PATHS` odebrat; testy si ho nastavují samy v `conftest.py`. Chybějící soubor převést na `ConfigError` s návodem, co zkopírovat a kam. `petka config validate` a kontrola v administraci mají vypsat názvy nedefinovaných proměnných (nikdy hodnoty).
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Bez konfigurace skončí `petka serve` srozumitelnou větou a nenulovým kódem.
-  - [ ] Nedefinovaná `${X}` se objeví jako varování s cestou v konfiguraci (test).
-  - [ ] Sada testů projde beze změny chování.
+  - [x] Bez konfigurace skončí `petka serve` srozumitelnou větou a nenulovým kódem.
+  - [x] Nedefinovaná `${X}` se objeví jako varování s cestou v konfiguraci (test).
+  - [x] Sada testů projde beze změny chování.
 - **Závislosti:** Žádné
 
 ### [ID-021] Rozpočet libovolné obce z Monitoru státní pokladny
@@ -376,15 +384,16 @@ Společné pro všechny tickety:
 - **Závislosti:** Vyžaduje dokončení ID-010 a ID-019
 
 ### [ID-023] Rychlá a pravdivá kontrola zdraví při výpadku databáze
+- **Stav:** Hotovo 23. 12. 2026: pool čeká 5 s, `/healthz` 2 s, výpadek je stránka 503. Healthcheck webu je `/healthz`, plánovače `petka zdravi`. Ověřeno zastavením a spuštěním databáze za běhu.
 - **Kategorie:** `Bug`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/db.py`, `src/petka/web/app.py`, `docker-compose.yml`, `docs/NASAZENI.md`
 - **Popis problému:** **Ověřeno spuštěním:** s nedostupnou databází odpoví `/healthz` až po 30 s chybou 500, což je výchozí čekání `ConnectionPool`. Stejně dlouho drží vlákno každá stránka, takže při výpadku se web rychle zahltí. Healthcheck v `docker-compose.yml` se ptá na `/robots.txt`, která databázi nepoužívá, a hlásí „healthy“ i bez ní. Plánovač healthcheck nemá.
 - **Navrhované řešení:** Poolu nastavit `timeout` 5 s. `/healthz` má databázi zkusit nejvýš 2 s a vrátit 503 s `{"ok": false}`. Healthcheck webu přepnout na `/healthz`, plánovači přidat kontrolu, že hlídač zapsal běh v posledních 20 minutách. Chybu připojení zobrazit jako stránku 503 „Data teď nejsou dostupná“.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Bez databáze odpoví `/healthz` do 3 s kódem 503 (test).
-  - [ ] Po zastavení služby `db` ukáže `docker compose ps` web jako `unhealthy`.
-  - [ ] Po návratu databáze se web vzpamatuje bez restartu.
+  - [x] Bez databáze odpoví `/healthz` do 3 s kódem 503 (test).
+  - [x] Po zastavení služby `db` ukáže `docker compose ps` web jako `unhealthy`.
+  - [x] Po návratu databáze se web vzpamatuje bez restartu.
 - **Závislosti:** Žádné
 
 ### [ID-024] Přepsat README podle skutečného stavu
@@ -400,57 +409,62 @@ Společné pro všechny tickety:
 - **Závislosti:** Vyžaduje dokončení ID-002
 
 ### [ID-025] Doplnit všechny proměnné prostředí do dokumentace a .env.example
+- **Stav:** Hotovo 23. 12. 2026: úplná tabulka v `docs/NASAZENI.md`, úplnost i `.env.example` hlídá test.
 - **Kategorie:** `Docs`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `.env.example`, `docs/NASAZENI.md`, `tests/test_deploy.py`
 - **Popis problému:** V `docs/` ani v README nejsou `PUBLIC_URL`, `DATABASE_URL`, `DATA_DIR`, `CONFIG_HISTORY`, `APP_VERSION`, `SENTRY_ENVIRONMENT`, `VAPID_SUBJECT`, `EMBED_QUERY_TIMEOUT`, `DESKA_WORK`, `ROZPOCET_NAHLED_TOKEN` a `LLM_CLI_MODEL`. `OVERPASS_URL` je jen v původním README. V `.env.example` dále chybí `LLM_DESKA_MODEL`, `LLM_REVIEW_MODEL`, `LLM_PDF`, `LLM_PDF_STRAN`, `LLM_REASONING` a `LLM_POPIS`. Nejdůležitější je `PUBLIC_URL`: přebije `portal.url` a ovlivní odkazy i psaní karet.
 - **Navrhované řešení:** Do `docs/NASAZENI.md` přidat úplnou tabulku (název, výchozí hodnota, k čemu, kdo ji nastavuje) a do `.env.example` ty, které má smysl měnit. Přidat test, který v `src/` najde názvy čtené přes `os.environ` a porovná je s dokumentací.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Každá proměnná čtená v `src/` je v dokumentaci; hlídá to test.
-  - [ ] `.env.example` neobsahuje proměnnou, kterou nic nečte.
+  - [x] Každá proměnná čtená v `src/` je v dokumentaci; hlídá to test.
+  - [x] `.env.example` neobsahuje proměnnou, kterou nic nečte.
 - **Závislosti:** Žádné
 
 ### [ID-026] Dokumentace API bez knihoven z cizí CDN
+- **Stav:** Hotovo 23. 12. 2026: Swagger UI 5.36.0 je ve `static/swagger/`, stránka nemá vložený skript.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/app.py`, `src/petka/web/static/`
 - **Popis problému:** `/api/docs` používá výchozí Swagger UI z FastAPI, které načítá skript a styl z `cdn.jsdelivr.net` a ikonu z `fastapi.tiangolo.com`. Prohlížeč návštěvníka tak kontaktuje třetí strany, což odporuje stránce Soukromí, a bude to bránit přísné CSP.
 - **Navrhované řešení:** Soubory `swagger-ui-bundle.js` a `swagger-ui.css` uložit do `static/swagger/` s licencí. Nastavit `docs_url=None` a přidat vlastní routu s `get_swagger_ui_html(swagger_js_url=…, swagger_css_url=…, swagger_favicon_url=…)`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `/api/docs` funguje a neudělá žádný požadavek mimo doménu portálu (kontrola v Playwrightu).
+  - [x] `/api/docs` funguje a neudělá žádný požadavek mimo doménu portálu (kontrola v Playwrightu).
 - **Závislosti:** Žádné
 
 ### [ID-027] Bezpečnostní hlavičky odpovědí
+- **Stav:** Hotovo 23. 12. 2026: middleware v `app.py`, i na chybových stránkách. Rovnou ostrá CSP: průchod 105 stránkami obou portálů v prohlížeči nehlásil porušení a mapy fungují. Vložené styly jsou povolené (kreslí se jimi grafy).
 - **Kategorie:** `Security`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/app.py`, `src/petka/web/templates/`, `deploy/compose/Caddyfile`, `tests/test_sections.py`
 - **Popis problému:** Odpovědi nemají `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` ani zákaz vložení do rámce, a to ani na `/admin`. **Ověřeno spuštěním:** za Caddy přibude jen `Strict-Transport-Security`. Portál zobrazuje texty z cizích zdrojů a z jazykového modelu, takže CSP je důležitá druhá pojistka k ID-006.
 - **Navrhované řešení:** Middleware s `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `frame-ancestors 'none'` a CSP `default-src 'self'` s výjimkami pro MapLibre (`worker-src blob:`, `img-src 'self' data: blob:`) a adresy obrázků, které web skutečně používá. Skripty vložené v šablonách přesunout do souborů nebo jim dát nonce. Začít v režimu `Report-Only` a po průchodu webem zapnout ostře.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Hlavičky má každá stránka HTML včetně chybových a `/admin` (test).
-  - [ ] Průchod webem v prohlížeči nehlásí porušení CSP a mapy fungují.
+  - [x] Hlavičky má každá stránka HTML včetně chybových a `/admin` (test).
+  - [x] Průchod webem v prohlížeči nehlásí porušení CSP a mapy fungují.
 - **Závislosti:** Vyžaduje dokončení ID-026
 
 ### [ID-028] Manifest aplikace a security.txt podle konfigurace
+- **Stav:** Hotovo 23. 12. 2026: barvy manifestu z konfigurace, `security.txt` platí vždy 11 měsíců a bez kontaktu vrací 404.
 - **Kategorie:** `Bug`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/web/app.py`, `tests/test_konfigurace_sekci.py`
 - **Popis problému:** V `manifest()` je `"background_color"` a `"theme_color"` omylem na konci řádku s komentářem, takže se neodešlou (**ověřeno spuštěním**); navíc je tam pardubická červená `#de091c`. `/.well-known/security.txt` vrací při prázdném kontaktu `Contact: mailto:` bez adresy a má napevno `Expires: 2027-11-01`, po tomto datu bude neplatný pro všechna města.
 - **Navrhované řešení:** Barvy vrátit do slovníku a vzít z `portal.znacka.barva`. `Expires` počítat jako dnešek plus 11 měsíců. Bez `portal.kontakt` vrátit u `security.txt` 404, případně jako kontakt uvést `{repozitar}/issues/new`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Manifest obsahuje obě barvy a `theme_color` odpovídá konfiguraci (test).
-  - [ ] `security.txt` nemá nikdy prázdný kontakt ani prošlé datum (test).
+  - [x] Manifest obsahuje obě barvy a `theme_color` odpovídá konfiguraci (test).
+  - [x] `security.txt` nemá nikdy prázdný kontakt ani prošlé datum (test).
 - **Závislosti:** Žádné
 
 ### [ID-029] Počítat spotřebu tokenů i u Claude API
+- **Stav:** Hotovo 23. 12. 2026: tokeny se počítají i u Claude API, včetně odmítnutých a neplatných odpovědí (platí se taky). Souhrn je v běhu každé úlohy.
 - **Kategorie:** `Bug`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/llm.py`, `tests/test_llm.py`
 - **Popis problému:** `_add_usage()` volají `ClaudeCLI` a `OpenAICompatible`, `AnthropicAPI` ne. Výchozí a nejčastější způsob provozu tak u karet uloží `usage` s nulami a `petka model` počet tokenů nevypíše. Správce nevidí, za co platí.
 - **Navrhované řešení:** V `AnthropicAPI._call()` po dokončení zprávy předat `msg.usage` (vstup, výstup, případně mezipaměť) do `_add_usage()`. Započítat i opakovaná volání po chybě. Souhrn tokenů přidat do souhrnu běhu úloh `update` a `deska-karty`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Test s podvrženým klientem ověří nenulovou spotřebu.
-  - [ ] Souhrn úlohy v tabulce `beh` obsahuje počet tokenů.
+  - [x] Test s podvrženým klientem ověří nenulovou spotřebu.
+  - [x] Souhrn úlohy v tabulce `beh` obsahuje počet tokenů.
 - **Závislosti:** Žádné
 
 ## P3 – Low

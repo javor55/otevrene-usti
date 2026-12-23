@@ -3,7 +3,7 @@
 self.addEventListener("push", (e) => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch { m = { title: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(m.title || "Otevřená Pětka", {
+  e.waitUntil(self.registration.showNotification(m.title || "Upozornění portálu", {
     body: m.body || "", tag: m.tag, data: { url: m.url || "/muj-prehled" },
     icon: "/icons/192.png", badge: "/icons/192.png", lang: "cs",
   }));

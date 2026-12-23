@@ -8,7 +8,7 @@ open sources that may stand beside ODbL data (docs/mista.md, „Doplněné otev�
 - `web`: the place's own web page (its `web` from OSM), where the page says its hours as
   schema.org data (JSON-LD `openingHoursSpecification` or `openingHours`); nothing else of the
   page is read.
-- `mesto`: a list kept by hand in data/mista/hodiny.json – the town's offices and institutions
+- `mesto`: a list kept by hand, the file `sekce.mista.hodiny` of the configuration – the town's offices and institutions
   (úřední hodiny of the magistrát and the obvody, libraries, pools), each with the page it is
   from and when it was checked.
 
@@ -249,10 +249,13 @@ def plausible(hours: str) -> bool:
 
 # --- the town's list ------------------------------------------------------------------------
 
-LIST = Path(__file__).resolve().parents[3] / "data" / "mista" / "hodiny.json"
+def list_path() -> Path | None:
+    """The town's own list (`sekce.mista.hodiny`); None = it keeps none."""
+    p = (getattr(config.get().sekce.get("mista"), "model_extra", None) or {}).get("hodiny")
+    return config.soubor(p) if p else None
 
 
-def town_list(path: Path = LIST) -> dict[str, dict]:
+def town_list(path: Path) -> dict[str, dict]:
     """{place id: supplement} of the hand-kept list: each entry {id, name, hours, phone?, web?,
     url, checked}; `name` is there for whoever keeps the list, `url` the page the hours are
     from. An entry whose hours OSM's syntax does not read is an error of the list."""
@@ -284,7 +287,8 @@ def _replace(conn, source: str, rows: dict[str, dict]) -> int:
 
 def run_mesto(conn, client) -> dict:
     known = {p["id"] for p in _places(conn)}
-    rows = town_list()
+    path = list_path()
+    rows = town_list(path) if path else {}
     missing = sorted(set(rows) - known)
     return {"places": _replace(conn, "mesto", {k: v for k, v in rows.items() if k in known}), "unknown_ids": missing}
 

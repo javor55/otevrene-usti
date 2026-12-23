@@ -7,7 +7,8 @@
 #
 # Konfigurace je v ./konfigurace/portal.yaml (edituje se i v /admin, pokud je v .env ADMIN_TOKEN;
 # historie verzí jde do ./konfigurace/historie). Po změně konfigurace:
-#   docker compose restart web scheduler
+#   web: tlačítko „Použít změny“ v /admin, nebo docker compose restart web
+#   scheduler: převezme ji sám do minuty
 # Návod: docs/PROVOZ.md.
 
 x-app: &app
@@ -55,7 +56,8 @@ services:
     command: [petka, serve, --port, "8080"]
     ports: ["${PORT:-8080}:8080"]
     healthcheck:
-      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/robots.txt', timeout=5)"]
+      # 503, když neodpovídá databáze
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
       interval: 30s
       start_period: 30s
 
@@ -64,6 +66,11 @@ services:
     <<: *app
     command: [petka, scheduler]
     stop_grace_period: 30s
+    healthcheck:                       # hlídač zapsal běh v posledních 20 minutách
+      test: [CMD, petka, zdravi]
+      interval: 5m
+      timeout: 30s
+      start_period: 20m
 
 volumes:
   db:

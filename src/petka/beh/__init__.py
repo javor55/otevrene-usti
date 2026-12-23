@@ -144,7 +144,22 @@ def _execute(argv: list[str]) -> int:
     return a.run(a) or 0
 
 
+def _tokeny() -> str:
+    """What the run used of the language model, for its summary (somebody pays for it)."""
+    import sys
+    llm = sys.modules.get("petka.llm")
+    s = llm.spotreba() if llm else {"calls": 0}
+    if not s["calls"]:
+        return ""
+    cislo = lambda n: f"{n:,}".replace(",", " ")
+    return f" (jazykový model: dotazů {s['calls']}, tokenů {cislo(s['input'])} vstup + {cislo(s['output'])} výstup)"
+
+
 def souhrn(b: Beh, ok: bool) -> str:
+    return _souhrn(b, ok) + _tokeny()
+
+
+def _souhrn(b: Beh, ok: bool) -> str:
     if b._souhrn:
         return b._souhrn
     if not ok:

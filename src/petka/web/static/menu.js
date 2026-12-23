@@ -25,3 +25,9 @@
   if (location.hash === "#menu") set(true);
   matchMedia("(min-width: 901px)").addEventListener("change", (m) => { if (m.matches && menu.classList.contains("open")) set(false); });
 })();
+
+// a row of years wider than the screen starts at the year shown
+document.querySelectorAll(".switch-years").forEach((n) => {
+  const c = n.querySelector("[aria-current]");
+  if (c && n.scrollWidth > n.clientWidth) n.scrollLeft = c.offsetLeft + c.offsetWidth - n.clientWidth + 8;
+});

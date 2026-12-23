@@ -1,0 +1,40 @@
+"""Runs asked for in the administration („Spustit teď“, /admin/ulohy).
+
+The web writes a request, the scheduler takes it over and starts the task as its own process like
+any other run. The takeover is one UPDATE, so two schedulers never start the same request; a task
+that is running is left waiting until it ends. A request nobody took over in `PLATNOST` is void:
+a scheduler switched on the next day must not run yesterday's click.
+"""
+
+import datetime as dt
+
+from .. import db
+
+PLATNOST = dt.timedelta(hours=1)
+
+
+def pridat(uloha: str, kdo: str | None = None) -> bool:
+    """False = the task already waits."""
+    with db.pool().connection() as conn:
+        conn.execute("DELETE FROM beh_pozadavky WHERE (prevzato IS NULL AND vytvoreno < now() - %s) "
+                     "OR vytvoreno < now() - interval '90 days'", (PLATNOST,))
+        return conn.execute("INSERT INTO beh_pozadavky (uloha, kdo) VALUES (%s, %s) "
+                            "ON CONFLICT (uloha) WHERE prevzato IS NULL DO NOTHING RETURNING id",
+                            (uloha, kdo)).fetchone() is not None
+
+
+def prevzit(conn, ulohy: list[str]) -> list[str]:
+    """Take over the waiting requests for `ulohy`: the names to start now."""
+    if not ulohy:
+        return []
+    rows = conn.execute("UPDATE beh_pozadavky SET prevzato = now() WHERE prevzato IS NULL AND uloha = ANY(%s) "
+                        "AND vytvoreno > now() - %s RETURNING uloha", (ulohy, PLATNOST)).fetchall()
+    conn.commit()
+    return [r["uloha"] for r in rows]
+
+
+def posledni(conn) -> dict[str, dict]:
+    """{task: its newest valid request}."""
+    rows = conn.execute("SELECT DISTINCT ON (uloha) uloha, kdo, vytvoreno, prevzato FROM beh_pozadavky "
+                        "WHERE prevzato IS NOT NULL OR vytvoreno > now() - %s ORDER BY uloha, id DESC", (PLATNOST,))
+    return {r["uloha"]: dict(r) for r in rows.fetchall()}

@@ -31,9 +31,12 @@ def zdroje_api():
 
 def _rows(q, zdroj, druh, obvod, vse, od, limit, offset):
     known = {z.id for z in config.get().zdroje}
-    bad = sorted(set(zdroj or []) - known)
+    bad = set(zdroj or []) - known
+    if bad and vse:                       # the archive of a source the configuration doesn't have any more
+        bad -= queries.ma_zaznamy(sorted(bad))
     if bad:
-        raise HTTPException(422, f"Neznámý zdroj: {', '.join(bad)}. Platné jsou {', '.join(sorted(known)) or 'žádné'}.")
+        raise HTTPException(422, f"Neznámý zdroj: {', '.join(sorted(bad))}. Platné jsou {', '.join(sorted(known)) or 'žádné'}; "
+                                 "záznamy odebraného zdroje jsou dostupné s vse=true.")
     return queries.hledat(q or "", zdroj, druh, obvod, not vse, od, limit, offset)
 
 
@@ -47,7 +50,7 @@ Druh = Annotated[list[str] | None, Query(description="Druhy záznamů (oznameni,
 
 @api.get("/zaznamy", summary="Záznamy ze všech nastavených zdrojů")
 def zaznamy_api(obvod: ObvodParam, q: str | None = None, zdroj: Zdroj = None, druh: Druh = None,
-                vse: bool = Query(False, description="I sejmuté záznamy."), od: dt.date | None = None,
+                vse: bool = Query(False, description="I sejmuté záznamy a záznamy zdrojů, které portál už nestahuje."), od: dt.date | None = None,
                 limit: int = Query(50, ge=1, le=1000), offset: int = Query(0, ge=0)):
     return [_json(r) for r in _rows(q, zdroj, druh, obvod, vse, od, limit, offset)]
 

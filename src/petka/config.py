@@ -6,7 +6,7 @@ YAML file. The file is found as:
 
   1. `PETKA_CONFIG` (a path), else
   2. `config/portal.yaml` in the repository, else
-  3. `config/priklady/pardubice-mo5.yaml`, the configuration of the original portal.
+Without either the portal doesn't start and says what to copy (config/priklady/ has examples).
 
 The models below are the single source of truth: `petka config schema` writes their JSON Schema
 (for the web editor and for editors with YAML language servers), `petka config validate` checks a
@@ -14,6 +14,7 @@ file. Secrets never belong here; a string `${NAME}` is replaced by the environme
 """
 
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -27,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from .zdroje.model import Zdroj
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PATHS = (ROOT / "config" / "portal.yaml", ROOT / "config" / "priklady" / "pardubice-mo5.yaml")
+DEFAULT_PATH = ROOT / "config" / "portal.yaml"
 
 _ID = r"^[a-z][a-z0-9_-]{0,31}$"
 
@@ -355,6 +356,29 @@ def bez_hodnot(text: str) -> str:
     return text
 
 
+def nenastavene(text: str) -> list[tuple[str, str]]:
+    """(place in the configuration, NAME) of every ${NAME} the environment doesn't have (or has
+    empty): the portal starts, but the source gets no key. Switched-off sources don't matter."""
+    try:
+        data = yaml.load(text, Loader=_Loader)
+    except yaml.YAMLError:
+        return []
+    out = []
+
+    def walk(v, kde):
+        if isinstance(v, str):
+            out.extend((kde, n) for n in _ENV.findall(v) if not os.environ.get(n))
+        elif isinstance(v, dict) and v.get("zapnuto") is not False:
+            for k, x in v.items():
+                walk(x, f"{kde}.{k}" if kde else str(k))
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, f"{kde}.{x['id'] if isinstance(x, dict) and x.get('id') else i}")
+    if isinstance(data, dict):
+        walk({k: v for k, v in data.items() if not str(k).startswith("x-")}, "")
+    return out
+
+
 class ConfigError(ValueError):
     """An invalid configuration: `errors` are (location, message) pairs, readable for people."""
 
@@ -402,18 +426,56 @@ def path() -> Path:
     """The file the configuration is read from."""
     if os.environ.get("PETKA_CONFIG"):
         return Path(os.environ["PETKA_CONFIG"])
-    return next((p for p in DEFAULT_PATHS if p.exists()), DEFAULT_PATHS[-1])
+    return DEFAULT_PATH
+
+
+def soubor(cesta: str) -> Path:
+    """A file or a folder the configuration names: beside the configuration, or in the repository."""
+    own = path().parent / cesta
+    return own if own.exists() else ROOT / cesta
 
 
 def load(p: str | Path | None = None) -> Config:
     p = Path(p) if p else path()
-    return parse(p.read_text(encoding="utf-8"), str(p))
+    return parse(_cti(p).decode("utf-8"), str(p))
+
+
+def _cti(p: Path) -> bytes:
+    try:
+        return p.read_bytes()
+    except (FileNotFoundError, IsADirectoryError):
+        raise ConfigError(str(p), [("", "soubor s konfigurací neexistuje. Zkopírujte vzor z config/priklady/ "
+                                        f"(cp config/priklady/usti.yaml {p}), nebo nastavte proměnnou PETKA_CONFIG. "
+                                        "Postup: docs/NASAZENI.md, krok 4")]) from None
 
 
 @lru_cache(maxsize=1)
+def _nactena() -> tuple[Config, str]:
+    p = path()
+    data = _cti(p)                    # one read: the fingerprint is of what is parsed
+    return parse(data.decode("utf-8"), str(p)), otisk_dat(data)
+
+
 def get() -> Config:
     """The configuration of this process, read once."""
-    return load()
+    return _nactena()[0]
+
+
+def otisk_dat(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def otisk() -> str:
+    """The fingerprint of the file as it is now; "" = there is none."""
+    try:
+        return otisk_dat(path().read_bytes())
+    except FileNotFoundError:
+        return ""
+
+
+def otisk_behu() -> str:
+    """The fingerprint of the configuration this process runs."""
+    return _nactena()[1]
 
 
 def schema() -> dict:

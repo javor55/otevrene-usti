@@ -94,7 +94,7 @@ def test_wrong_attempts_are_limited(cfg_file):
 
 def test_check_as_you_type(cfg_file):
     c = client()
-    assert c.post("/admin/api/kontrola", json={"text": cfg_file.read_text(encoding="utf-8")}).json() == {"chyby": []}
+    assert c.post("/admin/api/kontrola", json={"text": cfg_file.read_text(encoding="utf-8")}).json() == {"chyby": [], "varovani": []}
     bad = c.post("/admin/api/kontrola", json={"text": "portal: {nazev: X}\n"}).json()["chyby"]
     assert {"kde": "portal.zkratka", "chyba": "Field required"} in bad
     # what only the portal's start would refuse is refused here too (it would not start)
@@ -112,9 +112,10 @@ def test_save_keeps_the_previous_file(cfg_file):
     r = c.post("/admin/api/ulozit", json={"text": "portal: ["})
     assert r.status_code == 422 and cfg_file.read_text(encoding="utf-8") == old       # invalid: not written
     new = old.replace("zkratka: Pětka", "zkratka: Petka")
-    r = c.post("/admin/api/ulozit", json={"text": new})
-    assert r.json()["ulozeno"] and cfg_file.read_text(encoding="utf-8") == new
-    [kept] = list((cfg_file.parent / "historie").iterdir())
+    r = c.post("/admin/api/ulozit", json={"text": new, "otisk": config.otisk()})
+    assert r.json()["ulozeno"] and cfg_file.read_text(encoding="utf-8") == new and r.json()["otisk"] == config.otisk()
+    [kept] = list((cfg_file.parent / "historie").glob("*.yaml"))
+    assert r.json()["verze"]["name"] == kept.name
     assert kept.read_text(encoding="utf-8") == old
     v = c.get(f"/admin/api/verze/{kept.name}").json()
     assert v["text"] == old
@@ -141,3 +142,55 @@ def test_try_a_source_of_the_editor(cfg_file, monkeypatch):
     assert c.post("/admin/api/vyzkouset", json={"text": text, "zdroj": "nova-deska"}).json()["zdroj"] == "nova-deska"
     assert seen == ["nova-deska"]
     assert c.post("/admin/api/vyzkouset", json={"text": text, "zdroj": "nic"}).status_code == 404
+
+
+def test_a_change_of_somebody_else_is_not_overwritten(cfg_file):
+    c = client()
+    old = cfg_file.read_text(encoding="utf-8")
+    opened = config.otisk()
+    assert f'data-otisk="{opened}"' in c.get("/admin").text
+    theirs, mine = old.replace("zkratka: Pětka", "zkratka: Jejich"), old.replace("zkratka: Pětka", "zkratka: Moje")
+    cfg_file.write_text(theirs, encoding="utf-8")
+    for stale in (opened, None):                            # None: a client that doesn't say what it has read
+        r = c.post("/admin/api/ulozit", json={"text": mine, "otisk": stale})
+        assert r.status_code == 409 and cfg_file.read_text(encoding="utf-8") == theirs
+    j = r.json()
+    assert j["text"] == theirs and "-  zkratka: Jejich" in j["rozdil"] and "+  zkratka: Moje" in j["rozdil"]
+    r = c.post("/admin/api/ulozit", json={"text": mine, "otisk": j["otisk"]})        # overwriting what was shown
+    assert r.json()["ulozeno"] and cfg_file.read_text(encoding="utf-8") == mine
+    [kept] = list((cfg_file.parent / "historie").glob("*.yaml"))
+    assert kept.read_text(encoding="utf-8") == theirs
+
+
+def test_the_page_says_that_an_older_configuration_runs(cfg_file, monkeypatch):
+    c = client()
+    monkeypatch.setattr(config, "otisk_behu", config.otisk)
+    assert 'id="pouzit-box" class="adm-box"' in (page := c.get("/admin").text) and "hidden>" in page.split("pouzit-box")[1][:200]
+    monkeypatch.setattr(config, "otisk_behu", lambda: "jina")
+    page = c.get("/admin").text
+    assert "hidden>" not in page.split("pouzit-box")[1][:200] and "docker compose restart web" in page
+    assert c.get("/admin/api/stav").json() == {"bezi": "jina", "soubor": config.otisk()}
+    assert c.post("/admin/api/pouzit").status_code == 409           # not under `petka serve`: nobody would start it again
+
+
+def test_apply_restarts_only_with_a_file_the_web_starts_with(cfg_file, monkeypatch):
+    from petka import prevzeti
+    c, asked = client(), []
+    monkeypatch.setattr(prevzeti, "server", object())
+    monkeypatch.setattr(prevzeti, "pozadat", lambda: asked.append(1))
+    monkeypatch.setenv("PETKA_CONFIG", str(cfg_file))
+    good = cfg_file.read_text(encoding="utf-8")
+    cfg_file.write_text(good + "\nnesmysl: 1\n", encoding="utf-8")
+    r = c.post("/admin/api/pouzit")
+    assert r.status_code == 422 and "nesmysl" in r.json()["detail"] and not asked
+    cfg_file.write_text(good, encoding="utf-8")
+    r = c.post("/admin/api/pouzit")
+    assert r.json() == {"otisk": config.otisk()} and asked == [1]
+    assert c.post("/admin/api/pouzit", headers={"origin": "https://evil.example"}).status_code == 403
+
+
+def test_a_variable_the_server_does_not_have_is_a_warning(cfg_file, monkeypatch):
+    monkeypatch.delenv("KLIC_ZDROJE", raising=False)
+    text = cfg_file.read_text(encoding="utf-8").replace("url: https://otevrenapetka.cz", 'url: "https://${KLIC_ZDROJE}x.cz"')
+    r = client().post("/admin/api/kontrola", json={"text": text}).json()
+    assert r["chyby"] == [] and [v["kde"] for v in r["varovani"]] == ["portal.url"] and "KLIC_ZDROJE" in r["varovani"][0]["chyba"]

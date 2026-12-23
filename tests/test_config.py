@@ -113,3 +113,40 @@ def test_a_key_twice_is_an_error():
     data = yaml_ok = "x-a: &a {k: 1, m: 2}\nb:\n  <<: *a\n  k: 3\n"
     import yaml
     assert yaml.load(yaml_ok, Loader=config._Loader)["b"] == {"k": 3, "m": 2} and data
+
+
+def _petka(*args, **env):
+    import os
+    import subprocess
+    import sys
+    e = {k: v for k, v in os.environ.items() if k != "PETKA_CONFIG"} | env
+    return subprocess.run([sys.executable, "-m", "petka.cli", *args], env=e, capture_output=True, text=True, timeout=60)
+
+
+def test_without_a_configuration_nothing_starts_and_says_what_to_do(tmp_path):
+    nic = str(tmp_path / "neni.yaml")
+    for args in (["serve"], ["scheduler", "--plan"], ["config", "validate"]):
+        r = _petka(*args, PETKA_CONFIG=nic)
+        assert r.returncode and "config/priklady/usti.yaml" in r.stderr and nic in r.stderr and "Traceback" not in r.stderr, args
+    # what makes a configuration, or checks another one, works without one
+    assert _petka("mesto", "--help", PETKA_CONFIG=nic).returncode == 0
+    r = _petka("config", "validate", str(Path(__file__).resolve().parents[1] / "config" / "priklady" / "teplice.yaml"), PETKA_CONFIG=nic)
+    assert r.returncode == 0 and "Otevřené Teplice" in r.stdout
+
+
+def test_the_original_portal_is_nobodys_default(monkeypatch):
+    monkeypatch.delenv("PETKA_CONFIG")
+    assert config.path() == Path(__file__).resolve().parents[1] / "config" / "portal.yaml"
+
+
+def test_an_unset_variable_is_named_with_its_place(monkeypatch):
+    monkeypatch.delenv("CHYBI", raising=False)
+    monkeypatch.setenv("JE", "tajne")
+    text = """
+x-spolecne: {a: "${CHYBI}"}
+portal: {url: "https://${JE}"}
+zdroje:
+  - {id: a, stahovani: {hlavicky: {Authorization: "Bearer ${CHYBI}"}}}
+  - {id: b, zapnuto: false, stahovani: {url: "${CHYBI}"}}
+"""
+    assert config.nenastavene(text) == [("zdroje.a.stahovani.hlavicky.Authorization", "CHYBI")]

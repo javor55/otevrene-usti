@@ -39,14 +39,26 @@ def migrate() -> None:
 def pool() -> ConnectionPool:
     global _pool
     if _pool is None:
-        _pool = ConnectionPool(URL, min_size=1, max_size=8, configure=_configure,
-                               kwargs={"row_factory": dict_row}, open=True)
+        # a page waits 5 s for the database, not 30 (petka.web.app then says 503), and a connection the
+        # database has closed meanwhile is replaced before it is used; without giving up a lost one soon
+        # the pool would try again only after minutes when the database is back
+        _pool = ConnectionPool(URL, min_size=1, max_size=8, configure=_configure, timeout=5, reconnect_timeout=15,
+                               check=ConnectionPool.check_connection,
+                               kwargs={"row_factory": dict_row, "connect_timeout": 3}, open=True)
     return _pool
 
 
+def close() -> None:
+    """At the web's end: an open pool would hold the process for another 20 s."""
+    global _pool
+    if _pool is not None:
+        _pool.close()
+        _pool = None
+
+
 @contextmanager
-def connect():
+def connect(**kw):
     """A single connection outside the pool (jobs)."""
-    with psycopg.connect(URL, row_factory=dict_row) as conn:
+    with psycopg.connect(URL, row_factory=dict_row, **kw) as conn:
         _configure(conn)
         yield conn

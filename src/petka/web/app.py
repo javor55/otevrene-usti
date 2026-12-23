@@ -6,7 +6,9 @@ Portal pages (home, data catalog, planned sections), the sections' routers, REST
 
 import asyncio
 import contextlib
+import datetime as dt
 import html
+import logging
 import os
 import re
 from collections import OrderedDict
@@ -15,6 +17,7 @@ from urllib.parse import parse_qs, quote
 from xml.sax.saxutils import escape
 
 import httpx
+import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -27,6 +30,7 @@ from ..sections import BY_SLUG, REGISTRY, SECTIONS
 from . import ikony, og, podklad
 from .render import HERE, asset_version, tpl
 
+log = logging.getLogger("petka.web")
 PUBLIC_URL = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 
 if os.environ.get("SENTRY_DSN"):
@@ -41,12 +45,15 @@ if os.environ.get("SENTRY_DSN"):
 async def lifespan(app: FastAPI):
     db.migrate()
     _admin_check()
-    async with mcp.session_manager.run():
-        yield
+    try:
+        async with mcp.session_manager.run():
+            yield
+    finally:
+        db.close()
 
 
 app = FastAPI(title=f"{config.get().portal.nazev} – otevřená data {obvody.DEFAULT.gen}", lifespan=lifespan,
-              docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+              docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
 class _Static(StaticFiles):
     """A URL carrying the file's own hash (?v=<asset_version>) never changes, so it may be
     cached for a year. Any other version – e.g. a new page asking an old pod during a rolling
@@ -135,39 +142,74 @@ class _Gzip:
         await self.app(scope, receive, send)
 
 
+class _Hlavicky:
+    """Security headers of every response, pages, errors and files alike. The CSP lets the browser
+    load only what this portal serves: a second lock should a text of a source or of a language
+    model get into a page as HTML. Inline styles are allowed (charts are drawn with them), inline
+    scripts are not: data for scripts goes as application/json."""
+    CSP = "; ".join(("default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+                     "img-src 'self' data: blob:", "worker-src 'self' blob:", "connect-src 'self'", "object-src 'none'",
+                     "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"))
+    HEADERS = [(b"content-security-policy", CSP.encode()), (b"x-content-type-options", b"nosniff"),
+               (b"referrer-policy", b"strict-origin-when-cross-origin"), (b"x-frame-options", b"DENY")]
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def with_headers(message):
+            if message["type"] == "http.response.start":
+                have = {k.lower() for k, _ in message.get("headers", [])}
+                message = {**message, "headers": [*message.get("headers", []), *(h for h in self.HEADERS if h[0] not in have)]}
+            await send(message)
+        await self.app(scope, receive, with_headers)
+
+
 app.add_middleware(_Moved)
 app.add_middleware(_Obvod)
 app.add_middleware(_Gzip)
 app.add_middleware(_Head)
+app.add_middleware(_Hlavicky)          # the outermost: whatever answers
 
 
 # --- error pages: the portal's look for people, JSON for the API ------------------------
 
 _ERRORS = {
     404: ("Tahle stránka tu není", "Odkaz je možná starý nebo v něm je překlep. Zkuste to, co hledáte, najít vyhledáváním."),
+    503: ("Data teď nejsou dostupná", "Databáze portálu neodpovídá. Zkuste stránku za pár minut načíst znovu."),
     500: ("Něco se pokazilo u nás", "Chybu jsme zaznamenali a podíváme se na ni. Zkuste stránku za chvíli načíst znovu."),
 }
 
 
-def _error_response(request: Request, status: int, detail=None):
+def _error_response(request: Request, status: int, detail=None, headers=None):
     if request.url.path.startswith(("/api/", "/mcp")):
-        return JSONResponse({"detail": detail or _ERRORS.get(status, ("Chyba",))[0]}, status_code=status)
+        return JSONResponse({"detail": detail or _ERRORS.get(status, ("Chyba",))[0]}, status_code=status, headers=headers)
     title, text = _ERRORS.get(status, ("Chyba", "Požadavek se nepodařilo zpracovat."))
     return tpl.TemplateResponse(request, "error.html", {"title": title, "text": text, "error_page": True},
-                                status_code=status)
+                                status_code=status, headers=headers)
 
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error(request: Request, exc: StarletteHTTPException):
     if exc.status_code in _ERRORS or request.url.path.startswith(("/api/", "/mcp")):
-        return _error_response(request, exc.status_code, exc.detail)
+        return _error_response(request, exc.status_code, exc.detail, exc.headers)
     return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
+
+
+@app.exception_handler(psycopg.OperationalError)            # and psycopg_pool.PoolTimeout
+async def no_database(request: Request, exc: psycopg.OperationalError):
+    log.error("databáze neodpovídá: %s", str(exc).strip().splitlines()[0] if str(exc).strip() else type(exc).__name__)
+    return _error_response(request, 503, headers={"Retry-After": "60"})
 
 
 @app.exception_handler(Exception)
 async def server_error(request: Request, exc: Exception):
     # Starlette re-raises after this, so Sentry/GlitchTip still records the exception
-    return _error_response(request, 500)
+    # and answers outside the middleware, so the headers are added here
+    return _error_response(request, 500, headers={k.decode(): v.decode() for k, v in _Hlavicky.HEADERS})
 
 
 # --- portal pages -------------------------------------------------------------------------
@@ -256,7 +298,8 @@ def og_general():
 def manifest(request: Request):
     return JSONResponse({
         "name": request.state.obvod.brand, "short_name": config.get().portal.zkratka, "lang": "cs", "start_url": "/",
-        "display": "standalone",       # added to the home screen it opens as an app: iPhones send notifications only then "background_color": "#ffffff", "theme_color": "#de091c",
+        # added to the home screen it opens as an app: iPhones send notifications only then
+        "display": "standalone", "background_color": "#ffffff", "theme_color": config.get().portal.znacka.barva,
         "icons": [{"src": "/icons/192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "/icons/512.png", "sizes": "512x512", "type": "image/png"}],
     }, media_type="application/manifest+json")
@@ -303,7 +346,11 @@ def sitemap():
 
 @app.get("/.well-known/security.txt", include_in_schema=False)
 def security_txt():
-    return PlainTextResponse(f"Contact: mailto:{config.get().portal.kontakt}\nExpires: 2027-11-01T00:00:00Z\n"
+    kontakt = config.get().portal.kontakt
+    if not kontakt:                  # the file must have a contact; an issue on GitHub is public
+        raise HTTPException(404)
+    expires = dt.datetime.now(dt.UTC).date() + dt.timedelta(days=330)
+    return PlainTextResponse(f"Contact: mailto:{kontakt}\nExpires: {expires}T00:00:00Z\n"
                              f"Preferred-Languages: cs, en\nCanonical: {PUBLIC_URL}/.well-known/security.txt\n")
 
 
@@ -317,10 +364,19 @@ def accessibility(request: Request):
     return tpl.TemplateResponse(request, "accessibility.html", {})
 
 
+@app.get("/api/docs", response_class=HTMLResponse, include_in_schema=False)
+def api_docs(request: Request):
+    """Swagger UI from this server (FastAPI's own page loads it from a CDN and starts it inline)."""
+    return tpl.TemplateResponse(request, "api_docs.html", {"openapi": app.openapi_url})
+
+
 @app.get("/healthz", include_in_schema=False)
 def healthz():
-    with db.pool().connection() as conn:
-        conn.execute("SELECT 1")
+    try:
+        with db.pool().connection(timeout=2) as conn:
+            conn.execute("SELECT 1")
+    except psycopg.OperationalError:
+        return JSONResponse({"ok": False, "chyba": "databáze neodpovídá"}, status_code=503)
     return {"ok": True}
 
 

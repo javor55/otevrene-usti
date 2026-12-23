@@ -40,7 +40,7 @@
     <p class="up-none" data-up-none{% if streets %} hidden{% endif %}>Nejdřív vyberte aspoň jednu ulici.</p>
     <ul class="ways" data-up-ways{% if not streets %} hidden{% endif %}>
       {%- if vapid %}
-      <li data-up-push data-vapid="{{ vapid }}" hidden><span><b>Upozornění na mobil a počítač <span class="rec">doporučujeme</span></b><span>Zpráva vám přijde jako upozornění, i když {{ PORTAL.zkratka }} zrovna nemáte otevřené. Nic se neinstaluje. Na iPhonu si nejdřív přidejte portál na plochu.</span></span><button class="btn" type="button" data-up-push-btn>Zapnout</button><p class="up-push-st" data-up-push-st role="status" hidden></p></li>
+      <li data-up-push data-portal="{{ SITE_NAME }}" data-vapid="{{ vapid }}" hidden><span><b>Upozornění na mobil a počítač <span class="rec">doporučujeme</span></b><span>Zpráva vám přijde jako upozornění, i když portál zrovna nemáte otevřený. Nic se neinstaluje. Na iPhonu si nejdřív přidejte portál na plochu.</span></span><button class="btn" type="button" data-up-push-btn>Zapnout</button><p class="up-push-st" data-up-push-st role="status" hidden></p></li>
       {%- endif %}
       <li><span><b>Čtečka RSS</b><span>Pro ty, kdo čtou zprávy ve čtečce (Feedly, Inoreader). Pokud nevíte, co to je, tuhle možnost přeskočte.</span></span><button class="btn btn-o" type="button" data-copy="{{ feed_url or '' }}" data-up-rss>Kopírovat odkaz</button></li>
     </ul>

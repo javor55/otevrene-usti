@@ -2,11 +2,25 @@
 
 import datetime as dt
 
-from .. import db
+from .. import config, db
 from ..obvody import ObvodFilter, WHOLE_TOWN
 
 COLUMNS = """zdroj, klic, druh, titulek, text, url, zverejneno, plati_od, plati_do, lat, lon, adresa, jednotky,
              atributy, odvozeno, stav, prvni, zmeneno"""
+
+
+def zapnute() -> list[str]:
+    """The sources the configuration has switched on. Only their records are current: a source that
+    was removed or switched off isn't downloaded any more, so its records would stay „aktivni“
+    for good. They are not deleted: `aktivni=False` (API: vse=true) reads them as an archive."""
+    return [z.id for z in config.get().zdroje if z.zapnuto]
+
+
+def ma_zaznamy(zdroje: list[str]) -> set[str]:
+    """Which of `zdroje` have records in the database."""
+    with db.pool().connection() as conn:
+        return {r["z"] for r in conn.execute("SELECT z FROM unnest(%s::text[]) z WHERE EXISTS "
+                                             "(SELECT 1 FROM zaznamy WHERE zdroj = z)", (zdroje,)).fetchall()}
 
 
 def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None = None,
@@ -20,7 +34,7 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
     if druh:
         where.append("druh = ANY(%s)"); args.append(druh)
     if aktivni:
-        where.append("stav = 'aktivni'")
+        where.append("stav = 'aktivni' AND zdroj = ANY(%s)"); args.append(zapnute())
     if od:
         where.append("coalesce(zverejneno, prvni) >= %s"); args.append(od)
     if not obvod.whole_town:     # a record for the whole town ({}) concerns every obvod
@@ -43,9 +57,9 @@ def o_ulici(nazev: str, od: dt.date, limit: int = 100) -> list[dict]:
     vzor = "%" + fold_sql(nazev) + "%"
     with db.pool().connection() as conn:
         rows = conn.execute(
-            f"""SELECT {COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND coalesce(zverejneno, prvni) >= %s
+            f"""SELECT {COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND coalesce(zverejneno, prvni) >= %s
                 AND public.unaccent(lower(concat_ws(' ', titulek, text, adresa))) LIKE %s
-                ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (od, vzor, limit)).fetchall()
+                ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (zapnute(), od, vzor, limit)).fetchall()
     names = zdroj_nazvy()
     return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"])} for r in rows]
 

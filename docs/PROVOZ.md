@@ -35,7 +35,9 @@ Celý portál popisuje `konfigurace/portal.yaml` ([vzory](../config/priklady/), 
   historie verzí v `konfigurace/historie/`;
 - přímo v souboru; kontrola: `docker compose run --rm web petka config validate`.
 
-Změna se projeví po restartu: `docker compose restart web scheduler`.
+Web novou konfiguraci použije po tlačítku **Použít změny** v `/admin` (nebo po `docker compose restart web`), plánovač
+si ji převezme sám do minuty a běžící úlohy nepřeruší. Soubor, se kterým by portál nenaběhl, se nepoužije a
+důvod je v logu (`petka.prevzeti`).
 
 ### Plánovač
 
@@ -43,7 +45,7 @@ Změna se projeví po restartu: `docker compose restart web scheduler`.
 jsou stejné jako CronJoby v `deploy/cronjobs.yaml`), každý zdroj s `rozvrh` jako úlohu
 `zdroj-<id>` a hlídač. Každá úloha běží jako samostatný proces `petka beh <úloha>`, takže se
 zapíše do tabulky `beh`, chyby jdou do GlitchTipu a upozornění do ntfy (pokud jsou nastavené).
-Úloha, která ještě běží, se znovu nespustí. Co plánovač zmeškal (byl vypnutý), nedohání; hlídač
+Úloha, která ještě běží, se znovu nespustí. Stav všech úloh a tlačítko „Spustit teď“ jsou v `/admin/ulohy`. Co plánovač zmeškal (byl vypnutý), nedohání; hlídač
 pak ohlásí, která úloha neproběhla.
 
 ```sh

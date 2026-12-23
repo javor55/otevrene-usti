@@ -3,6 +3,7 @@ try runs without a database, and a download stores, updates and takes down recor
 
 import datetime as dt
 import json
+import types
 
 import httpx
 import psycopg
@@ -472,3 +473,43 @@ def test_a_record_without_a_link_has_none_on_the_page(monkeypatch):
            "odvozeno": {}, "stav": "aktivni", "prvni": now, "zmeneno": now}
     monkeypatch.setattr(queries, "hledat", lambda *a, **k: [row])
     assert "<h3>Bez odkazu</h3>" in TestClient(app).get("/novinky").text
+
+
+def test_records_of_a_removed_or_switched_off_source_are_only_an_archive(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from petka import config
+    from petka.web.app import app
+    from petka.zdroje import queries, web
+    now = dt.datetime.now(dt.UTC)
+    with _db() as conn:
+        conn.execute("DELETE FROM zaznamy WHERE zdroj IN ('test', 'jiny')")
+        for z in ("test", "jiny"):
+            conn.execute("""INSERT INTO zaznamy (zdroj, klic, druh, titulek, zverejneno, stav, prvni, zmeneno, videno)
+                            VALUES (%s, '1', 'zprava', %s, %s, 'aktivni', %s, %s, %s)""",
+                         (z, f"Oprava Palachovy z {z}", now, now, now, now))
+        conn.commit()
+    try:
+        c = TestClient(app)
+        titles = lambda url: {r["titulek"] for r in c.get(url).json()}
+
+        def configured(*sources):
+            cfg = config.get().model_copy(update={"zdroje": list(sources)})
+            for m in (queries, web):
+                monkeypatch.setattr(m, "config", types.SimpleNamespace(get=lambda: cfg))
+        on = zdroj("json", mapovani={"klic": "id", "titulek": "t"})
+        configured(on)
+        assert titles("/api/v1/zaznamy?q=palachova") == {"Oprava Palachovy z test"}
+        assert "z jiny" not in c.get("/novinky").text and "z test" in c.get("/novinky").text
+        assert "z jiny" not in c.get("/novinky.rss").text
+        assert [r["zdroj"] for r in queries.o_ulici("Palachovy", now.date() - dt.timedelta(days=1))] == ["test"]
+        assert c.get("/api/v1/zaznamy?zdroj=jiny").status_code == 422
+        assert titles("/api/v1/zaznamy?zdroj=jiny&vse=true") == {"Oprava Palachovy z jiny"}
+        assert c.get("/api/v1/zaznamy?zdroj=nikdy&vse=true").status_code == 422
+        configured(on.model_copy(update={"zapnuto": False}))
+        assert titles("/api/v1/zaznamy?q=palachova") == set() and "z test" not in c.get("/novinky").text
+        configured(on)
+        assert titles("/api/v1/zaznamy?zdroj=test") == {"Oprava Palachovy z test"}
+    finally:
+        with _db() as conn:
+            conn.execute("DELETE FROM zaznamy WHERE zdroj IN ('test', 'jiny')")

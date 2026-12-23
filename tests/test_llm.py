@@ -69,3 +69,37 @@ def test_extract_json():
     assert llm.extract_json('Výsledek: {"a": {"b": 2}} hotovo') == {"a": {"b": 2}}
     with pytest.raises(llm.LLMError):
         llm.extract_json("nic")
+
+
+class _Client:
+    """The part of anthropic.Anthropic the adapter uses, answering with `msgs` in turn."""
+    def __init__(self, *msgs):
+        import contextlib
+        it = iter(msgs)
+        stream = lambda **kw: contextlib.nullcontext(SimpleNamespace(get_final_message=lambda: next(it)))
+        self.beta = SimpleNamespace(messages=SimpleNamespace(stream=stream))
+
+
+def test_usage_of_the_api_is_counted_also_for_a_bad_answer(monkeypatch):
+    bad, good = _msg("žádný JSON"), _msg('{"n": 1}')
+    for m in (bad, good):
+        m.usage = SimpleNamespace(input_tokens=100, cache_read_input_tokens=7, cache_creation_input_tokens=3, output_tokens=20)
+    client = _Client(bad, good)
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: client)
+    before, totals = llm.spotreba(), llm.track_usage()
+    with pytest.raises(ValueError):
+        llm.AnthropicAPI().structured("s", "u", SCHEMA)
+    assert llm.AnthropicAPI().structured("s", "u", SCHEMA) == {"n": 1}
+    assert totals == {"calls": 2, "input": 200, "cache_read": 14, "cache_write": 6, "output": 40, "usd": 0.0}
+    after = llm.spotreba()
+    assert [after[k] - before[k] for k in ("calls", "input", "output")] == [2, 220, 40]
+
+
+def test_the_run_of_a_task_says_what_the_model_used(monkeypatch):
+    from petka import beh
+    monkeypatch.setattr(llm, "_celkem", {"calls": 0, "input": 0, "output": 0})
+    b = beh.Beh("update")
+    b.souhrn("3 nová PDF")
+    assert beh.souhrn(b, True) == "3 nová PDF"
+    llm._add_usage({"input_tokens": 12345, "output_tokens": 678})
+    assert beh.souhrn(b, True) == "3 nová PDF (jazykový model: dotazů 1, tokenů 12 345 vstup + 678 výstup)"

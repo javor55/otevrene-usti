@@ -105,6 +105,7 @@
   const b64 = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   async function setupPush() {
     if (!pushRow) return;
+    const portal = pushRow.dataset.portal;
     const btn = pushRow.querySelector("[data-up-push-btn]"), st = pushRow.querySelector("[data-up-push-st]");
     const say = (t) => { st.textContent = t; st.hidden = !t; };
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -112,7 +113,7 @@
     if (!can) {
       if (!ios) return;            // a browser without notifications: the row stays hidden
       pushRow.hidden = false; btn.hidden = true;
-      say("Na iPhonu klepněte na Sdílet a zvolte Přidat na plochu. Pak Pětku otevřete z plochy a upozornění zapněte tam.");
+      say("Na iPhonu klepněte na Sdílet a zvolte Přidat na plochu. Pak portál " + portal + " otevřete z plochy a upozornění zapněte tam.");
       return;
     }
     pushRow.hidden = false;
@@ -121,7 +122,7 @@
     const show = () => {
       btn.textContent = pushSub ? "Vypnout" : "Zapnout";
       btn.classList.toggle("btn-o", !!pushSub);
-      if (Notification.permission === "denied") say("Upozornění máte pro Pětku v prohlížeči zakázaná. Povolte je v nastavení stránky (ikona vedle adresy).");
+      if (Notification.permission === "denied") say("Portál " + portal + " má v tomto prohlížeči upozornění zakázaná. Povolte je v nastavení stránky (ikona vedle adresy).");
       else say(pushSub ? "Upozornění jsou v tomto prohlížeči zapnutá. Když změníte výběr, upraví se samy." : "");
     };
     show();
