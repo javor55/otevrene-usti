@@ -1,7 +1,7 @@
 """Rozpočet section, preview: pages under /finance/rozpocet/nahled/<token> for review before launch.
 
 The public /finance/rozpocet stays the planned-section page. The preview is reachable only with the
-token from ROZPOCET_NAHLED_TOKEN (a secret in the cluster); a wrong or missing token is a 404,
+token from ROZPOCET_NAHLED_TOKEN (in .env); a wrong or missing token is a 404,
 and every page says noindex. No link on the site leads here.
 """
 

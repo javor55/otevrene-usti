@@ -2,7 +2,6 @@
 
 import json
 import logging
-import sys
 
 from .. import config
 from ..section import Command
@@ -29,13 +28,6 @@ def load(a=None) -> int:
     return 0
 
 
-def receive(a) -> int:
-    """Tar on stdin from scripts/deska-sync.sh."""
-    from . import digest
-    print(json.dumps(digest.receive(sys.stdin.buffer)))
-    return load()
-
-
 def _cards(fn_name: str, all_when_empty: bool = True):
     def run(a) -> int:
         from . import digest
@@ -60,7 +52,7 @@ PREVIEW = "{url}/admin/deska/{id}"
 
 def auto(a) -> int:
     """Write, check, publish or hold (digest.auto); tells the run (petka.beh) what came out and
-    what waits for a person, and with a database at hand (the cluster) loads the cards right away."""
+    what waits for a person, and with a database at hand loads the cards right away."""
     import os
 
     from .. import llm
@@ -92,7 +84,7 @@ def auto(a) -> int:
 
 
 def pending(a=None) -> int:
-    """Cards waiting for a person, as JSON (for the assistant's board: kubectl exec … deska-cekajici)."""
+    """Cards waiting for a person, as JSON."""
     from .cards import CardStore
     rows = [{"id": d["notice_id"], "headline": d.get("headline"),
              "issues": (d.get("quality") or {}).get("issues", [])}
@@ -128,5 +120,4 @@ COMMANDS = [
             _cards("reject", all_when_empty=False), _ids),
     Command("deska-cekajici", "vypíše karty, které čekají na člověka, jako JSON", pending),
     Command("deska-load", "nahraje karty ze složky do databáze", load),
-    Command("deska-receive", "nahradí karty archivem tar ze standardního vstupu a nahraje je (scripts/deska-sync.sh)", receive),
 ]

@@ -92,7 +92,7 @@ def test_the_scheduler_takes_over_a_new_file_by_itself(tmp_path):
             "    def clock(): t[0] += dt.timedelta(seconds=20); return t[0]\n"
             "    f(self, sleep=lambda x: time.sleep(0.3), clock=clock)\n"
             "s.Scheduler.forever = forever\n"
-            "import argparse; a = argparse.Namespace(plan=False, bez_hlidace=True, jen=None, jen_zdroje=False)\ns.main(a)\n")
+            "import argparse; a = argparse.Namespace(plan=False, bez_hlidace=True, jen=None)\ns.main(a)\n")
     env = os.environ | {"PETKA_CONFIG": str(p), "DATABASE_URL": "postgresql://nikdo@127.0.0.1:9/x"}
     with open(log, "w") as out:
         proc = subprocess.Popen([sys.executable, "-c", code], env=env, stderr=out, stdout=out)

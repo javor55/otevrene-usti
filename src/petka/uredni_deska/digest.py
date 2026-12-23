@@ -1,7 +1,7 @@
 """Úřední deska "pro lidi": each notice retold in plain Czech, with a picture where one helps.
 
 A card (digest) is a directory with `digest.json` and its images; cards.py keeps them (drafts
-waiting for a person, not in git; published cards, in git and seeded into the cluster).
+waiting for a person, not in git; published cards, seeded into an empty data directory).
 
 Workflow (docs/karty-desky.md): `deska-auto` writes a card for each new notice that concerns MO V,
 an independent Claude run scores it against the sources (score.py) and a good card goes out; the
@@ -946,16 +946,11 @@ def reject(ids: list[str], note: str | None = None, store: CardStore | None = No
     return [nid for nid in ids if store.reject(nid, note)]
 
 
-# --- database (in the cluster: after seed/sync) -------------------------------------------------
+# --- database ------------------------------------------------------------------------------------
 
 def seed(store: CardStore | None = None) -> None:
     """Published cards from the image (git) into the data directory – they are the reviewed version."""
     (store or CardStore()).seed()
-
-
-def receive(stream, store: CardStore | None = None) -> dict:
-    """Replace the cards with a tar from scripts/deska-sync.sh (see CardStore.receive)."""
-    return (store or CardStore()).receive(stream)
 
 
 def load(conn, store: CardStore | None = None) -> int:

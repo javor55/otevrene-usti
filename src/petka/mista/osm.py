@@ -30,8 +30,8 @@ OVERPASS = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpret
 USER_AGENT = config.user_agent()
 TIMEOUT = 240       # s, longer than the query's own [timeout:180]
 RETRY_ON = {429, 502, 504}
-RETRY_AFTER = (60, 180, 300)   # s before each retry: all of them fit the CronJob's 900 s deadline when
-                               # the server fails fast (502 comes in seconds)
+RETRY_AFTER = (60, 180, 300)   # s before each retry: about ten minutes in all when the server
+                               # fails fast (502 comes in seconds)
 
 # The statutory city by its boundary, all eight obvody.
 AREA = f'area["name"="{config.get().uzemi.obec.nazev}"]["admin_level"="8"]["boundary"="administrative"]->.city;'

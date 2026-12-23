@@ -11,7 +11,7 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 | Příkaz | Co dělá |
 |---|---|
 | `petka serve [--host host] [--port port]` | spustí web, API a MCP server |
-| `petka scheduler [--plan] [--bez-hlidace] [--jen ULOHA] [--jen-zdroje]` | plánovač: spouští úlohy a zdroje podle rozvrhu |
+| `petka scheduler [--plan] [--bez-hlidace] [--jen ULOHA]` | plánovač: spouští úlohy a zdroje podle rozvrhu |
 | `petka bootstrap` | příprava před startem: databáze a data přiložená k obrazu |
 | `petka beh ULOHA` | spustí jednu plánovanou úlohu se zápisem do tabulky beh a hlášením chyb |
 | `petka hlidac` | zkontroluje, že úlohy běží podle rozvrhu, a ohlásí se do Uptime Kuma |
@@ -57,7 +57,6 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 | `petka deska-score [ID …] [--z-webu]` | ohodnotí zveřejněné karty (všechny, nebo zadané), nic dalšího nemění |
 | `petka deska-improve [ID …] [--z-webu]` | přepíše zveřejněné karty, které neprošly hodnocením; dobrý přepis kartu nahradí |
 | `petka deska-load` | nahraje karty ze složky do databáze |
-| `petka deska-receive` | nahradí karty archivem tar ze standardního vstupu a nahraje je (scripts/deska-sync.sh) |
 
 ## Ostatní sekce
 

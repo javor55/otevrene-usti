@@ -2,7 +2,7 @@
 
 Návod vede od prázdného serveru k běžícímu portálu na vlastní doméně s HTTPS. Příklady jsou pro
 Ústí nad Labem (`config/priklady/usti.yaml`), pro jiné město platí stejně, jen se konfigurace
-připraví podle [NOVE-MESTO.md](NOVE-MESTO.md). Podrobnosti k plánovači a Kubernetes:
+připraví podle [NOVE-MESTO.md](NOVE-MESTO.md). Podrobnosti k plánovači:
 [PROVOZ.md](PROVOZ.md).
 
 Na konci je [kontrolní seznam před spuštěním](#10-kontrolní-seznam-před-spuštěním) a
@@ -240,7 +240,7 @@ Zapnutí: do `.env` dát `REVIEW_PROXY_SECRET` (`openssl rand -hex 24`), v `depl
 odkomentovat blok `@redakce` s hashem hesla a spustit znovu `dc up -d` a `dc restart caddy`.
 
 Web pustí redaktora jen s hlavičkou `X-Auth-User` (jméno) a zároveň `X-Review-Secret` rovnou
-`REVIEW_PROXY_SECRET`. Vlastní proxy nebo ingress (nginx, Traefik, Kubernetes) musí obě hlavičky od
+`REVIEW_PROXY_SECRET`. Vlastní proxy nebo ingress (nginx, Traefik) musí obě hlavičky od
 návštěvníka zahodit a doplnit je až po přihlášení. Samotné `X-Auth-User` nestačí.
 
 **Bez HTTPS** (jen zkouška na vlastním počítači): `docker compose up -d --build`, web je pak na
@@ -400,7 +400,6 @@ Před ostrým (veřejným) spuštěním navíc:
 - **Uzavírky:** potřebují předplatné NDIC.
 - **Hlasování a docházka zastupitelů:** Ústí a obvody zveřejňují jen přijatá usnesení bez
   hlasování, takže stránky zastupitelů zůstanou prázdné, dokud nebudou k dispozici zápisy s hlasováním.
-- **Kubernetes manifesty** v `deploy/` jsou ještě pardubické; pro Ústí použijte docker-compose.
 - Městské obvody Ústí zanikají k 30. 4. 2027 (usnesení ZM 12/2Z/26). Do té doby konfiguraci
   neměnit, potom obvody z `uzemi.obvody` odebrat a jejich zdroje vypnout; jejich usnesení
   zůstanou na portálu jako archiv ([ZDROJE-USTI.md](ZDROJE-USTI.md)).

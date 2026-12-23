@@ -1,14 +1,11 @@
-"""`petka scheduler`: runs the portal's tasks on their schedules, for a deployment without
-Kubernetes (docker-compose, one machine). With Kubernetes the CronJobs in deploy/ do the same.
+"""`petka scheduler`: runs the portal's tasks on their schedules (the service `scheduler` of
+docker-compose.yml). One scheduler for one database: two would download everything twice.
 
 Every minute, in the portal's time zone (`portal.casove_pasmo`), each task whose `rozvrh` matches
 is started as its own process, `petka beh <task>` (so the run is recorded, notified and reported
-the same way as under a CronJob), and the watchdog as `petka hlidac`. A task still running from
-its last start is not started again (as `concurrencyPolicy: Forbid`). Runs missed while the
+the same way as one started by hand), and the watchdog as `petka hlidac`. A task still running from
+its last start is not started again. Runs missed while the
 scheduler was down are not made up: the watchdog says which task did not run.
-
-In Kubernetes the tasks are CronJobs (deploy/); the sources, whose list is the configuration's,
-are run by `petka scheduler --jen-zdroje` as a one-replica Deployment.
 
 The tasks and schedules are read at start. A changed configuration is taken over by itself within a
 minute (petka.prevzeti): the scheduler becomes a new process and watches the runs already started on;
@@ -215,16 +212,12 @@ def _args(p) -> None:
     p.add_argument("--plan", action="store_true", help="jen vypsat úlohy, rozvrhy a příští běhy")
     p.add_argument("--bez-hlidace", action="store_true", help="nespouštět hlídač (běží jinde)")
     p.add_argument("--jen", nargs="+", metavar="ULOHA", help="spouštět jen tyto úlohy")
-    p.add_argument("--jen-zdroje", action="store_true",
-                   help="spouštět jen zdroje (zdroj-<id>), bez hlídače: v Kubernetes vedle CronJobů úloh")
 
 
 def main(a) -> int:
     from .. import config
     tz = ZoneInfo(config.get().portal.casove_pasmo)
-    items = plan(hlidac=not (a.bez_hlidace or a.jen_zdroje))
-    if a.jen_zdroje:
-        items = [i for i in items if i.name.startswith("zdroj-")]
+    items = plan(hlidac=not a.bez_hlidace)
     if a.jen:
         unknown = sorted(set(a.jen) - {i.name for i in items})
         if unknown:

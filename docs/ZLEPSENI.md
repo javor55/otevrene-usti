@@ -213,7 +213,7 @@ se nerozpoznají.
 HTTPS, možnost pilot skrýt a jistota, že konfigurace neobsahuje tichou chybu. Ty tři věci by
 správce řešil jako první.
 
-**Zatím ne:** Kubernetes manifesty (`deploy/`) zůstávají pardubické; mapový podklad pro Ústí
+**Zatím ne:** mapový podklad pro Ústí
 je potřeba vyříznout na serveru s přístupem k build.protomaps.com.
 
 ## 13. Jiná AI než Claude (22. 12. 2026)
@@ -309,3 +309,14 @@ zápis vedle souboru nevzniká. Tvrzení „nic tu není“ je pro člověka inf
 **Zatím ne:** formulář pro zdroje, orgány a obvody. Mají mnoho podob a tlačítko „Vyzkoušet zdroj“ s ukázkou
 z [ZDROJE.md](ZDROJE.md) dnes poslouží líp než formulář o desítkách polí. Formulář také neumí změnit hodnotu sdílenou přes
 kotvu YAML; řekne to a odkáže na editor.
+
+## 19. Jedna cesta nasazení
+
+**Co:** manifesty Kubernetes z původního projektu jsou pryč, spolu se skriptem `deska-sync.sh`, příkazem `deska-receive` a
+přepínačem `petka scheduler --jen-zdroje`, které sloužily jen jim. V `deploy/` zůstává `compose/` pro HTTPS.
+
+**Proč:** web se podle nich nedal spustit (chyběla databáze, web i vstup z internetu) a rozvrhy v nich neposlouchaly klíč `ulohy:`
+v konfiguraci. Kdo by po nich sáhl, dostal by jen část portálu. docker-compose umí všechno a návod je jeden.
+
+**Zatím ne:** nasazení do Kubernetes. Kdo ho potřebuje, vystačí se třemi věcmi z `docker-compose.yml`: jednou `petka bootstrap`,
+trvale `petka serve` a právě jeden `petka scheduler`.

@@ -1,6 +1,6 @@
 """Cron expressions of the portal's tasks and sources (`rozvrh`), read without a dependency.
 
-Five fields as in crontab and Kubernetes CronJobs: minute, hour, day of month, month, day of
+Five fields as in crontab: minute, hour, day of month, month, day of
 week. Each field is `*`, a number, a range `a-b`, a step `*/n` or `a-b/n`, or a list of these
 separated by commas; months and days of week also by name (`jan`, `mon`), Sunday is 0 or 7.
 As in cron, when both the day of month and the day of week are restricted, a day matching

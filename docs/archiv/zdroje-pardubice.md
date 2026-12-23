@@ -11,7 +11,7 @@ Ta si u sebe vede jen to, jak data používá a jestli stačí pro ostrou verzi
 o samotných zdrojích odkazuje sem.
 
 Stav k 2. 12. 2026. Údaje přenesené z dokumentu aplikace mají u sebe datum, kdy byly ověřené.
-Joby jsou popsané v [`deploy/`](../../deploy/) a jejich rozvrhy v sekci [Joby](#joby). Příkaz je vždy
+Joby jsou popsané v `deploy/` (manifesty už tu nejsou, viz [ZLEPSENI.md](../ZLEPSENI.md), 19) a jejich rozvrhy v sekci [Joby](#joby). Příkaz je vždy
 `petka <příkaz>` (totéž co `usneseni <příkaz>`).
 
 ## Souhrn
@@ -29,7 +29,7 @@ Joby jsou popsané v [`deploy/`](../../deploy/) a jejich rozvrhy v sekci [Joby](
 
 ## Joby
 
-CronJoby jsou v [`deploy/cronjobs.yaml`](../../deploy/cronjobs.yaml). Cluster
+CronJoby jsou v `deploy/cronjobs.yaml`. Cluster
 (homelab) je bere ze stejného commitu, ze kterého je image, takže rozvrh se mění tady, v jednom PR
 s kódem. Časy jsou v Europe/Prague. Test `tests/test_deploy.py` hlídá, že tabulka a `deploy/`
 sedí: každý CronJob má řádek se stejným rozvrhem a naopak.
@@ -55,7 +55,7 @@ doběhla v čase daném její `mezera`, jinak jednou nahlásí „neproběhlo“
 
 Zdroje z konfigurace (`zdroje:` s `rozvrh`, [návod](../ZDROJE.md)) nemají CronJob: jejich seznam je
 v konfiguraci, ne v `deploy/`. Spouští je plánovač `scheduler --jen-zdroje`
-([`deploy/zdroje.yaml`](../../deploy/zdroje.yaml)), každý jako `beh zdroj-<id>`. Bez Kubernetes
+(`deploy/zdroje.yaml`), každý jako `beh zdroj-<id>`. Bez Kubernetes
 (docker-compose) spouští `petka scheduler` všechny úlohy i zdroje sám ([provoz](../PROVOZ.md)).
 
 Zálohu databáze

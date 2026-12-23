@@ -3,7 +3,7 @@
 A card is a directory `<id>/` with `digest.json` and its images:
 
     <root>/drafts/<id>/    draft (waiting for the check or a person) or rejected (never shown)
-    <root>/digests/<id>/   published (in git, seeded into the cluster)
+    <root>/digests/<id>/   published
 
 Where a card lives follows from its status: published cards are in `digests/`, everything else in
 `drafts/`. Only `publish` and `reject` move a card between the two; a published card carries no
@@ -197,13 +197,12 @@ class CardStore:
             n += 1
         return n
 
-    # --- sync --------------------------------------------------------------------------------
+    # --- first filling -----------------------------------------------------------------------
 
     def seed(self, source: Path | None = SEED) -> None:
         """Published cards from the image (git) into an empty store – a fresh volume of a new install.
-        Since the cards are written in the cluster (CronJob deska-karty, 9. 12. 2026) the volume is
-        the source of truth: a store that has cards is never overwritten from the image, or a card
-        taken down or joined by a copy in the cluster would come back as it is in git."""
+        The cards are written by the task deska-karty, so the volume is the source of truth: a store that has cards is never overwritten from the image, or a card
+        taken down or joined by a copy would come back as it was."""
         if source is None or self.root.resolve() == source.resolve() or not (source / "digests").exists():
             return
         if self.digests.is_dir() and any(self.digests.iterdir()):
@@ -214,37 +213,3 @@ class CardStore:
                 if not dst.exists() or dst.read_bytes() != src.read_bytes():
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dst)
-
-    def receive(self, stream) -> dict:
-        """Replace the cards with a tar of `drafts/` and `digests/` (from scripts/deska-sync.sh):
-        drafts are swapped wholesale (approved or dropped ones disappear), approved cards are updated
-        and those taken back down (`deska-reject` on a published card) are removed."""
-        import tarfile
-        import tempfile
-        self.root.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=self.root, prefix=".incoming-") as tmp:
-            with tarfile.open(fileobj=stream, mode="r|") as tar:
-                tar.extractall(tmp, filter="data")       # no absolute paths, links or devices
-            new = Path(tmp)
-            if (new / "drafts").is_dir():
-                old = self.root / ".drafts-old"
-                if old.exists():
-                    shutil.rmtree(old)
-                if self.drafts.exists():
-                    self.drafts.rename(old)
-                (new / "drafts").rename(self.drafts)
-                if old.exists():
-                    shutil.rmtree(old)
-            n = 0
-            if (new / "digests").is_dir() and self.digests.is_dir():
-                # the tar holds every approved card; one missing from it was taken back down
-                keep = {d.name for d in (new / "digests").iterdir()}
-                for d in self.digests.iterdir():
-                    if d.is_dir() and d.name not in keep:
-                        shutil.rmtree(d)
-            for src in (new / "digests").glob("*/*") if (new / "digests").is_dir() else []:
-                dst = self.digests / src.relative_to(new / "digests")
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, dst)
-                n += 1
-        return {"drafts": len(list(self.drafts.glob(f"*/{FILE}"))), "published_files": n}

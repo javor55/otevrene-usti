@@ -202,7 +202,7 @@ WEB_REDIRECTS = 3
 
 def public_url(url: str) -> bool:
     """Whether `url` is http(s) to a host whose every address is public: a web from OSM is
-    anyone's to write, and the job must not be sent to the cluster's own or a private network."""
+    anyone's to write, and the job must not be sent to the server's own or a private network."""
     import ipaddress
     import socket
     from urllib.parse import urlsplit

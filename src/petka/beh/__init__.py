@@ -1,7 +1,7 @@
 """One way to run every scheduled task of the portal: `usneseni beh <úloha>`.
 
-A task (`ulohy.ULOHY`) is the CronJob's name and the command it runs. `run` does around it what
-every task needs the same way, so a task runs the same in any cluster, with the app's own API
+A task (`ulohy.ULOHY`) is a name and the command it runs. `run` does around it what
+every task needs the same way, so a task runs the same on any server, with the app's own API
 key and without anyone's Claude account:
 
 - GlitchTip/Sentry from the first line, tagged with the task (a crash anywhere is reported);

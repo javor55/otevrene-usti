@@ -1,11 +1,10 @@
 """Schedules (petka.beh.cron), the tasks the configuration runs (petka.beh.ulohy) and the
-scheduler that starts them without Kubernetes (petka.beh.scheduler)."""
+scheduler that starts them (petka.beh.scheduler)."""
 import datetime as dt
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
-import yaml
 
 from petka import config
 from petka.beh import cron, scheduler, ulohy
@@ -135,14 +134,6 @@ def test_bad_schedules_are_refused_with_their_place():
 def test_every_task_has_a_schedule_that_parses():
     for u in ulohy.VSECHNY:
         assert cron.parse(u.rozvrh).max_gap() <= u.mezera, u.name
-
-
-def test_default_schedules_are_those_of_the_cronjobs():
-    """The scheduler and Kubernetes run a task at the same times."""
-    jobs = {d["metadata"]["name"]: d["spec"]["schedule"]
-            for d in yaml.safe_load_all((ROOT / "deploy" / "cronjobs.yaml").read_text()) if d}
-    assert jobs.pop("hlidac") == ulohy.HLIDAC_ROZVRH
-    assert jobs == {u.name: u.rozvrh for u in ulohy.VSECHNY}
 
 
 # --- the scheduler --------------------------------------------------------------------------

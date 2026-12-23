@@ -1,4 +1,4 @@
-"""Úřední deska in the cluster (9. 12. 2026): the volume is the source of truth, a run reports to
+"""The cards of the úřední deska on a running portal: the volume is the source of truth, a run reports to
 petka.beh, waiting cards are let out or dropped on the preview page."""
 
 import types

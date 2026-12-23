@@ -1,7 +1,6 @@
 # Provoz: jak portál spustit
 
-Dvě cesty: **docker-compose** na jednom stroji (nejjednodušší, pro nové město) nebo **Kubernetes**
-s manifesty v [`deploy/`](../deploy/) (tak běží původní Otevřená Pětka). Jak připravit
+Portál běží na jednom stroji přes **docker-compose**. Jak připravit
 konfiguraci pro nové město: [NOVE-MESTO.md](NOVE-MESTO.md). Nasazení na server krok za krokem
 (doména, HTTPS, proměnné, zálohy, kontrolní seznam): [NASAZENI.md](NASAZENI.md).
 
@@ -42,7 +41,7 @@ důvod je v logu (`petka.prevzeti`).
 ### Plánovač
 
 `petka scheduler` každou minutu spustí, co je na řadě: úlohy zapnutých sekcí (výchozí rozvrhy
-jsou stejné jako CronJoby v `deploy/cronjobs.yaml`), každý zdroj s `rozvrh` jako úlohu
+jsou [níže](#úlohy)), každý zdroj s `rozvrh` jako úlohu
 `zdroj-<id>` a hlídač. Každá úloha běží jako samostatný proces `petka beh <úloha>`, takže se
 zapíše do tabulky `beh`, chyby jdou do GlitchTipu a upozornění do ntfy (pokud jsou nastavené).
 Úloha, která ještě běží, se znovu nespustí. Stav všech úloh a tlačítko „Spustit teď“ jsou v `/admin/ulohy`. Co plánovač zmeškal (byl vypnutý), nedohání; hlídač
@@ -70,7 +69,7 @@ rozsahy `1-5`, kroky `*/15`, seznamy `2,14`; neděle je 0 i 7).
 ### Úlohy
 
 Úlohy zapnutých sekcí a jejich výchozí rozvrh; `petka scheduler --plan` ukáže ty, které na vašem portálu opravdu
-běží. Tabulku s kódem (`src/petka/beh/ulohy.py`) a s `deploy/` porovnává test `tests/test_deploy.py`.
+běží. Tabulku s kódem (`src/petka/beh/ulohy.py`) porovnává test `tests/test_deploy.py`.
 
 | Úloha | Rozvrh | Kdy | Příkaz | Co dělá |
 |---|---|---|---|---|
@@ -94,10 +93,3 @@ Každá úloha se zapíše do tabulky `beh`. Upozornění přijde podle pravidla
 - Databáze: `docker compose exec db pg_dump -U app app | gzip > zaloha-$(date +%F).sql.gz`.
 - Konfigurace: složka `konfigurace/` (soubor i historie).
 - Aktualizace: `git pull && docker compose up -d --build`.
-
-## Kubernetes
-
-[`deploy/`](../deploy/) je kustomize základ bez namespace, tajemství a domén (co doplní cluster,
-popisuje `deploy/kustomization.yaml`). Úlohy sekcí jsou CronJoby
-([přehled](#úlohy)); zdroje z konfigurace spouští Deployment `zdroje`
-(`petka scheduler --jen-zdroje`), protože jejich seznam je v konfiguraci, ne v `deploy/`.

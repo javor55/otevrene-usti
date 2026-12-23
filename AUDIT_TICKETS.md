@@ -2,7 +2,7 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
-**Hotové tickety (doplněno po auditu):** ID-001 až ID-044 (celé P0 až P3) kromě ID-036, kde se čeká na rozhodnutí vlastníka. Část 1 popisuje stav před opravami.
+**Hotové tickety (doplněno po auditu):** ID-001 až ID-044, tedy všechny (P0 až P3). Část 1 popisuje stav před opravami.
 
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
@@ -546,14 +546,15 @@ Společné pro všechny tickety:
 - **Závislosti:** Vyžaduje dokončení ID-024
 
 ### [ID-036] Zobecnit nebo odstranit manifesty Kubernetes
+- **Stav:** Hotovo 23. 12. 2026: vlastník rozhodl manifesty odstranit. Zůstává `deploy/compose/`; s manifesty zmizel i `deska-sync.sh`, `deska-receive` a `--jen-zdroje`. Tabulku úloh v `docs/PROVOZ.md` test porovnává s kódem.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P3 - Low`
 - **Dotčené soubory:** `deploy/cronjobs.yaml`, `deploy/kustomization.yaml`, `deploy/zdroje.yaml`, `scripts/deska-sync.sh`, `docs/PROVOZ.md`, `tests/test_deploy.py`
 - **Popis problému:** `deploy/` obsahuje jen CronJoby a plánovač zdrojů. Web, databáze, inicializace a ingress jsou v cizím soukromém repozitáři, na který odkazují komentáře. Kdo zvolí Kubernetes, web podle nich nespustí. Rozvrhy jsou napevno, takže klíč `ulohy:` v konfiguraci na ně nemá vliv. `deska-sync.sh` má napevno namespace `otevrena-petka`.
 - **Navrhované řešení:** Rozhodnout s vlastníkem. Doporučení: CronJoby zrušit a nahradit Deploymentem s `petka scheduler` stejně jako v compose, přidat Deployment webu s initContainerem `bootstrap`, Service, PVC a vzor Ingressu. Pokud Kubernetes nikdo nepotřebuje, složku odstranit (kromě `deploy/compose/`) spolu s kapitolou v `PROVOZ.md`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Buď projde `kubectl kustomize deploy` a portál naběhne v kindu, nebo v repozitáři a dokumentaci nezůstane zmínka o manifestech.
-  - [ ] Test `tests/test_deploy.py` odpovídá zvolené variantě.
+  - [x] Buď projde `kubectl kustomize deploy` a portál naběhne v kindu, nebo v repozitáři a dokumentaci nezůstane zmínka o manifestech.
+  - [x] Test `tests/test_deploy.py` odpovídá zvolené variantě.
 - **Závislosti:** Žádné
 
 ### [ID-037] Srozumitelné chybové stránky i pro 401, 403, 409, 422 a 503

@@ -114,7 +114,7 @@ Z `recycling:<x>=yes`, v tomto pořadí:
 
 ## Obnova
 
-Úloha `usneseni mista-update` běží jednou denně (CronJob v 4:40). Pošle jeden dotaz na
+Úloha `usneseni mista-update` běží jednou denně (ve 4:40). Pošle jeden dotaz na
 Overpass API (User-Agent `OtevrenaPetka/1 (+https://otevrenapetka.cz/data#mista)`, při 429,
 502 nebo 504 jednou zopakuje po minutě), místa zařadí do obvodů a nahradí je v jedné
 transakci. Sestavení, kde je celkem nebo v některém druhu (s aspoň 10 místy v posledním

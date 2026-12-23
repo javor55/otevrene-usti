@@ -23,7 +23,7 @@ SKUPINY = {
     "Usnesení": ("update", "fetch", "process", "check", "status", "load", "embed", "export",
                  "agent-prepare-parse", "agent-accept-parse", "agent-prepare-enrich", "agent-accept-enrich"),
     "Úřední deska": ("deska-update", "deska-auto", "deska-drafts", "deska-cekajici", "deska-publish", "deska-reject",
-                     "deska-score", "deska-improve", "deska-load", "deska-receive"),
+                     "deska-score", "deska-improve", "deska-load"),
     "Ostatní sekce": ("rozpocet-update", "rozpocet-kapitoly", "doprava-update", "ulice-update", "mista-update",
                       "mista-doplnky", "muj-prehled-push", "muj-prehled-vapid"),
 }

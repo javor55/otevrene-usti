@@ -1,7 +1,6 @@
-"""The portal's scheduled tasks. Each runs as `usneseni beh <name>`: started by `petka scheduler`
-(docker-compose, one machine) or by a CronJob in deploy/cronjobs.yaml (Kubernetes). `rozvrh` is
-the default schedule, the same as the CronJob's (tests/test_deploy.py keeps the two in step); the
-configuration (`ulohy: {<name>: {rozvrh, zapnuto}}`) can change it or switch the task off.
+"""The portal's scheduled tasks. Each runs as `usneseni beh <name>`: started by `petka scheduler`,
+by „Spustit teď“ in /admin/ulohy or by hand. `rozvrh` is the default schedule (docs/PROVOZ.md lists
+them, tests/test_deploy.py keeps the two in step); the configuration (`ulohy: {<name>: {rozvrh, zapnuto}}`) can change it or switch the task off.
 
 Every configured source with a `rozvrh` is a task too, `zdroj-<id>`, running
 `zdroj stahnout <id>` (petka.zdroje).
@@ -25,7 +24,7 @@ D = dt.timedelta(days=1)
 
 @dataclass(frozen=True)
 class Uloha:
-    name: str                   # the CronJob's name
+    name: str                   # the name in `beh`, in `ulohy:` and in /admin
     prikaz: list[str]           # the command, as for `usneseni …`
     popis: str                  # how a notification calls it
     mezera: dt.timedelta

@@ -1,9 +1,9 @@
 """`usneseni hlidac`: did every task run? A task whose last finished run is older than its `mezera`
-(or that never ran) did not run: the CronJob did not start, the image did not pull, the pod hangs.
+(or that never ran) did not run: the scheduler is down, or the task hangs.
 
 Says so once, when a task goes missing (and once when it is back), not every 15 minutes: the
 missing set of the last check is kept in `beh` as the watchdog's own row. Every check ends with a
-heartbeat to Uptime Kuma (KUMA_PUSH_URL), so a dead cluster or a dead watchdog shows there.
+heartbeat to Uptime Kuma (KUMA_PUSH_URL), so a dead server or a dead watchdog shows there.
 """
 
 import datetime as dt

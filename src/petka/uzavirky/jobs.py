@@ -1,6 +1,6 @@
 """`petka doprava-update`: the NDIC snapshot of traffic information, kept for the whole town.
 
-Idempotent; the cluster runs it every 10 minutes. The snapshot holds every record valid now
+Idempotent; the scheduler runs it every 10 minutes. The snapshot holds every record valid now
 or later in the country; we keep those in the town (petka.uzavirky.geo), each with its share
 in the obvody. A known record is updated when its version changes; one that is no longer in
 the snapshot is over (gone_at). Without settings (NDIC_URL, NDIC_USER, NDIC_PASSWORD) the job

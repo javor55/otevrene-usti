@@ -220,8 +220,8 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 ## 8. Provoz
 
 - `docker-compose.yml`: web, Postgres s pgvectorem, volitelně server embeddingů.
-- `petka scheduler`: spouští zdroje a úlohy podle `rozvrh` z konfigurace; CronJoby pro k3s se
-  z konfigurace generují (`petka deploy k8s`).
+- `petka scheduler`: spouští zdroje a úlohy podle `rozvrh` z konfigurace; Kubernetes se
+  nepodporuje ([ZLEPSENI.md](ZLEPSENI.md), 19).
 - Výřez mapy pro nové město: obálka z `petka mesto` (RÚIAN), výřez nástrojem `pmtiles extract` (NOVE-MESTO.md, krok 5).
 
 ---
@@ -240,7 +240,7 @@ Portál musí fungovat i s `backend: vypnuto` (bez karet a shrnutí, data a hled
 | F7 | Usnesení, deska a rozpočet univerzálně | jednotka u jednání, orgány z konfigurace, scraper odkazů podle vzoru, ladění parsování pro Ústí; desky a rozpočet z konfigurace | 1–2 týdny | **deska hotová**: desky = zdroje v `sekce.uredni-deska.zdroje`, libovolný formát ([ZDROJE.md](ZDROJE.md), kap. 7); Ústí má 9 desek. **Usnesení: sběr hotový** – orgány mají `druh` a `zapisy` (stránky, podstránky, selektor odkazů, `vzor` názvu, `cislo`), pardubice.eu už v kódu není; PDF bez hlasování (Ústí) rozdělí `parse.split_plain`. Zbývá: napojit `split_plain` do `process`/`build` (jednání bez hlasování, `passed` neznámé), texty promptů a stránek z názvů orgánů, víc zastupitelstev (obvody) v jednom nasazení, filtr `?obvod=` na desce, rozpočet (Monitor SP 20. 12. nedostupný) |
 | F8 | **Hledání a novinky** | jednotný index a hledání, Co je nového, Můj přehled pro obvody/druhy, e-mailový souhrn, týdenní shrnutí od AI | 2 týdny | **začato**: `/novinky` a `/novinky.rss` ze všech zdrojů ([ZLEPSENI.md](ZLEPSENI.md)) |
 | F9 | Administrace | editor, schéma, historie, Vyzkoušet zdroj, přehled úloh, fronta ke schválení, přihlášení | 1,5–2 týdny | **základ hotový**: `/admin` (token), editor s kontrolou při psaní, uložení s historií, Vyzkoušet zdroj, stav zdrojů. Zbývá: editor s napovídáním (CodeMirror + schéma), restart z adminu, fronta ke schválení, spuštění úlohy |
-| F10 | Provoz | `petka scheduler`, docker-compose, generování k8s, výřez mapy | 3–4 dny | **hotovo kromě generování k8s a výřezu mapy**: `petka scheduler` (úlohy sekcí, zdroje s `rozvrh`, hlídač; `ulohy:` v konfiguraci), `docker-compose.yml`, Deployment `zdroje` pro Kubernetes, [docs/PROVOZ.md](PROVOZ.md) |
+| F10 | Provoz | `petka scheduler`, docker-compose, výřez mapy | 3–4 dny | **hotovo**: `petka scheduler` (úlohy sekcí, zdroje s `rozvrh`, hlídač; `ulohy:` v konfiguraci), `docker-compose.yml`, [docs/PROVOZ.md](PROVOZ.md) |
 | F11 | Spuštění Ústí | `config/usti.yaml`, zdroje podle F0, data, nasazení | 1–2 týdny | |
 | F12 | Dokumentace | „Jak spustit portál pro další město“, katalog formátů a pluginů, popis konfigurace ze schématu | 2 dny | **návod hotový**: [NOVE-MESTO.md](NOVE-MESTO.md), `petka mesto`, šablona `teplice.yaml` |
 

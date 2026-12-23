@@ -1,6 +1,6 @@
 """RÚIAN (ČÚZK) for the streets and places of the town: the queries of petka.usneseni.geo, with
 the answers cached in the database (table ruian_cache) instead of a file in the repository,
-because the jobs run in the cluster. Misses are cached too; a street or address that changes
+because a new container starts with an empty disk. Misses are cached too; a street or address that changes
 in RÚIAN is seen after its row is deleted from the cache.
 """
 

@@ -1,4 +1,4 @@
-# Portál na jednom stroji, bez Kubernetes: databáze, web (s API, MCP a /admin) a plánovač úloh.
+# Portál na jednom stroji: databáze, web (s API, MCP a /admin) a plánovač úloh.
 #
 #   cp .env.example .env                     # heslo databáze, klíče; doplnit
 #   mkdir -p konfigurace && cp config/priklady/usti.yaml konfigurace/portal.yaml
@@ -61,7 +61,7 @@ services:
       interval: 30s
       start_period: 30s
 
-  # Úlohy sekcí a zdroje s `rozvrh` podle rozvrhu (petka.beh.scheduler); místo CronJobů v deploy/.
+  # Úlohy sekcí a zdroje s `rozvrh` podle rozvrhu (petka.beh.scheduler).
   scheduler:
     <<: *app
     command: [petka, scheduler]

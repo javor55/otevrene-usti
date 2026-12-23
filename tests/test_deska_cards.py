@@ -1,8 +1,6 @@
 """The card store: layout, the moves between states and what each state may show."""
 
-import io
 import json
-import tarfile
 
 from petka.uredni_deska import cards
 
@@ -105,22 +103,3 @@ def test_load_prefers_the_published_card_over_a_stale_draft(tmp_path):
     assert s.load(conn) == 2
     by = {r[0]: json.loads(r[4]) for r in conn.rows}
     assert by["mo5-1"]["headline"] == "Vydaná" and by["mo5-2"]["status"] == "draft"
-
-
-def test_receive_swaps_drafts_and_drops_cards_taken_down(tmp_path):
-    s = cards.CardStore(tmp_path / "data")
-    s.write(card("mo5-1", status="published"))
-    s.write(card("mo5-2", status="published"))
-    s.write(card("mo5-3"))
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w") as tar:
-        for name, d in (("digests/mo5-1/digest.json", card("mo5-1", status="published", headline="Nová")),
-                        ("drafts/mo5-4/digest.json", card("mo5-4"))):
-            data = json.dumps(d).encode()
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
-    buf.seek(0)
-    assert s.receive(buf) == {"drafts": 1, "published_files": 1}
-    assert s.read("mo5-1", published=True)["headline"] == "Nová"
-    assert s.read("mo5-2", published=True) is None and s.read("mo5-3") is None and s.read("mo5-4")
