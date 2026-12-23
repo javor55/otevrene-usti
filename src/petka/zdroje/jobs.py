@@ -19,7 +19,6 @@ from .formaty import FormatError, Zaznam, records
 from .model import Zdroj
 
 log = logging.getLogger(__name__)
-USER_AGENT = "otevrena-data-portal (+{})"
 REDACTED_TITLE = "Oznámení o doručení písemnosti (adresáta po sejmutí neuvádíme)"
 
 
@@ -72,7 +71,7 @@ def otisk(z: Zdroj) -> str:
 
 def download(z: Zdroj, client: httpx.Client | None = None, etag: str | None = None,
              last_modified: str | None = None) -> httpx.Response:
-    headers = {"User-Agent": USER_AGENT.format(config.get().portal.url), **z.stahovani.hlavicky}
+    headers = {"User-Agent": config.user_agent(), **z.stahovani.hlavicky}
     if etag:
         headers["If-None-Match"] = etag
     if last_modified:

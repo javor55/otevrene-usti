@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band, source %}
 {% block title %}Uzavírky{% endblock %}
-{% block description %}Uzavírky a omezení dopravy v obvodu: kde a do kdy, na mapě, podle Národního dopravního informačního centra.{% endblock %}
+{% block description %}Uzavírky a omezení dopravy {{ 'v obvodu'|jednotka }}: kde a do kdy, na mapě, podle Národního dopravního informačního centra.{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('map/maplibre-gl.css') }}">{% endblock %}
 {% block hero %}{{ band('Uzavírky', 'Uzavírky a omezení dopravy z Národního dopravního informačního centra ŘSD.') }}{% endblock %}
 {% block main %}
@@ -12,11 +12,11 @@
   </div>
   <div class="mbox">
     <div class="mbox-map">
-      <div class="map uz-map" data-uz-map data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-inline="uz-fc" role="region" aria-label="Mapa obvodu s uzavírkami a omezeními dopravy; stejné údaje jsou v seznamu"></div>
+      <div class="map uz-map" data-uz-map data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-inline="uz-fc" role="region" aria-label="{{ 'Mapa obvodu'|jednotka }} s uzavírkami a omezeními dopravy; stejné údaje jsou v seznamu"></div>
       <script type="application/json" id="uz-fc">{{ fc|tojson }}</script>
     </div>
     <aside class="mbox-col" aria-labelledby="uz-list-h">
-      <div class="mbox-h"><h3 id="uz-list-h">Kde a do kdy</h3><p>{% if rows %}{{ rows|length }} {{ cl_plural(rows|length, 'uzavírka', 'uzavírky', 'uzavírek') }}, {{ 'nejdřív končící nahoře' if views[0].on else 'nejbližší nahoře' }}{% else %}{{ 'teď v obvodu žádná uzavírka neplatí' if views[0].on else 'žádná další uzavírka není ohlášená' }}{% endif %}</p></div>
+      <div class="mbox-h"><h3 id="uz-list-h">Kde a do kdy</h3><p>{% if rows %}{{ rows|length }} {{ cl_plural(rows|length, 'uzavírka', 'uzavírky', 'uzavírek') }}, {{ 'nejdřív končící nahoře' if views[0].on else 'nejbližší nahoře' }}{% else %}{{ 'teď v obvodu žádná uzavírka neplatí'|jednotka if views[0].on else 'žádná další uzavírka není ohlášená' }}{% endif %}</p></div>
       {% if rows %}
       <ol class="pd-rows ul-rows mbox-rows uz-rows">
         {% for r in rows %}<li data-uz-key="{{ r.id }}"><a href="#uz-{{ r.id }}"><span class="pd-rd">{{ r.date }}</span><span class="pd-rt"><b>{{ r.place }}</b><span>{{ r.what }}</span></span><span class="{{ 'st-no' if r.closed and r.now else '' }}">{{ r.status }}</span></a></li>
@@ -25,7 +25,7 @@
       {% endif %}
     </aside>
   </div>
-  <p class="cl-lg" aria-label="Legenda mapy">
+  <p class="cl-lg" role="group" aria-label="Legenda mapy">
     <span><i class="cl-lg-7"></i>uzavřeno</span>
     <span><i></i>omezení</span>
     <span><i class="cl-lg-later"></i>plánované</span>

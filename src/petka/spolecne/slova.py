@@ -30,11 +30,6 @@ def dm(d: dt.date) -> str:
     return f"{d.day}. {d.month}."
 
 
-def nbdm(d: dt.date) -> str:
-    """'9. 12.' kept on one line."""
-    return f"{d.day}.{NB}{d.month}."
-
-
 def dmy(d: dt.date) -> str:
     """'9. prosince 2026'."""
     return f"{d.day}. {MONTH_GEN[d.month - 1]} {d.year}"
@@ -85,7 +80,14 @@ def locative(name: str) -> str:
     return ("ve " if fold(name[0]) in "vfw" else "v ") + word
 
 
+def velikost(n: int) -> str:
+    """A file's size for people: „840 B“, „12 kB“, „3,4 MB“."""
+    if n < 1000:
+        return f"{n} B"
+    return f"{round(n / 1000)} kB" if n < 1_000_000 else f"{n / 1_000_000:.1f} MB".replace(".", ",")
+
+
 TEMPLATE_GLOBALS = {"cl_plural": plural, "cl_until": until}
-TEMPLATE_FILTERS = {"cl_dm": dm, "cl_wd": lambda d: WD[d.weekday()], "cl_weekday": lambda d: WEEKDAY[d.weekday()],
+TEMPLATE_FILTERS = {"cl_dm": dm, "velikost": velikost, "cl_wd": lambda d: WD[d.weekday()], "cl_weekday": lambda d: WEEKDAY[d.weekday()],
                     "cl_on": lambda d: ON_DAY[d.weekday()], "cl_month": lambda m: MONTH[m - 1],
                     "cl_cap1": lambda s: s[:1].upper() + s[1:], "cl_dmy": dmy}

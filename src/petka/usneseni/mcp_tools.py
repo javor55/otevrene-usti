@@ -227,8 +227,3 @@ def statistika() -> dict:
 
 
 TOOLS = [hledej_usneseni, usneseni_detail, usneseni_k_mistu, jednani, clenove, hlasovani_clena, statistika]
-
-
-def register(mcp) -> None:
-    for fn in TOOLS:
-        mcp.tool()(fn)

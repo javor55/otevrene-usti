@@ -77,7 +77,6 @@ def _local(d: dt.datetime | dt.date, hour: int = 8) -> dt.datetime:
 
 def street_events(name: str, slug: str, src: Sources, now: dt.datetime) -> list[Event]:
     since = now - dt.timedelta(days=WINDOW)
-    page = f"/verejny-prostor/ulice/{slug}"
     out: list[Event] = []
     for n in src.notices(name, since.date()):
         out.append(Event(f"deska-{n['id']}", "deska", _local(n["published"]), name,

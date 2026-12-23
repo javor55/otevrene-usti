@@ -260,7 +260,7 @@ def pending(conn) -> list[dict]:
     return conn.execute(
         """SELECT n.id, n.title, n.attachments FROM notices n
            LEFT JOIN notice_measures m ON m.notice_id = n.id
-           WHERE n.removed_at IS NULL AND n.is_mo5 AND n.kind = 'doprava' AND jsonb_array_length(n.attachments) > 0
+           WHERE n.removed_at IS NULL AND n.vlastni AND n.kind = 'doprava' AND jsonb_array_length(n.attachments) > 0
              AND (m.notice_id IS NULL OR m.attachments IS DISTINCT FROM n.attachments)
            ORDER BY n.id""").fetchall()
 

@@ -6,13 +6,10 @@ Reading is here; shaping (the rows of a street's „Aktuálně“, its chart of 
 front page's map) is pure and testable without a database."""
 
 import datetime as dt
-import re
 
 from .. import db
 from ..usneseni import search as us
 from ..uredni_deska.queries import tsquery as deska_tsquery
-from ..usneseni.text import fold
-
 
 
 # --- shaping ----------------------------------------------------------------------------------
@@ -176,7 +173,7 @@ def street_notices(name: str, since: dt.date) -> list[dict]:
                                LEFT JOIN notice_measures m ON m.notice_id = n.id
                                LEFT JOIN notice_digests d ON d.notice_id = n.id AND d.status = 'published'
                                LEFT JOIN notice_digests o ON o.status = 'published' AND n.id = ANY(o.members)
-                               WHERE n.is_mo5 AND n.published >= %s AND n.tsv @@ to_tsquery('simple', %s)""",
+                               WHERE n.vlastni AND n.published >= %s AND n.tsv @@ to_tsquery('simple', %s)""",
                             (since, tq)).fetchall()
 
 
@@ -186,15 +183,14 @@ def notices_posted(name: str) -> int:
     if not tq:
         return 0
     with db.pool().connection() as conn:
-        return conn.execute("""SELECT count(*) AS n FROM notices n WHERE n.is_mo5 AND n.removed_at IS NULL
+        return conn.execute("""SELECT count(*) AS n FROM notices n WHERE n.vlastni AND n.removed_at IS NULL
                                AND n.tsv @@ to_tsquery('simple', %s)""", (tq,)).fetchone()["n"]
 
 
 # --- "Aktuálně": the front page's map --------------------------------------------------------
 
-WEEK = 7                # days ahead: cleanings shown, traffic measures that start soon enough
+WEEK = 7                # days ahead: traffic measures that start soon enough
 NB = " "
-SIDE_SHORT = {"obe": "obě", "prava": "pravá", "leva": "levá"}
 
 
 def dm(d: dt.date) -> str:
@@ -319,4 +315,4 @@ def place_notices() -> list[dict]:
                FROM notices n LEFT JOIN notice_measures m ON m.notice_id = n.id
                LEFT JOIN notice_digests d ON d.notice_id = n.id AND d.status = 'published'
                LEFT JOIN notice_digests o ON o.status = 'published' AND n.id = ANY(o.members)
-               WHERE n.is_mo5 AND n.removed_at IS NULL AND n.kind = ANY(%s)""", (list(PLACE_KINDS),)).fetchall()
+               WHERE n.vlastni AND n.removed_at IS NULL AND n.kind = ANY(%s)""", (list(PLACE_KINDS),)).fetchall()

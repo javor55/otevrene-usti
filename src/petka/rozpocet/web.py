@@ -255,7 +255,6 @@ def indicator(request: Request, token: str, orj: str, ukazatel: str = "", rok: s
     """A závazný ukazatel of a kapitola: the years we have its rozpis for, its lines and invoices.
     The city's data has no ukazatel (only paragraf and položka), so it comes from the files only."""
     base = _check(token)
-    ys = [y["year"] for y in q.years()]
     found = {}
     for y in kapitoly.years():
         d = kapitoly.load(y)

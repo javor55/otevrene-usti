@@ -1,5 +1,6 @@
 """Postgres access. DATABASE_URL, e.g. postgresql://app:…@db:5432/app."""
 
+import logging
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -8,6 +9,8 @@ import psycopg
 from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+
+log = logging.getLogger(__name__)
 
 URL = os.environ.get("DATABASE_URL", "postgresql:///usneseni")
 MIGRATIONS = Path(__file__).resolve().parents[2] / "migrations"
@@ -24,8 +27,15 @@ def _configure(conn: psycopg.Connection) -> None:
         conn.execute("SELECT set_config('TimeZone', %s, false)", (cas.pasmo().key,))
 
 
+MIGRATE_LOCK = 7230041         # any fixed number: the portal's own among the database's advisory locks
+
+
 def migrate() -> None:
+    """Bring the schema up to date. The web, `bootstrap` and every job call it, so two processes can
+    meet here after an update: the second waits on the lock and then finds everything done."""
     with psycopg.connect(URL, autocommit=True) as conn:
+        conn.add_notice_handler(lambda d: log.warning("migrace: %s", d.message_primary) if d.severity_nonlocalized == "WARNING" else None)
+        conn.execute("SELECT pg_advisory_lock(%s)", (MIGRATE_LOCK,))        # goes with the connection
         conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
         conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)")
         done = {r[0] for r in conn.execute("SELECT name FROM schema_migrations")}

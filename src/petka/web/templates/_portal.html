@@ -33,7 +33,7 @@
     where the same is as data; `checked` adds „Stav k <date>.“ -#}
 {% macro source(checked=None) -%}
 <section class="src" aria-labelledby="src-h">
-  <h3 id="src-h">Odkud to víme</h3>
+  <h2 id="src-h">Odkud to víme</h2>
   <p>{{ caller() }}{% if checked %} Stav k {{ checked|d }}.{% endif %}</p>
 </section>
 {%- endmacro %}

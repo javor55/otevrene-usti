@@ -13,7 +13,7 @@
     <section class="up-sec" aria-labelledby="up-1">
       <div class="step"><span class="step-n" aria-hidden="true">1</span><h2 id="up-1">Vyberte ulice</h2></div>
       <p class="step-sub">Kde bydlíte, parkujete nebo chodíte s dětmi na hřiště.</p>
-      {% if missing %}<p class="up-miss" role="status">Ulici „{{ missing }}“ v obvodu nemáme, nebo jich odpovídá víc. Zkuste přesný název.</p>{% endif %}
+      {% if missing %}<p class="up-miss" role="status">Ulici „{{ missing }}“ {{ 'v obvodu'|jednotka }} nemáme, nebo jich odpovídá víc. Zkuste přesný název.</p>{% endif %}
       <ul class="toks" data-up-toks>
         {%- for n, s in streets %}<li class="tok"><input type="hidden" name="ulice" value="{{ s }}">{{ n }}<button type="submit" name="odebrat" value="{{ s }}" aria-label="Odebrat {{ n }}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></li>{% endfor -%}
       </ul>

@@ -27,7 +27,7 @@ def town_streets() -> list[str]:
     return town_names()
 
 
-def mo5_streets() -> list[str]:
+def own_streets() -> list[str]:
     """Names of the streets in the first web's obvod (RÚIAN; empty until it has been fetched)."""
     from .. import obvody
     from ..ulice.streets import streets     # late: ulice reads the deska's queries
@@ -39,10 +39,10 @@ def sync(conn, board: source.Board, rows: list[dict], streets: list[str] | None 
     """Upsert one board's current notices and mark the missing ones removed. Same transaction,
     one `now()` for the whole board. A magistrát notice that names a street in MO V concerns the
     obvod too (`streets`, by default from RÚIAN)."""
-    if not board.mo5:
-        streets = mo5_streets() if streets is None else streets
+    if not board.vlastni:
+        streets = own_streets() if streets is None else streets
         town = town_streets() if town is None else town
-        rows = [r if r["is_mo5"] else {**r, "is_mo5": source.names_street(r["title"], streets, town)} for r in rows]
+        rows = [r if r["vlastni"] else {**r, "vlastni": source.names_street(r["title"], streets, town)} for r in rows]
     active = conn.execute("SELECT count(*) AS n FROM notices WHERE board = %s AND removed_at IS NULL",
                           (board.id,)).fetchone()["n"]
     if not rows and active:
@@ -52,16 +52,16 @@ def sync(conn, board: source.Board, rows: list[dict], streets: list[str] | None 
     for r in rows:
         res = conn.execute(
             """INSERT INTO notices (id, board, url, title, published, valid_until, agenda, kind,
-                                    reference, file_mark, department, attachments, is_mo5)
+                                    reference, file_mark, department, attachments, vlastni)
                VALUES (%(id)s, %(board)s, %(url)s, %(title)s, %(published)s, %(valid_until)s,
                        %(agenda)s, %(kind)s, %(reference)s, %(file_mark)s, %(department)s,
-                       %(attachments)s, %(is_mo5)s)
+                       %(attachments)s, %(vlastni)s)
                ON CONFLICT (id) DO UPDATE SET
                  url = EXCLUDED.url, title = EXCLUDED.title, published = EXCLUDED.published,
                  valid_until = EXCLUDED.valid_until, agenda = EXCLUDED.agenda, kind = EXCLUDED.kind,
                  reference = EXCLUDED.reference, file_mark = EXCLUDED.file_mark,
                  department = EXCLUDED.department, attachments = EXCLUDED.attachments,
-                 is_mo5 = EXCLUDED.is_mo5, redacted = false, last_seen = now(), removed_at = NULL
+                 vlastni = EXCLUDED.vlastni, redacted = false, last_seen = now(), removed_at = NULL
                RETURNING (xmax = 0) AS inserted""",
             {**r, "attachments": Jsonb(r["attachments"])}).fetchone()
         new += res["inserted"]

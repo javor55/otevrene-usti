@@ -11,7 +11,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 _ID = r"^[a-z][a-z0-9_-]{0,47}$"
 
 Format = Literal["json", "geojson", "csv", "xlsx", "xml", "rss", "html", "ofn-uredni-deska"]
-FORMATY: tuple[str, ...] = Format.__args__
 
 
 class _Model(BaseModel):

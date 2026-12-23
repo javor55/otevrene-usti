@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{% if q %}„{{ q }}“ v usneseních{% else %}Co se rozhodlo a kdo jak hlasoval?{% endif %}{% endblock %}
-{% block description %}Všechna usnesení rady a zastupitelstva {{ obvod.gen }} a jak kdo hlasoval: hledání podle slov, smyslu i čísla usnesení, s odkazem na původní zápis.{% endblock %}
+{% block title %}{% if q %}„{{ q }}“ v usneseních{% else %}{{ SECTION['usneseni'].question|jednotka }}{% endif %}{% endblock %}
+{% block description %}Všechna usnesení rady a zastupitelstva {{ obvod.gen }}{{ ' a jak kdo hlasoval' if HLASOVANI }}: hledání podle slov, smyslu i čísla usnesení, s odkazem na původní zápis.{% endblock %}
 {% from "usneseni/_macros.html" import row, legend %}{% from "_portal.html" import band, source, search_box %}
 {% block hero %}
-{% set lead %}Všechna usnesení rady a zastupitelstva od roku {{ stats.first_date.year if stats.first_date else 2018 }} a jak kdo hlasoval. Hledá se podle slov i podle smyslu v {{ stats.resolutions }} usneseních a {{ stats.rejected }} nepřijatých návrzích.{% endset %}
+{% set lead %}{% if stats.first_date %}Všechna usnesení rady a zastupitelstva od roku {{ stats.first_date.year }}{{ ' a jak kdo hlasoval' if HLASOVANI }}. Hledá se podle slov{{ ' i podle smyslu' if semantic }} v {{ stats.resolutions }} usneseních{% if stats.rejected %} a {{ stats.rejected }} nepřijatých návrzích{% endif %}.{% else %}Usnesení rady a zastupitelstva s odkazem na původní dokument. První se teprve zpracovávají.{% endif %}{% endset %}
 {% call band(SECTION['usneseni'].question|jednotka, lead, tabs=section_tabs(request.url.path), label='Usnesení') %}
-    {% call search_box("q", "/radnice/usneseni", "Hledat v usneseních", "Třeba chodník, parkování nebo 154/2025", q) %}
+    {% call search_box("q", "/radnice/usneseni", "Hledat v usneseních", "Třeba chodník nebo parkování", q) %}
       {% for k, val in f.items() if val and not (k == 'stav' and val == 'usneseni') %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}
       {% if rezim != 'hybrid' %}<input type="hidden" name="rezim" value="{{ rezim }}">{% endif %}
       {% if razeni != 'datum' %}<input type="hidden" name="razeni" value="{{ razeni }}">{% endif %}
@@ -18,18 +18,18 @@
   {% if razeni != 'datum' %}<input type="hidden" name="razeni" value="{{ razeni }}">{% endif %}
   <p>
     <span class="seg"><span class="w">Ukázat usnesení</span><span class="m">Orgán</span>
-    <select name="organ" aria-label="Orgán"><option value="">zastupitelstva i rady</option><option value="zmo" {{ 'selected' if f.organ=='zmo' }}>jen zastupitelstva</option><option value="rmo" {{ 'selected' if f.organ=='rmo' }}>jen rady</option>{% if ORGANY_ZAPISY|map(attribute='jednotka')|unique|list|length > 1 %}{% for o in ORGANY_ZAPISY %}<option value="{{ o.id }}" {{ 'selected' if f.organ==o.id }}>{{ o.nazev }}</option>{% endfor %}{% endif %}</select></span>
+    <select name="organ" aria-label="Orgán"><option value="">zastupitelstva i rady</option>{% if vse %}<option value="vse" {{ 'selected' if f.organ=='vse' }}>celého města i obvodů</option>{% endif %}<option value="zmo" {{ 'selected' if f.organ=='zmo' }}>jen zastupitelstva</option><option value="rmo" {{ 'selected' if f.organ=='rmo' }}>jen rady</option>{% if ORGANY_ZAPISY|map(attribute='jednotka')|unique|list|length > 1 %}{% for o in ORGANY_ZAPISY %}<option value="{{ o.id }}" {{ 'selected' if f.organ==o.id }}>{{ o.nazev }}</option>{% endfor %}{% endif %}</select></span>
     <span class="seg"><span class="w">z</span><span class="m">Rok</span>
     <select name="rok" aria-label="Rok"><option value="">kteréhokoli roku</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if f.rok==y }}>roku {{ y }}</option>{% endfor %}</select><span class="w">,</span></span>
-    <span class="seg"><span class="m">Výsledek</span>
-    <select name="stav" aria-label="Výsledek"><option value="usneseni" {{ 'selected' if f.stav=='usneseni' }}>jen platně přijatá</option><option value="vse" {{ 'selected' if f.stav=='vse' }}>včetně nepřijatých návrhů</option><option value="prijato" {{ 'selected' if f.stav=='prijato' }}>jen přijatá celá</option><option value="castecne" {{ 'selected' if f.stav=='castecne' }}>jen přijatá zčásti</option><option value="neprijato" {{ 'selected' if f.stav=='neprijato' }}>jen nepřijaté návrhy</option></select><span class="w">,</span></span>
+    {% if HLASOVANI %}<span class="seg"><span class="m">Výsledek</span>
+    <select name="stav" aria-label="Výsledek"><option value="usneseni" {{ 'selected' if f.stav=='usneseni' }}>jen platně přijatá</option><option value="vse" {{ 'selected' if f.stav=='vse' }}>včetně nepřijatých návrhů</option><option value="prijato" {{ 'selected' if f.stav=='prijato' }}>jen přijatá celá</option><option value="castecne" {{ 'selected' if f.stav=='castecne' }}>jen přijatá zčásti</option><option value="neprijato" {{ 'selected' if f.stav=='neprijato' }}>jen nepřijaté návrhy</option></select><span class="w">,</span></span>{% endif %}
     <span class="seg"><span class="m">Téma</span>
-    <select name="tema" aria-label="Téma"><option value="">na jakékoli téma</option>{% for k, t in vocab.topics.items() %}<option value="{{ k }}" {{ 'selected' if f.tema==k }}>{{ t|lower }}</option>{% endfor %}</select></span>
-    <span class="seg seg-who"><span class="w">a kde</span><span class="m">Kdo</span>
+    <select name="tema" aria-label="Téma"><option value="">na jakékoli téma</option>{% for k, t in vocab.topics.items() %}<option value="{{ k }}" {{ 'selected' if f.tema==k }}>{{ t|lower }}</option>{% endfor %}</select>{% if not HLASOVANI %}<span class="w">.</span>{% endif %}</span>
+    {% if HLASOVANI %}<span class="seg seg-who"><span class="w">a kde</span><span class="m">Kdo</span>
     <input name="clen" value="{{ f.clen }}" placeholder="kdokoli (příjmení)" aria-label="Příjmení zastupitele" list="clenove">
     <datalist id="clenove">{% for n in member_names %}<option value="{{ n }}">{% endfor %}</datalist>
     <span class="w">hlasoval</span>
-    <select name="volba" aria-label="Jak hlasoval"><option value="">jakkoli</option><option value="pro" {{ 'selected' if f.volba=='pro' }}>pro</option><option value="proti" {{ 'selected' if f.volba=='proti' }}>proti</option><option value="zdrzel" {{ 'selected' if f.volba=='zdrzel' }}>zdržel se</option></select><span class="w">.</span></span>
+    <select name="volba" aria-label="Jak hlasoval"><option value="">jakkoli</option><option value="pro" {{ 'selected' if f.volba=='pro' }}>pro</option><option value="proti" {{ 'selected' if f.volba=='proti' }}>proti</option><option value="zdrzel" {{ 'selected' if f.volba=='zdrzel' }}>zdržel se</option></select><span class="w">.</span></span>{% endif %}
   </p>
     <div class="sentence-go"><button type="submit">Ukázat</button>
     {% if f.organ or f.rok or f.tema or f.druh or f.clen or f.volba or f.stav != 'usneseni' %}<a href="/radnice/usneseni?q={{ q|urlencode }}">Zrušit výběr</a>{% endif %}</div>
@@ -39,7 +39,8 @@
   <h2 class="results-head">
     {% if q %}{{ info.total }} {{ 'usnesení odpovídá' if info.total != 1 else 'usnesení odpovídá' }} „{{ q }}“{% else %}Nejnovější usnesení{% endif %}
   </h2>
-  {% if hits %}{{ legend() }}<p class="note">Políčko = jedno místo v zastupitelstvu (15) nebo radě (5). Názvy a texty v přehledu jsou strojová shrnutí, závazné je znění v detailu.</p>{% endif %}
+  {% if vse and f.organ != 'vse' %}<p class="note">Hledáme jen v usneseních zastupitelstva a rady {{ obvod.koho }}. <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}organ=vse">Hledat i v usneseních města a ostatních obvodů</a></p>{% endif %}
+  {% if hits %}{% if HLASOVANI %}{{ legend() }}{% endif %}<p class="note">{% if HLASOVANI %}Políčko = jedno místo v zastupitelstvu nebo radě. {% endif %}Názvy a texty v přehledu jsou strojová shrnutí, závazné je znění v detailu.</p>{% endif %}
   {% if q and hits and info.order == 'shoda' %}<p class="order">Žádné usnesení neobsahuje všechna slova dotazu, proto jsou výsledky seřazené podle shody.</p>
   {% elif q and hits %}<p class="order">Seřazeno {% if razeni == 'datum' %}od nejnovějších. <a href="?{{ request.query_params|string|replace('&razeni=datum', '') }}&razeni=shoda">Seřadit podle shody s dotazem</a>{% else %}podle shody s dotazem. <a href="?{{ request.query_params|string|replace('&razeni=shoda', '') }}&razeni=datum">Seřadit od nejnovějších</a>{% endif %}</p>{% endif %}
   {% if q and info.hidden_rejected %}{% set n = info.hidden_rejected %}<p class="note">Dotazu {{ 'odpovídá' if n == 1 else 'odpovídají' if n < 5 else 'odpovídá' }} také {{ n }} {{ 'nepřijatý návrh' if n == 1 else 'nepřijaté návrhy' if n < 5 else 'nepřijatých návrhů' }}, které výchozí zobrazení skrývá. <a href="?{{ request.query_params|string|replace('&stav=usneseni', '')|replace('stav=usneseni&', '') }}&stav=vse">Zobrazit i nepřijaté návrhy</a></p>{% endif %}
@@ -48,7 +49,8 @@
   <ol class="rows">{% for h in hits %}{{ row(h.row) }}{% endfor %}</ol>
   {% else %}
   <div class="empty">
-    <p>Pro tohle žádné usnesení nemáme. Zkuste obecnější slovo (třeba „chodník“ místo celého názvu akce), zrušte část výběru nahoře, nebo projděte <a href="/radnice/usneseni/jednani">jednání podle data</a>.</p>
+    {% if not stats.resolutions %}<p>Zatím tu není žádné usnesení. Objeví se, jakmile portál stáhne a zpracuje první zápisy z <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>.</p>
+    {% else %}<p>Pro tohle žádné usnesení nemáme. Zkuste obecnější slovo (třeba „chodník“ místo celého názvu akce), zrušte část výběru nahoře, nebo projděte <a href="/radnice/usneseni/jednani">jednání podle data</a>.</p>{% endif %}
   </div>
   {% endif %}
   {% set pages = ((info.total or 0) / per)|round(0, 'ceil')|int %}
@@ -61,5 +63,5 @@
   </nav>
   {% endif %}
 </section>
-{% call source(usn_updated()) %}Usnesení a hlasování přebíráme ze zápisů z jednání rady a zastupitelstva na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Všechna usnesení si stáhnete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
+{% call source(usn_updated()) %}{{ 'Usnesení a hlasování' if HLASOVANI else 'Usnesení' }} přebíráme ze zápisů z jednání rady a zastupitelstva na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Všechna usnesení si stáhnete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
 {% endblock %}

@@ -8,9 +8,6 @@
   <h1>Konfigurace portálu</h1>
   {% if cards is not none %}<p class="adm-cards"><a href="/admin/deska">Karty úřední desky ke kontrole</a>
     {%- if cards %}: <b>{{ cards }}</b> {{ 'čeká' if cards == 1 or cards > 4 else 'čekají' }} na vydání nebo zahození{% else %}: žádná nečeká{% endif %}</p>{% endif %}
-  <p class="adm-note">Soubor <code>{{ path }}</code>. Kontroluje se při psaní podle stejného schématu jako
-    <code>petka config validate</code>; neplatný soubor se neuloží. Uložená změna se na webu projeví po použití, plánovač úloh si ji převezme sám do minuty.
-    Popis polí: <a href="/admin/api/schema">schéma</a>, návod ke zdrojům: <a href="{{ PORTAL.repozitar }}/blob/main/docs/ZDROJE.md">ZDROJE.md</a>.</p>
   {% if not writable %}<p class="adm-err" role="alert">Do složky s konfigurací nejde zapisovat: uložení selže. Připojte ji jako zapisovatelný svazek.</p>{% endif %}
 
   <div id="pouzit-box" class="adm-box" data-bezi="{{ bezi }}" data-jde="{{ 1 if jde_pouzit else 0 }}"{% if otisk == bezi %} hidden{% endif %}>
@@ -18,10 +15,42 @@
     {% if jde_pouzit %}<button type="button" id="pouzit">Použít změny</button> <small>Web se znovu spustí, pár sekund nebude dostupný.</small>{% endif %}
   </div>
 
+  {% macro vstup(p) %}{% set v = hodnoty.get(p.kde, '') %}{% set id = 'f-' ~ p.kde|replace('.', '-') %}
+  <div class="adm-pole{{ ' adm-volba' if p.druh == 'volba' }}" data-pole="{{ p.kde }}">
+    {% if p.druh == 'volba' %}<label for="{{ id }}"><input type="checkbox" id="{{ id }}" name="{{ p.kde }}" aria-describedby="{{ id }}-p {{ id }}-e"{{ ' checked' if v }}> {{ p.nazev }}</label>
+    {% else %}<label for="{{ id }}">{{ p.nazev }}</label>
+    {% if p.druh == 'dlouhy' %}<textarea id="{{ id }}" name="{{ p.kde }}" rows="3" aria-describedby="{{ id }}-p {{ id }}-e">{{ v }}</textarea>
+    {% elif p.druh == 'barva' %}<span class="adm-barva"><input type="color" value="{{ v }}" aria-label="Vybrat barvu webu" data-barva="{{ id }}"><input id="{{ id }}" name="{{ p.kde }}" value="{{ v }}" maxlength="40" spellcheck="false" aria-describedby="{{ id }}-p {{ id }}-e"></span>
+    {% else %}<input id="{{ id }}" name="{{ p.kde }}" value="{{ v }}"{% if p.druh == 'email' %} inputmode="email" autocomplete="off"{% endif %} aria-describedby="{{ id }}-p {{ id }}-e">{% endif %}{% endif %}
+    <small id="{{ id }}-p">{{ p.popis|jednotka if p.skupina == "sekce" else p.popis }}</small>
+    <p class="adm-err" id="{{ id }}-e" data-chyba hidden></p>
+  </div>{% endmacro %}
+  {% if text %}
+  <form id="formular" class="adm-form" novalidate>
+    <h2>Základní nastavení</h2>
+    <p class="adm-note">To nejčastější bez znalosti YAML. Uložení změní v souboru jen upravené hodnoty, komentáře a všechno ostatní zůstane.</p>
+    <div class="adm-pole-2">{% for p in pole %}{{ vstup(p) }}{% endfor %}</div>
+    <fieldset><legend>Co portál ukazuje</legend>
+      <div class="adm-pole-2">{% for p in sekce_pole %}{{ vstup(p) }}{% endfor %}</div>
+    </fieldset>
+    <div class="adm-bar">
+      <button type="submit" id="f-ulozit">Uložit nastavení</button>
+      <span id="f-stav" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+  {% endif %}
+
+  <h2 id="soubor-h">Celý soubor</h2>
+  <p class="adm-note">Všechno ostatní (území, orgány, zdroje dat, rozvrhy) je v souboru <code>{{ path }}</code>. Kontroluje se při psaní podle stejného
+    schématu jako <code>petka config validate</code>, neplatný soubor se neuloží. Uložená změna se na webu projeví po použití, plánovač úloh si ji převezme sám do minuty.
+    Popis polí: <a href="/admin/api/schema">schéma</a>, návod ke zdrojům: <a href="{{ PORTAL.repozitar }}/blob/main/docs/ZDROJE.md">ZDROJE.md</a>.</p>
   <div class="adm-grid">
     <div class="adm-editor">
-      <textarea id="cfg" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Konfigurace (YAML)" data-otisk="{{ otisk }}">
+      <div class="adm-code">
+      <div id="radky" class="adm-radky" aria-hidden="true"></div>
+      <textarea id="cfg" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Konfigurace (YAML)" aria-describedby="chyby" data-otisk="{{ otisk }}">
 {{ text }}</textarea>
+      </div>
       <div class="adm-bar">
         <button type="button" id="ulozit">Uložit</button>
         <button type="button" id="zahodit" class="adm-link">Zahodit změny</button>
@@ -33,7 +62,7 @@
         <button type="button" id="prepsat">Přepsat mou verzí</button>
         <button type="button" id="nacist" class="adm-link">Načíst verzi ze souboru, moje změny zahodit</button>
       </div>
-      <ul id="chyby" class="adm-errors" aria-live="polite">{% for e in errors %}<li><b>{{ e.kde }}</b>: {{ e.chyba }}</li>{% endfor %}</ul>
+      <ul id="chyby" class="adm-errors" aria-live="polite">{% for e in errors %}<li>{% if e.radek %}<button type="button" class="adm-link" data-radek="{{ e.radek }}">řádek {{ e.radek }}</button> {% endif %}<b>{{ e.kde }}</b>: {{ e.chyba }}</li>{% endfor %}</ul>
       <ul id="varovani" class="adm-warnings" aria-live="polite"></ul>
     </div>
 
@@ -48,13 +77,13 @@
             {%- if b.zacatek %} · naposledy {{ b.zacatek|d }} {{ 'v pořádku' if b.ok else 'CHYBA' }}{% endif %}
             {%- if b.aktivni is defined %} · {{ b.aktivni }} záznamů{% endif %}</small>
           {% if b.chyba %}<br><small class="adm-err">{{ b.chyba }}</small>{% endif %}
-          <br><button type="button" class="adm-link" data-zkusit="{{ z.id }}">Vyzkoušet</button>
+          <br><button type="button" class="adm-link" data-zkusit="{{ z.id }}" aria-label="Vyzkoušet zdroj {{ z.nazev }}">Vyzkoušet</button>
         </li>
         {% endfor %}
       </ul>
       {% else %}<p>Zatím žádné. Přidejte je do části <code>zdroje:</code>.</p>{% endif %}
-      <p><label for="zkusit-id">Vyzkoušet zdroj z editoru (i neuložený):</label>
-        <input id="zkusit-id" placeholder="id zdroje"> <button type="button" id="zkusit">Vyzkoušet</button></p>
+      <p class="adm-zkusit"><label for="zkusit-id">Vyzkoušet zdroj z editoru (i neuložený):</label>
+        <input id="zkusit-id" placeholder="id zdroje" autocapitalize="off" spellcheck="false"> <button type="button" id="zkusit">Vyzkoušet</button></p>
 
       <h2>Historie</h2>
       <ul class="adm-versions" id="verze">

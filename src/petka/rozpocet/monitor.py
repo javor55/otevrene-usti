@@ -38,7 +38,7 @@ UNIT = "obec"                       # the `unit` of the budget tables: the whole
 YEARS_BACK = 7
 KONSOLIDACE = frozenset({"4133", "4134", "4137", "4138", "4139", "4251",                      # in
                          "5342", "5344", "5345", "5347", "5348", "5349", "6362", "6363"})     # out
-HEADERS = {"User-Agent": "mestsky-portal/1 (rozpocet obce)"}
+HEADERS = {"User-Agent": config.user_agent()}
 TIMEOUT = httpx.Timeout(180, connect=15)
 TOLERANCE = 0.001                   # against the statement's own summary, a share of the total
 

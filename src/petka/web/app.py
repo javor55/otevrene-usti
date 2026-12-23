@@ -12,6 +12,7 @@ import logging
 import os
 import re
 from collections import OrderedDict
+from http import HTTPStatus
 from urllib.parse import parse_qs, quote
 
 from xml.sax.saxutils import escape
@@ -19,6 +20,8 @@ from xml.sax.saxutils import escape
 import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
@@ -178,25 +181,46 @@ app.add_middleware(_Hlavicky)          # the outermost: whatever answers
 # --- error pages: the portal's look for people, JSON for the API ------------------------
 
 _ERRORS = {
+    400: ("Tomuhle požadavku nerozumíme", "Zkuste se vrátit a zadat ho znovu."),
+    401: ("Nejste přihlášeni", "Přihlaste se a zkuste to znovu."),
+    403: ("Sem nemáte přístup", "Vraťte se na předchozí stránku a načtěte ji znovu."),
+    405: ("Tohle tu nejde", "Adresa se nedá otevřít tímto způsobem."),
+    409: ("Mezitím se něco změnilo", "Načtěte předchozí stránku znovu a akci zopakujte."),
+    422: ("Neplatná adresa nebo údaj", "V adrese nebo ve formuláři je hodnota, kterou neznáme."),
+    429: ("Příliš mnoho požadavků", "Zkuste to za chvíli."),
     404: ("Tahle stránka tu není", "Odkaz je možná starý nebo v něm je překlep. Zkuste to, co hledáte, najít vyhledáváním."),
     503: ("Data teď nejsou dostupná", "Databáze portálu neodpovídá. Zkuste stránku za pár minut načíst znovu."),
     500: ("Něco se pokazilo u nás", "Chybu jsme zaznamenali a podíváme se na ni. Zkuste stránku za chvíli načíst znovu."),
 }
 
 
+_PROGRAMS = ("/api/", "/admin/api/", "/mcp")        # who asks here reads JSON
+
+
 def _error_response(request: Request, status: int, detail=None, headers=None):
-    if request.url.path.startswith(("/api/", "/mcp")):
+    if request.url.path.startswith(_PROGRAMS):
         return JSONResponse({"detail": detail or _ERRORS.get(status, ("Chyba",))[0]}, status_code=status, headers=headers)
     title, text = _ERRORS.get(status, ("Chyba", "Požadavek se nepodařilo zpracovat."))
+    # what exactly is wrong, when we wrote it (Starlette's own detail is the English name of the status)
+    if status not in (404, 500, 503) and isinstance(detail, str) and detail != HTTPStatus(status).phrase:
+        text = detail
     return tpl.TemplateResponse(request, "error.html", {"title": title, "text": text, "error_page": True},
                                 status_code=status, headers=headers)
 
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error(request: Request, exc: StarletteHTTPException):
-    if exc.status_code in _ERRORS or request.url.path.startswith(("/api/", "/mcp")):
-        return _error_response(request, exc.status_code, exc.detail, exc.headers)
-    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
+    if exc.status_code < 400:                  # a redirect said by an exception (the admin's sign-in)
+        return Response(status_code=exc.status_code, headers=exc.headers)
+    return _error_response(request, exc.status_code, exc.detail, exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith(_PROGRAMS):
+        return await request_validation_exception_handler(request, exc)
+    names = sorted({str(e["loc"][-1]) for e in exc.errors() if e.get("loc")})
+    return _error_response(request, 422, "Tahle hodnota tu nedává smysl: " + ", ".join(names) + "." if names else None)
 
 
 @app.exception_handler(psycopg.OperationalError)            # and psycopg_pool.PoolTimeout

@@ -8,7 +8,7 @@ from ..usneseni.text import fold
 from .source import BY_ID, KIND_LABEL
 
 COLUMNS = """n.id, n.board, n.url, n.title, n.published, n.valid_until, n.agenda, n.kind,
-             n.reference, n.file_mark, n.department, n.attachments, n.is_mo5, n.redacted,
+             n.reference, n.file_mark, n.department, n.attachments, n.vlastni, n.redacted,
              n.first_seen, n.last_seen, n.removed_at,
              (n.removed_at AT TIME ZONE 'Europe/Prague')::date AS removed_on,
              (SELECT d.data - 'approved_by' FROM notice_digests d WHERE d.notice_id = n.id AND d.status = 'published') AS digest,
@@ -50,25 +50,25 @@ FRESH = f"""(n.published IS NULL
                         AND m.valid_to >= (now() AT TIME ZONE 'Europe/Prague')::date))"""
 
 
-def _where(mo5: bool, active: bool, kind: str | None, long_term: bool | None = None) -> tuple[list[str], list]:
+def _where(jen_jednotka: bool, active: bool, kind: str | None, long_term: bool | None = None) -> tuple[list[str], list]:
     """`long_term` (posted notices only): None = all of them, False = the fresh ones (posted in
     the last FRESH_DAYS days, or a traffic order in force), True = the rest."""
     w, p = ["n.removed_at IS NULL" if active else "n.removed_at IS NOT NULL", NOT_MEMBER], []
     if active and long_term is not None:
         w.append(f"NOT {FRESH}" if long_term else FRESH)
-    if mo5:
-        w.append("n.is_mo5")
+    if jen_jednotka:
+        w.append("n.vlastni")
     if kind:
         w.append("n.kind = %s"); p.append(kind)
     return w, p
 
 
-def search(q: str = "", mo5: bool = True, active: bool = True, kind: str | None = None,
+def search(q: str = "", jen_jednotka: bool = True, active: bool = True, kind: str | None = None,
            limit: int | None = 20, offset: int = 0, long_term: bool | None = None) -> tuple[list[dict], int]:
     """Notices newest first (taken-down ones: most recently taken down first). With `q`, those
     whose title, reference or department has all the words; if none has, any of them.
     `long_term`: see `_where`; `limit=None`: all of them."""
-    w, p = _where(mo5, active, kind, long_term)
+    w, p = _where(jen_jednotka, active, kind, long_term)
     order = ("n.published DESC NULLS LAST, n.id DESC" if active
              else "n.removed_at DESC, n.published DESC NULLS LAST, n.id DESC")
     with db.pool().connection() as conn:
@@ -172,9 +172,9 @@ def waiting() -> int:
         return conn.execute("SELECT count(*) AS n FROM notice_digests WHERE status = 'draft'").fetchone()["n"]
 
 
-def kinds(mo5: bool = True, active: bool = True, long_term: bool | None = None) -> list[dict]:
+def kinds(jen_jednotka: bool = True, active: bool = True, long_term: bool | None = None) -> list[dict]:
     """Kinds with counts for the filter, most common first."""
-    w, p = _where(mo5, active, None, long_term)
+    w, p = _where(jen_jednotka, active, None, long_term)
     with db.pool().connection() as conn:
         rows = conn.execute(f"SELECT n.kind, count(*) AS n FROM notices n WHERE {' AND '.join(w)} "
                             "GROUP BY n.kind ORDER BY count(*) DESC, n.kind", p).fetchall()
@@ -185,9 +185,9 @@ def stats() -> dict:
     """Counts and the state of each board (for the page, the home page and the catalog)."""
     with db.pool().connection() as conn:
         s = conn.execute(
-            """SELECT count(*) FILTER (WHERE removed_at IS NULL AND is_mo5) AS posted_mo5,
+            """SELECT count(*) FILTER (WHERE removed_at IS NULL AND vlastni) AS posted_vlastni,
                       count(*) FILTER (WHERE removed_at IS NULL) AS posted,
-                      count(*) FILTER (WHERE removed_at IS NOT NULL AND is_mo5) AS removed_mo5,
+                      count(*) FILTER (WHERE removed_at IS NOT NULL AND vlastni) AS removed_vlastni,
                       count(*) FILTER (WHERE removed_at IS NOT NULL) AS removed,
                       count(*) AS total, (min(first_seen) AT TIME ZONE 'Europe/Prague')::date AS since
                FROM notices""").fetchone()
@@ -202,7 +202,15 @@ def stats() -> dict:
             "checked_local": oldest and oldest["checked_local"]}
 
 
-EXPORT_FIELDS = ["id", "board", "is_mo5", "title", "kind", "published", "valid_until", "removed_at",
+def se_starymi_nazvy(r: dict) -> dict:
+    """A notice (or the counts of stats()) for the API and the export: the names from the original
+    portal (is_mo5, posted_mo5, removed_mo5) stay beside the new ones, deprecated."""
+    old = {"vlastni": "is_mo5", "posted_vlastni": "posted_mo5", "removed_vlastni": "removed_mo5"}
+    return {**r, **{o: r[n] for n, o in old.items() if n in r}}
+
+
+# is_mo5: the old name of vlastni, kept for those who read the export
+EXPORT_FIELDS = ["id", "board", "vlastni", "is_mo5", "title", "kind", "published", "valid_until", "removed_at",
                  "first_seen", "last_seen", "reference", "file_mark", "department", "agenda", "url",
                  "attachments", "redacted"]
 
@@ -211,4 +219,4 @@ def export_rows() -> list[dict]:
     """Every notice we have seen, including taken-down ones, newest first."""
     with db.pool().connection() as conn:
         rows = conn.execute(f"SELECT {COLUMNS} FROM notices n ORDER BY n.published DESC NULLS LAST, n.id DESC").fetchall()
-    return [{k: r[k] for k in EXPORT_FIELDS} for r in rows]
+    return [{k: r[k] for k in EXPORT_FIELDS} for r in map(se_starymi_nazvy, rows)]

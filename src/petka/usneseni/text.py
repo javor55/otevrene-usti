@@ -8,7 +8,7 @@ import unicodedata
 TITLES = {
     "bc", "bca", "ing", "ing. arch", "mgr", "mga", "judr", "mudr", "mvdr", "phdr", "rndr",
     "paeddr", "pharmdr", "thdr", "doc", "prof", "dis", "mba", "phd", "ph.d", "csc", "drsc",
-    "lic", "llm", "ll.m", "msc", "dr", "arch", "dipl", "th.d", "ba", "mpa", "dba", "lic",
+    "lic", "llm", "ll.m", "msc", "dr", "arch", "dipl", "th.d", "ba", "mpa", "dba",
 }
 
 

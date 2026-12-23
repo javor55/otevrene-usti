@@ -159,7 +159,7 @@ def test_pages_of_a_town():
     assert not any(y["changed"] for y in r["second"]["obec"].values()) and r["gets"] == [3, 3]       # unchanged: no download
     pages = {u: (s, text.replace("\u00a0", " ")) for u, (s, text) in r["pages"].items()}
     assert {u: s for u, (s, _) in pages.items() if s != 200} == {"/vydaje/9999": 404, "/nahled/x": 404}
-    for u, (status, text) in pages.items():
+    for u, (_status, text) in pages.items():
         main = re.sub(r"<[^>]+>", " ", text)
         assert not re.search(r"Pardubic|Pětk|GORDIC|ekonomického odboru|kapitol", main), u
     assert "3 363,7" in pages[""][1] and "Stav ke dni 31. 10. 2026" in pages[""][1]

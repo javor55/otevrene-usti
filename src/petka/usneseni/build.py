@@ -135,7 +135,7 @@ def build(doc: dict, text: str, parsed: dict, accepted_issues: frozenset[str] = 
     def present_at(line: int) -> set[str]:
         here = set(att["present"])
         first = {}
-        for ln, mid, ev in events:
+        for _, mid, ev in events:
             first.setdefault(mid, ev)
         for mid, ev in first.items():  # someone whose first event is arriving was not there
             if ev == "arrive":

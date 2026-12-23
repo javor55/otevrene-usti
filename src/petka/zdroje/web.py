@@ -80,7 +80,7 @@ def novinky(obvod, dnes: dt.date | None = None) -> list[dict]:
     """The records first seen or published in the last NOVINKY_DNY days, newest first, each with
     the name of its source and the page of the own section that shows it (if any)."""
     dnes = dnes or cas.dnes()
-    rows = queries.hledat("", None, None, obvod, True, dnes - dt.timedelta(days=NOVINKY_DNY), NOVINKY_MAX, 0)
+    rows = queries.hledat("", None, None, obvod, True, dnes - dt.timedelta(days=NOVINKY_DNY), NOVINKY_MAX, 0, jen_nove=True)
     cfg = config.get()
     names = zdroj_nazvy()
     from ..nav import PATHS

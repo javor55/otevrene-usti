@@ -217,10 +217,11 @@ def test_delivery_uses_no_model_and_shows_no_score(tmp_path):
 
 
 def test_card_outside_mo5_is_not_published_even_with_a_good_score(tmp_path):
-    t = Desk(tmp_path, [res()])
-    t.edit = lambda d: {**d, "source": {**d["source"], "mo5": False}}
-    assert t.settle()["state"] == "ceka"
-    assert not t.is_out()
+    for key in ("vlastni", "mo5"):          # mo5: a card written before the rename
+        t = Desk(tmp_path / key, [res()])
+        t.edit = lambda d, key=key: {**d, "source": {**d["source"], key: False}}
+        assert t.settle()["state"] == "ceka"
+        assert not t.is_out()
 
 
 def test_caution_card_is_rewritten_then_waits_for_a_person(tmp_path):

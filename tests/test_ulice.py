@@ -207,7 +207,7 @@ def fixture(monkeypatch):
     monkeypatch.setattr(q, "place_notices", lambda: NOTICES)
     monkeypatch.setattr(us, "search", lambda *a, **kw: ([Hit(res[0])], {"total": 1}))
     monkeypatch.setattr(uq, "stats", lambda: {"resolutions": 1026, "meetings": 184, "first_date": D(2018, 1, 10)})
-    monkeypatch.setattr(dq, "stats", lambda: {"posted_mo5": 75, "posted": 303})
+    monkeypatch.setattr(dq, "stats", lambda: {"posted_vlastni": 75, "posted": 303})
     monkeypatch.setattr(web, "_now", lambda: NOW)
     monkeypatch.setattr(web, "_closures", lambda obvod, today: [])      # NDIC's: tests/test_uzavirky.py
     monkeypatch.setattr(web, "_street_closures", lambda obvod, name, today: [])
@@ -235,7 +235,7 @@ def test_front_page(fixture):
               "Nově zveřejněno"):
         assert s not in h, s
     d = json.loads(h.split('id="ak-json">')[1].split("</script>")[0])
-    assert d["lines"]["features"] == [] and d["anchors"] == [] and d["days"] == []
+    assert set(d) == {"marks"}
     assert [(m["street"], m["traffic"]) for m in d["marks"]] == [("Wolkerova", False), ("Lexova", True), ("Josefa Ressla", True)]
     assert "aria-current" not in h.split('class="l1"')[1].split("</nav>")[0]      # no area is current
     assert 'Smlouvy</a><span class="ak-n">připravujeme</span>' in h
@@ -287,7 +287,7 @@ def test_street_page(fixture):
     allkeys = re.findall(r'<li data-row="([^"]+)"', get("/verejny-prostor/ulice/wolkerova?radky=vse").text)
     assert allkeys == ["dm0", "z310-2026-r"]     # ?radky=vse: everything, newest first
     d = json.loads(h.split('id="ul-map-json">')[1].split("</script>")[0])     # the map shows what the rows show
-    assert d["cleaning"]["features"] == [] and d["reports"]["features"] == [] and d["anchors"] == []
+    assert set(d) == {"street", "marks"}
     assert [(x["row"], x["traffic"]) for x in d["marks"]] == [("dm0", False)] and d["street"]["type"] == "LineString"
     assert get("/verejny-prostor/ulice/neni").status_code == 404
 

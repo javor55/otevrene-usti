@@ -88,7 +88,7 @@
     {% endif %}
   </div>
   </div>
-  <p class="cl-lg ul-lg" aria-label="Legenda mapy">
+  <p class="cl-lg ul-lg" role="group" aria-label="Legenda mapy">
     <span><i class="ul-lg-street"></i>{{ s.name }}</span>
     {% if has.traffic %}<span><i class="ul-lg-mk ak-mk-t"></i>uzavírka nebo dopravní omezení</span>{% endif %}
     {% if has.other %}<span><i class="ul-lg-mk"><svg width="13" height="13" aria-hidden="true"><use href="{{ asset('deska-ikony.svg') }}#stavby"/></svg></i>oznámení z úřední desky</span>{% endif %}

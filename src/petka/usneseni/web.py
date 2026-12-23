@@ -12,7 +12,7 @@ from ..web.render import tpl
 from . import embed, queries, search, store
 from .enrich import vocab
 from .. import config
-from ..spolecne import cas
+from ..spolecne import slova
 
 pages = APIRouter(prefix="/radnice/usneseni", include_in_schema=False)
 members = APIRouter(prefix="/radnice/zastupitele", include_in_schema=False)
@@ -24,6 +24,22 @@ def _filters(organ, rok, tema, druh, stav, clen, volba) -> search.Filters:
                           status=None if stav == "vse" else (stav or None),
                           member=(queries.find_member(clen) if clen else None),
                           member_choice=volba or None)
+
+
+def _organ(request: Request, organ: str) -> tuple[str, bool]:
+    """The organs a page shows, and whether it may show more. A web about one obvod starts with the
+    resolutions of its own assembly and council, the town's and the other obvody's are one click
+    away (`organ=vse`); a web for the whole town, the API and MCP show everything."""
+    unit = request.state.obvod
+    organs = [o for o in config.get().organy if o.zapisy]
+    own = [o for o in organs if o.jednotka == unit.id]
+    if unit.whole_town or not own or len(own) == len(organs):
+        return ("" if organ == "vse" else organ), False
+    if organ == "vse":
+        return "", True
+    if organ in ("", "zmo", "rmo"):
+        return ",".join(o.id for o in own if organ in ("", o.body)) or organ, True
+    return organ, True
 
 
 # --- pages --------------------------------------------------------------------------------
@@ -38,25 +54,27 @@ def home(request: Request, q: str = "", rezim: str = "hybrid", organ: str = "",
     # empty <select> options arrive as "" – treat anything non-numeric as "any year"
     rok = int(rok) if rok.strip().isdigit() else None
     strana = max(1, int(strana)) if strana.strip().isdigit() else 1
-    f = _filters(organ, rok, tema, druh, stav, clen, volba)
+    organy_, vse = _organ(request, organ)
+    f = _filters(organy_, rok, tema, druh, stav, clen, volba)
     per = 20
     hits, info = search.search(q, rezim, f, limit=per, offset=(strana - 1) * per,
                                newest_first=razeni == "datum")
     stats = queries.stats()
     return tpl.TemplateResponse(request, "usneseni/home.html", {
-        "razeni": razeni, "q": q, "rezim": rezim, "hits": hits, "info": info, "stats": stats,
+        "razeni": razeni, "q": q, "vse": vse, "rezim": rezim, "hits": hits, "info": info, "stats": stats,
         "f": {"organ": organ, "rok": rok, "tema": tema, "druh": druh, "stav": stav,
               "clen": clen, "volba": volba},
         "vocab": vocab(), "strana": strana, "per": per, "semantic": embed.enabled(),
         "member_names": queries.member_surnames(),
-        "years": list(range(2018, (stats["last_date"] or cas.dnes()).year + 1))[::-1],
+        "years": queries.years(stats),
     })
 
 
 @pages.get("/jednani", response_class=HTMLResponse)
 def meetings_page(request: Request, organ: str = ""):
+    organy_, vse = _organ(request, organ)
     return tpl.TemplateResponse(request, "usneseni/meetings.html",
-                                {"meetings": queries.meetings(organ or None), "organ": organ})
+                                {"meetings": queries.meetings(organy_ or None), "organ": organ, "vse": vse})
 
 
 @pages.get("/jednani/{mid}", response_class=HTMLResponse)
@@ -71,10 +89,10 @@ def meeting_page(request: Request, mid: str):
 def map_page(request: Request, organ: str = "", rok: str = "", tema: str = "", stav: str = ""):
     stav = stav or "usneseni"
     rok_i = int(rok) if rok.strip().isdigit() else None
-    params = {k: v for k, v in {"organ": organ, "rok": rok_i or "", "tema": tema, "stav": stav}.items() if v}
+    params = {k: v for k, v in {"organ": _organ(request, organ)[0], "rok": rok_i or "", "tema": tema, "stav": stav}.items() if v}
     return tpl.TemplateResponse(request, "usneseni/map.html", {
         "f": {"organ": organ, "rok": rok_i, "tema": tema, "stav": stav},
-        "years": list(range(2018, (queries.stats()["last_date"] or cas.dnes()).year + 1))[::-1],
+        "years": queries.years(queries.stats()),
         "vocab": vocab(), "index": queries.place_index(),
         "geojson_url": "/api/v1/usneseni/places.geojson" + ("?" + urlencode(params) if params else ""),
     })
@@ -91,6 +109,16 @@ def role_name(m: dict, name: str | None = None) -> str:
 tpl.env.globals["role_name"] = role_name
 
 
+def _slozeni(unit) -> str:
+    """The lead of the members' page: how many of them the configuration says the organs have."""
+    n = {o.body: o.mandatu for o in config.get().organy if o.jednotka == unit.id}
+    if "zmo" not in n:
+        return "Kdo zasedá v zastupitelstvu a radě, podle kandidátek, za které byl zvolen."
+    rada = f", {'z nich ' if n['zmo'] > n.get('rmo', 0) else ''}{n['rmo']} v radě" if "rmo" in n else ""
+    word = slova.plural(n["zmo"], "zastupitel", "zastupitelé", "zastupitelů")
+    return f"{n['zmo']} {word}{rada}, podle kandidátek, za které byli zvoleni."
+
+
 @members.get("", response_class=HTMLResponse)
 def members_page(request: Request):
     terms: dict[str, dict[str, list]] = {}
@@ -103,12 +131,12 @@ def members_page(request: Request):
     clubs = {t: sorted(({"name": k, "people": sorted(v, key=lambda m: rank.get(m.get("role"), 3 - m["in_rada"])), "seats": sum(1 for m in v if m["elected"])}
                         for k, v in lists.items()), key=lambda c: (-c["seats"], c["name"].casefold()))
              for t, lists in terms.items()}
-    return tpl.TemplateResponse(request, "usneseni/members.html", {"terms": clubs})
+    return tpl.TemplateResponse(request, "usneseni/members.html", {"terms": clubs, "slozeni": _slozeni(request.state.obvod)})
 
 
 @members.get("/ucast", response_class=HTMLResponse)
 def attendance_page(request: Request, obdobi: str = ""):
-    terms = [t for t in queries.terms() if t >= "2018"]
+    terms = queries.terms()
     # a new town's portal has no meeting yet: an empty page, not an error
     term = obdobi if obdobi in terms else (terms[0] if terms else "")
     rows = queries.attendance(term) if term else []
@@ -161,7 +189,7 @@ def feed():
 <link href="{base}/radnice/usneseni/{r['uid']}"/><updated>{r['date'].isoformat()}T00:00:00Z</updated>
 <category term="{r['body']}" label="{body_name.get(r['body'], r['body'])}"/>
 <summary>{escape(r['summary'] or '')}</summary></entry>""" for r in rows)
-    updated = rows[0]["date"].isoformat() if rows else "2018-01-01"
+    updated = rows[0]["date"].isoformat() if rows else "1970-01-01"
     xml = f"""<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="cs"><id>{base}/usneseni/feed.xml</id>
 <title>Usnesení – {escape(config.get().portal.nazev)}</title><link rel="self" href="{base}/radnice/usneseni/feed.xml"/>
@@ -248,15 +276,17 @@ def opendata_files() -> list[str]:
 
 @api.get("/resolutions")
 def api_search(q: str = "", mode: str = Query("hybrid", pattern="^(hybrid|fulltext|semantic)$"),
-               body: str | None = Query(None, pattern="^[a-z0-9-]+$", description="zmo | rmo, nebo id orgánu"), year: int | None = None,
-               topic: str | None = None, kind: str | None = None,
+               body: str | None = Query(None, pattern="^[a-z0-9-]+(,[a-z0-9-]+)*$", description="zmo | rmo, nebo id orgánů oddělená čárkou"),
+               year: int | None = None, topic: str | None = None, kind: str | None = None,
                status: str | None = Query(None, pattern="^(prijato|neprijato|castecne|neovereno|usneseni)$"),
                member: str | None = None,
                member_choice: str | None = Query(None, pattern="^(pro|proti|zdrzel|nehlasoval)$"),
                newest_first: bool = False,
                limit: int = Query(20, le=100), offset: int = 0):
     """Hledání v usneseních. `status=usneseni` = jen skutečná usnesení (bez nepřijatých návrhů);
-    `neprijato` = nepřijaté návrhy, které nejsou usneseními, i když mají číslo ze zápisu."""
+    `neprijato` = nepřijaté návrhy, které nejsou usneseními, i když mají číslo ze zápisu.
+    Bez `body` se hledá v usneseních všech orgánů, které portál má (web jednoho obvodu ukazuje lidem
+    nejdřív jen ta svého zastupitelstva a rady)."""
     f = search.Filters(body=body, year=year, topic=topic, kind=kind, status=status,
                        member=queries.find_member(member) if member else None,
                        member_choice=member_choice)

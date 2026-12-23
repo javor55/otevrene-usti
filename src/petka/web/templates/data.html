@@ -1,30 +1,31 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band %}
 {% block title %}Data a API{% endblock %}
-{% block description %}Data portálu {{ SITE_NAME }} ke stažení a k napojení: usnesení a hlasování, úřední deska, blokové čištění, podněty, místa z OpenStreetMap a statistika knihovny jako CSV, JSON a GeoJSON, REST API a MCP server pro AI asistenty. Licence CC BY 4.0.{% endblock %}
+{% block description %}Data portálu {{ SITE_NAME }} ke stažení a k napojení: {% for x in [('usneseni', 'usnesení'), ('uredni-deska', 'úřední deska'), ('rozpocet', 'rozpočet'), ('uzavirky', 'uzavírky'), ('mista', 'místa z OpenStreetMap')] if SECTION_ON(x[0]) %}{{ x[1] }}{{ ', ' if not loop.last }}{% endfor %} jako CSV, JSON a GeoJSON, REST API a MCP server pro AI asistenty. Licence CC BY 4.0.{% endblock %}
 {% block hero %}{{ band('Data a API', 'Všechno, co tu vidíte, si můžete stáhnout, napojit do vlastní aplikace nebo se na to zeptat AI asistenta. Licence CC BY 4.0.') }}{% endblock %}
 {% block main %}
 <div class="prose wide">
 <h2>Datové sady</h2>
 <nav class="switch" aria-label="Datová sada" data-tabs>{% if SECTION_ON('usneseni') %}<a href="#usneseni" data-tab="usneseni" aria-current="true">Usnesení</a>{% endif %}{% if SECTION_ON('uredni-deska') %}<a href="#uredni-deska" data-tab="uredni-deska">Úřední deska</a>{% endif %}{% if SECTION_ON('uzavirky') %}<a href="#uzavirky" data-tab="uzavirky">Uzavírky</a>{% endif %}{% if SECTION_ON('mista') %}<a href="#mista" data-tab="mista">Místa</a>{% endif %}</nav>
 {% if SECTION_ON('usneseni') %}<section class="data-tab" id="usneseni" data-panel="usneseni">
-<h2>Usnesení a hlasování</h2>
-<p>{{ stats.meetings }} jednání rady a zastupitelstva {{ obvod.abbr }} od {{ stats.first_date|d }}, poslední {{ stats.last_date|d }}{% if updated %}, export ze dne {{ updated|d }}{% endif %}. Doplňuje se po zveřejnění každého zápisu. Jak data vznikají a co z nich je odvozené, popisuje <a href="/radnice/usneseni/metodika">metodika</a>.</p>
+<h2>{{ SECTION['usneseni'].title }}</h2>
+{% if tables and stats.meetings %}
+<p>{{ stats.meetings }} jednání rady a zastupitelstva {{ obvod.abbr }}{% if stats.first_date %} od {{ stats.first_date|d }}, poslední {{ stats.last_date|d }}{% endif %}{% if updated %}, export ze dne {{ updated|d }}{% endif %}. Doplňuje se po zveřejnění každého zápisu. Jak data vznikají a co z nich je odvozené, popisuje <a href="/radnice/usneseni/metodika">metodika</a>.</p>
 <table class="ledger catalog">
   <thead><tr><th scope="col">Tabulka</th><th scope="col">Co obsahuje</th><th scope="col" class="num-cell">Řádků</th><th scope="col">Stáhnout</th></tr></thead>
   <tbody>
   {% for t in tables %}
     <tr><td><b>{{ t.title }}</b></td><td>{{ t.description }}</td><td class="num-cell">{{ '{:,}'.format(t.rows).replace(',', ' ') if t.rows is not none else '' }}</td>
-        <td class="nowrap"><a href="/radnice/usneseni/data/{{ t.name }}.csv">CSV</a>, <a href="/radnice/usneseni/data/{{ t.name }}.json">JSON</a></td></tr>
+        <td class="nowrap">{% for kind, size in t.files %}<a href="/radnice/usneseni/data/{{ t.name }}.{{ kind|lower }}">{{ kind }}</a> <span class="muted">{{ size|velikost }}</span>{{ ', ' if not loop.last }}{% endfor %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 <p>Strojový popis všech tabulek: <a href="/radnice/usneseni/data/datapackage.json">datapackage.json</a> (Frictionless Data Package). Surové výstupy zpracování po jednotlivých jednáních: <a href="/radnice/usneseni/data/extracted.txt">seznam souborů</a>{% if USN_V_GITU %}; historie dat je v <a href="{{ PORTAL.repozitar }}/tree/main/{{ USN_V_GITU }}">gitu</a>{% endif %}.</p>
-
+{% else %}<p>Data připravujeme, první soubory vzniknou po zpracování prvních zápisů. Jak vznikají, popisuje <a href="/radnice/usneseni/metodika">metodika</a>.</p>{% endif %}
 </section>{% endif %}
 {% if SECTION_ON('uredni-deska') %}<section class="data-tab" id="uredni-deska" data-panel="uredni-deska">
 <h2>Úřední deska</h2>
-<p>Oznámení z úřední desky ({{ obvod.label }}) a z desky magistrátu{% if deska.since %}, sejmutá vedeme od {{ deska.since|d }}{% endif %}{% if deska.checked_local %}, naposledy staženo {{ deska.checked_local|d }}{% endif %}. Soubory se tvoří z databáze, takže jsou vždy aktuální. Sloupec <code>is_mo5</code> říká, jestli se oznámení týká obvodu: všechno z desky obvodu a z desky magistrátu to, co obvod výslovně jmenuje.</p>
+<p>Oznámení z {{ cl_plural(deska_source.BOARDS|length, "úřední desky", "úředních desek", "úředních desek") }} ({% for b in deska_source.BOARDS %}{{ b.name|replace("Úřední deska ", "") }}{{ ", " if not loop.last }}{% endfor %}){% if deska.since %}, sejmutá vedeme od {{ deska.since|d }}{% endif %}{% if deska.checked_local %}, naposledy staženo {{ deska.checked_local|d }}{% endif %}. Soubory se tvoří z databáze, takže jsou vždy aktuální. {% if not obvod.whole_town %}Sloupec <code>vlastni</code> říká, jestli se oznámení týká {{ obvod.gen }}: všechno z desky obvodu a z ostatních desek to, co obvod nebo jeho ulici výslovně jmenuje (dřívější název sloupce <code>is_mo5</code> zatím zůstává).{% endif %}</p>
 <table class="ledger catalog">
   <thead><tr><th scope="col">Tabulka</th><th scope="col">Co obsahuje</th><th scope="col" class="num-cell">Řádků</th><th scope="col">Stáhnout</th></tr></thead>
   <tbody>
@@ -38,7 +39,7 @@
 </section>{% endif %}
 {% if SECTION_ON('uzavirky') %}<section class="data-tab" id="uzavirky" data-panel="uzavirky">
 <h2>Uzavírky</h2>
-<p>Uzavírky a omezení dopravy z <a href="https://dopravniinfo.gov.cz">Národního dopravního informačního centra</a> ŘSD za celé město, platné teď i ohlášené dopředu. Obnovuje se každých 10 minut. Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>.</p>
+<p>Uzavírky a omezení dopravy z <a href="https://dopravniinfo.gov.cz">Národního dopravního informačního centra</a> ŘSD za celé město, platné teď i ohlášené dopředu. Obnovuje se každých 10 minut.{% if TOWN_OBVODY %} Jen některé obvody vrátí parametr <a href="#obvod"><code>?obvod=</code></a>.{% endif %}</p>
 <table class="ledger catalog">
   <thead><tr><th scope="col">Data</th><th scope="col">Co obsahuje</th><th scope="col">Stáhnout</th></tr></thead>
   <tbody>
@@ -56,24 +57,23 @@
   <thead><tr><th scope="col">Data</th><th scope="col">Co obsahuje</th><th scope="col">Stáhnout</th></tr></thead>
   <tbody>
     <tr><td><b>Místa</b></td><td>Jedno místo: <code>id</code> z OpenStreetMap, druh (<code>potraviny</code>, <code>bankomat</code>, <code>lekarna</code>, <code>jidlo</code>, <code>pamatky</code>, <code>wc</code>, <code>posta</code>, <code>stojan</code>, <code>kontejner</code>, <code>dvur</code> = městský sběrný dvůr s otevírací dobou podle Služeb města, <code>vykupna</code> = soukromá výkupna), název, co to je, adresa, poloha <code>[lon, lat]</code>, otevírací doba, obvody, u kontejneru a dvora odpad (<code>papir</code>, <code>plast</code>, <code>sklo</code>, <code>kov</code>, <code>textil</code>, <code>elektro</code>, <code>baterie</code>, <code>olej</code>, <code>bio</code>), u stojanu kapacita; filtry {% if TOWN_OBVODY %}<code>?obvod={{ TOWN_OBVODY[0].id }}</code> a {% endif %}<code>?druh=stojan,kontejner</code>. Popis formátu: <a href="{{ PORTAL.repozitar }}/blob/main/docs/mista.md">docs/mista.md</a>.</td>
-        <td class="nowrap"><a href="/api/v1/mista">JSON</a>, <a href="/api/v1/mista.geojson">GeoJSON</a></td></tr>
+        <td class="nowrap">{% if mi_cat.total %}<a href="/api/v1/mista">JSON</a>, <a href="/api/v1/mista.geojson">GeoJSON</a>{% else %}<span class="muted">po prvním stažení</span>{% endif %}</td></tr>
   </tbody>
 </table>
 <p>Licence <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>, © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, ne CC BY jako zbytek portálu: kdo data použije, uvede OpenStreetMap a odvozenou databázi sdílí pod stejnou licencí. Chybějící nebo špatné místo opravte přímo v OpenStreetMap, sem se dostane do druhého dne.</p>
 
 </section>{% endif %}
-<h2>Ve výstavbě</h2>
-<p>{% for s in SECTIONS if s.status == 'planned' %}<a class="soon" href="{{ s.path }}">{{ s.title|lower if not loop.first else s.title }}</a>{{ ', ' if not loop.last }}{% endfor %}. Data k nim přibudou sem.</p>
+{% if SECTIONS|selectattr('status', 'equalto', 'planned')|list %}<h2>Ve výstavbě</h2>
+<p>{% for s in SECTIONS if s.status == 'planned' %}<a class="soon" href="{{ s.path }}">{{ s.title|lower if not loop.first else s.title }}</a>{{ ', ' if not loop.last }}{% endfor %}. Data k nim přibudou sem.</p>{% endif %}
 
 <h2 id="api">REST API</h2>
-<p>Dokumentace OpenAPI je na <a href="/api/docs">/api/docs</a>. Každá sekce má vlastní prefix, usnesení třeba <code>/api/v1/usneseni/</code>.</p>
-<p id="obvod"><b>Obvody.</b> Datové sady, které jsou za celé město, vracejí celé město a každý záznam v nich má pole <code>obvody</code>: id městských obvodů, kterých se týká ({% for o in TOWN_OBVODY %}<code>{{ o.id }}</code> = {{ o.abbr }}{{ ", " if not loop.last }}{% endfor %}). Parametr <code>?obvod=</code> vrátí jen záznamy z vybraných obvodů, víc jich oddělte čárkou{% if TOWN_OBVODY|length > 1 %}: <code>?obvod={{ TOWN_OBVODY[0].id }}</code>, <code>?obvod={{ TOWN_OBVODY[0].id }},{{ TOWN_OBVODY[1].id }}</code>{% endif %}. Neznámý obvod vrátí chybu 422 se seznamem platných. Zatím ho umí uzavírky, místa a záznamy zdrojů.</p>
+<p>Dokumentace OpenAPI je na <a href="/api/docs">/api/docs</a>. Každá sekce má vlastní prefix{% if SECTION_ON('usneseni') %}, usnesení třeba <code>/api/v1/usneseni/</code>{% endif %}.</p>
+{% if TOWN_OBVODY %}<p id="obvod"><b>Obvody.</b> Datové sady, které jsou za celé město, vracejí celé město a každý záznam v nich má pole <code>obvody</code>: id městských obvodů, kterých se týká ({% for o in TOWN_OBVODY %}<code>{{ o.id }}</code> = {{ o.abbr }}{{ ", " if not loop.last }}{% endfor %}). Parametr <code>?obvod=</code> vrátí jen záznamy z vybraných obvodů, víc jich oddělte čárkou{% if TOWN_OBVODY|length > 1 %}: <code>?obvod={{ TOWN_OBVODY[0].id }}</code>, <code>?obvod={{ TOWN_OBVODY[0].id }},{{ TOWN_OBVODY[1].id }}</code>{% endif %}. Neznámý obvod vrátí chybu 422 se seznamem platných. Zatím ho umí uzavírky, místa a záznamy zdrojů.</p>{% endif %}
 <p id="etag"><b>Jen při změně.</b> Uzavírky a místa posílají hlavičku <code>ETag</code>; kdo ji pošle zpátky v <code>If-None-Match</code>, dostane odpověď 304 bez dat, dokud se data nezmění.</p>
-<pre>curl '{{ base }}/api/v1/usneseni/resolutions?q=parkování&amp;status=usneseni'
-curl '{{ base }}/api/v1/usneseni/resolutions/154-2025-z'
-curl '{{ base }}/api/v1/usneseni/meetings?body=zmo&amp;year=2025'
-curl '{{ base }}/api/v1/uredni-deska/notices?q=rozpočet&amp;active=false'
-curl --compressed '{{ base }}/api/v1/mista?{{ 'obvod=' ~ TOWN_OBVODY[0].id ~ '&amp;' if TOWN_OBVODY }}druh=stojan,kontejner'</pre>
+<pre>{% if SECTION_ON('usneseni') %}curl '{{ base }}/api/v1/usneseni/resolutions?q=parkování&amp;status=usneseni'
+curl '{{ base }}/api/v1/usneseni/meetings?body=zmo&amp;year={{ stats.last_date.year if stats.last_date else 2025 }}'
+{% endif %}{% if SECTION_ON('uredni-deska') %}curl '{{ base }}/api/v1/uredni-deska/notices?q=rozpočet&amp;active=false'
+{% endif %}{% if SECTION_ON('mista') %}curl --compressed '{{ base }}/api/v1/mista?{{ 'obvod=' ~ TOWN_OBVODY[0].id ~ '&' if TOWN_OBVODY }}druh=stojan,kontejner'{% endif %}</pre>
 
 <h2 id="mcp">AI asistenti (MCP)</h2>
 <p>Jeden MCP server pro celý portál, bez přihlášení a jen pro čtení. V Claude.ai ho přidáte v Nastavení mezi konektory jako vlastní konektor s adresou:</p>

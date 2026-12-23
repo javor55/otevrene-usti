@@ -33,9 +33,9 @@
     {% endif %}
   </div>
   <aside class="detail-side">
-    <h3 class="side-h">Mandáty</h3>
+    <h2 class="side-h">Mandáty</h2>
     <ul class="plain">{% for t in m.terms %}<li>{{ t.term }}: {{ t.list }}{% if t.role or t.in_rada %}, {{ role_name(t, m.name) }}{% endif %}{% if not t.elected %}, jako náhradník{% endif %}</li>{% endfor %}</ul>
-    <h3 class="side-h">Účast na jednáních</h3>
+    <h2 class="side-h">Účast na jednáních</h2>
     {% for a in presence %}{% set n = a.meetings|length %}
     <div class="att">
       <p class="att-h">{{ 'Zastupitelstvo' if a.body == 'zmo' else 'Rada' }} {{ a.term|replace('-', '–') }}: <b>{{ (100 * a.present / n)|round|int }} %</b> <span class="muted">({{ a.present }} z {{ n }})</span></p>

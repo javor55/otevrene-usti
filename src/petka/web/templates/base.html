@@ -70,9 +70,11 @@
     <div class="mm-f"><a href="{{ NAV_UTIL.href }}"{% if p == NAV_UTIL.href %} aria-current="page"{% endif %}><b>{{ NAV_UTIL.label }}</b><span>{{ NAV_UTIL.hint }}</span></a></div>
   </nav>
 </div>
+<main id="obsah">
 {% block before_hero %}{% endblock %}
 {% block hero %}{% endblock %}
-<main id="obsah" class="wrap">{% block main %}{% endblock %}</main>
+<div class="wrap page">{% block main %}{% endblock %}</div>
+</main>
 <footer>
   <div class="wrap foot">
     <p class="foot-brand"><img src="{{ FAVICON }}" alt="" width="28" height="28"><span>{{ BRAND(SITE_NAME) }}</span></p>

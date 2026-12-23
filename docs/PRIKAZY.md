@@ -63,7 +63,7 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 
 | Příkaz | Co dělá |
 |---|---|
-| `petka rozpocet-update [--unit mo5\|mmp\|all] [ROK …]` | stáhne rozpočet za roky, které je potřeba obnovit, nebo za zadané (Monitor státní pokladny; s adaptérem gordic rozklikávací rozpočet Pardubic) |
+| `petka rozpocet-update [--unit JEDNOTKA\|all] [ROK …]` | stáhne rozpočet za roky, které je potřeba obnovit, nebo za zadané (Monitor státní pokladny; s adaptérem gordic rozklikávací rozpočet Pardubic) |
 | `petka rozpocet-kapitoly SOUBOR.xls` | jen adaptér gordic: převede měsíční Čerpání rozpočtu (.xls) na kapitoly roku ve složce sekce.rozpocet.kapitoly |
 | `petka doprava-update [--soubor soubor]` | stáhne dopravní informace NDIC (uzavírky, práce, nehody) a uloží ty, které se týkají města |
 | `petka ulice-update` | stáhne ulice města z RÚIAN, jen co chybí |

@@ -1,4 +1,4 @@
-// Uzavírky: the map beside its list (petkamap.js), like the cleaning page.
+// Uzavírky: the map beside its list (petkamap.js).
 // <div data-uz-map data-inline="id"> draws the closures of the JSON (each feature's color, width
 // and dash: closed red, restricted ink, to come grey, placed approximately dashed; a point a ring).
 // Pointing at a stretch or at its row ([data-uz-key]) inks both; a click on the map pins it and
@@ -13,7 +13,7 @@
     const lines = { type: "FeatureCollection", features: placed.filter((f) => !/Point/.test(f.geometry.type)) };
     const points = { type: "FeatureCollection", features: placed.filter((f) => /Point/.test(f.geometry.type)) };
     P.create(el, { cooperative: true }).then((map) => {
-      const cl = P.cleaning(map, { id: "uz", data: lines, scheme: "props", by: "key", hit: 16 });
+      const cl = P.useky(map, { id: "uz", data: lines, by: "key", hit: 16 });
       map.addSource("uz-pt", { type: "geojson", data: points, promoteId: "key" });
       map.addLayer({ id: "uz-pt", source: "uz-pt", type: "circle", paint: {
         "circle-radius": ["case", ["boolean", ["feature-state", "on"], false], 9, 7],

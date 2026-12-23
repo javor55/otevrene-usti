@@ -38,7 +38,7 @@ class Board:
     name: str
     url: str        # the machine-readable feed (or the page the notices are read from)
     page: str       # the board for people
-    mo5: bool       # everything on it concerns the web's own unit (historical name: MO Pardubice V)
+    vlastni: bool   # everything on it concerns the web's own unit
     zdroj: Zdroj | None = None
 
     @property
@@ -92,7 +92,7 @@ NKOD = (getattr(config.get().sekce.get("uredni-deska"), "model_extra", None) or 
 OFN = "https://ofn.gov.cz/úřední-desky/2021-07-20/"
 
 TIMEOUT = httpx.Timeout(30, connect=10)
-HEADERS = {"User-Agent": f"otevrena-petka (+{config.get().portal.url})",
+HEADERS = {"User-Agent": config.user_agent(),
            "Accept": "application/ld+json, application/json"}
 
 
@@ -196,11 +196,6 @@ def mentions(unit: obvody.Obvod | None, *texts: str | None) -> bool:
     return rx is None or bool(rx.search(fold(" ".join(t for t in texts if t))))
 
 
-def mentions_mo5(*texts: str | None) -> bool:
-    """`mentions` for the first web's unit (the name stays from MO Pardubice V)."""
-    return mentions(None, *texts)
-
-
 def _spans(t: str, name: str) -> list[tuple[int, int]]:
     return [m.span() for m in re.finditer(rf"(?<![a-z0-9]){re.escape(fold(name))}(?![a-z0-9])", t)]
 
@@ -290,7 +285,7 @@ def parse(doc: dict, board: Board) -> list[dict]:
             "agenda": agenda, "kind": kind(title, published, valid_until), "reference": reference,
             "file_mark": _text(item.get("spisová_značka")), "department": department,
             "attachments": attachments,
-            "is_mo5": board.mo5 or mentions_mo5(title, department, reference, *agenda),
+            "vlastni": board.vlastni or mentions(None, title, department, reference, *agenda),
         })
     return out
 
@@ -319,7 +314,7 @@ def from_records(recs, board: Board) -> list[dict]:
             "published": published, "valid_until": valid_until, "agenda": [],
             "kind": kind(r.titulek, published, valid_until), "reference": ref,
             "file_mark": r.atributy.get("spisova_znacka"), "department": r.atributy.get("odbor"),
-            "attachments": [], "is_mo5": board.mo5 or mentions_mo5(r.titulek, r.text, ref),
+            "attachments": [], "vlastni": board.vlastni or mentions(None, r.titulek, r.text, ref),
         })
     return out
 

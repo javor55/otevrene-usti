@@ -189,7 +189,7 @@ def extract_json(text: str) -> dict:
     except json.JSONDecodeError:
         a, b = t.find("{"), t.rfind("}")
         if a < 0 or b < a:
-            raise LLMError("no JSON object in the answer")
+            raise LLMError("no JSON object in the answer") from None
         try:
             return json.loads(t[a:b + 1])
         except json.JSONDecodeError as e:

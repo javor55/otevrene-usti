@@ -15,7 +15,8 @@
     <h1 id="uv-h"><span>Co se děje {{ obvod.v }}?</span><span>Vše na jednom místě a&nbsp;lidskou řečí.</span></h1>
     <p class="lead">{{ LEAD }}</p>
     {% if sources %}<p class="src-h">Kde získáváme informace?</p>
-    <ul class="srcs">{% for s in sources %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+    <ul class="srcs">{% for s in sources[:8] %}<li>{{ s }}</li>{% endfor %}</ul>
+    {% if sources|length > 8 %}<details class="srcs-more"><summary>{{ sources|length - 8 }} {{ cl_plural(sources|length - 8, 'další zdroj', 'další zdroje', 'dalších zdrojů') }}</summary><ul class="srcs">{% for s in sources[8:] %}<li>{{ s }}</li>{% endfor %}</ul></details>{% endif %}{% endif %}
   </div>
 </section>
 {% endblock %}
@@ -32,17 +33,17 @@
   <div class="ak">
     <div class="map ak-map" data-ak-map data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-icons="{{ asset('deska-ikony.svg') }}" data-inline="ak-json" role="region" aria-label="Mapa: dopravní omezení a oznámení z úřední desky u ulic; stejné údaje jsou i v přehledech u mapy"></div>
     <script type="application/json" id="ak-json">{{ akt|tojson }}</script>
-    <p class="cl-lg ak-lg" aria-label="Legenda mapy">
+    {% if traffic or has_other %}<p class="cl-lg ak-lg" role="group" aria-label="Legenda mapy">
       {% if traffic %}<span><i class="ak-lg-mk ak-mk-t"></i>dopravní omezení</span>{% endif %}
       {% if has_other %}<span><i class="ak-lg-mk"><svg width="13" height="13" aria-hidden="true"><use href="{{ asset('deska-ikony.svg') }}#stavby"/></svg></i>další oznámení z úřední desky, ikona podle druhu</span>{% endif %}
-    </p>
+    </p>{% endif %}
     <div class="co ak-box ak-box-l">
       <p class="ak-h">Na úřední desce</p>
       <p class="ak-sub">oznámení, která jmenují ulici</p>
       {% if board %}<ol class="ak-list ak-list-r">
         {% for m in board %}<li tabindex="0" data-mark="{{ m.id }}" aria-label="{{ m.label }}"><span>{{ m.street }}</span><span class="ak-d">{{ m.box }}</span></li>
         {% endfor %}</ol>
-      {% else %}<p class="ak-sub">Teď žádné nevisí. <a class="more" href="/radnice/uredni-deska">Celá deska</a></p>{% endif %}
+      {% else %}<p class="ak-sub">Žádné z těch, která teď visí, ulici nejmenuje. <a class="more" href="/radnice/uredni-deska">Celá deska</a></p>{% endif %}
     </div>
     <div class="co ak-box ak-box-r">
       <p class="ak-h">Dopravní omezení</p>
@@ -50,7 +51,7 @@
       {% if traffic %}<ol class="ak-list ak-list-r">
         {% for m in traffic %}<li tabindex="0" data-mark="{{ m.id }}" aria-label="{{ m.label }}"><span>{{ m.street }}</span><span class="ak-d">{{ m.box }}</span></li>
         {% endfor %}</ol>
-      {% else %}<p class="ak-sub">Teď žádné nevisí.</p>{% endif %}
+      {% else %}<p class="ak-sub">Teď o žádném nevíme.</p>{% endif %}
     </div>
   </div>
 

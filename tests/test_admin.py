@@ -94,9 +94,9 @@ def test_wrong_attempts_are_limited(cfg_file):
 
 def test_check_as_you_type(cfg_file):
     c = client()
-    assert c.post("/admin/api/kontrola", json={"text": cfg_file.read_text(encoding="utf-8")}).json() == {"chyby": [], "varovani": []}
+    assert c.post("/admin/api/kontrola", json={"text": cfg_file.read_text(encoding="utf-8")}).json() | {"hodnoty": 0} == {"chyby": [], "varovani": [], "hodnoty": 0}
     bad = c.post("/admin/api/kontrola", json={"text": "portal: {nazev: X}\n"}).json()["chyby"]
-    assert {"kde": "portal.zkratka", "chyba": "Field required"} in bad
+    assert {"kde": "portal.zkratka", "chyba": "chybí povinná hodnota", "radek": 1} in bad
     # what only the portal's start would refuse is refused here too (it would not start)
     odd = cfg_file.read_text(encoding="utf-8").replace("\nsekce:\n", "\nsekce:\n  preklep: {zapnuto: false}\n", 1)
     if "\nsekce:\n" not in odd:

@@ -7,3 +7,13 @@ tests
 **/__pycache__
 .git
 deploy
+# secrets and what only people and CI read: never sent to a build, even a remote one
+.env
+.env.*
+!.env.example
+konfigurace
+docs
+.github
+.ruff_cache
+.pytest_cache
+AUDIT_TICKETS.md

@@ -152,7 +152,7 @@ def waiting(conn, token, tmp_path, monkeypatch):
         setattr(self, "drafts", root / "drafts"), setattr(self, "digests", root / "digests"))[0])
     conn.execute("INSERT INTO notice_boards (id, name, url, page) VALUES ('mmp', 'Magistrát', '', '') ON CONFLICT DO NOTHING")
     for i, nid in enumerate(IDS):
-        conn.execute("""INSERT INTO notices (id, board, url, title, published, kind, is_mo5)
+        conn.execute("""INSERT INTO notices (id, board, url, title, published, kind, vlastni)
                         VALUES (%s, 'mmp', %s, %s, %s, 'jine', true)""",
                      (nid, f"https://x.cz/{nid}", f"Úřední název {i}", dt.date(2026, 12, 20 - i)))
         folder = store.write({

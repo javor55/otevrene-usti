@@ -25,8 +25,10 @@ def ma_zaznamy(zdroje: list[str]) -> set[str]:
 
 def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None = None,
            obvod: ObvodFilter = WHOLE_TOWN, aktivni: bool = True, od: dt.date | None = None,
-           limit: int = 50, offset: int = 0) -> list[dict]:
-    """Records matching the filters, newest first (by relevance when there is `q`)."""
+           limit: int = 50, offset: int = 0, jen_nove: bool = False) -> list[dict]:
+    """Records matching the filters, newest first (by relevance when there is `q`). `jen_nove`: without
+    the undated ones that came with their source's first download – a list of the town's playgrounds
+    is not news on the day the portal starts to follow it, a playground added later is."""
     from ..usneseni.search import tsquery
     where, args = ["TRUE"], []
     if zdroj:
@@ -37,6 +39,9 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
         where.append("stav = 'aktivni' AND zdroj = ANY(%s)"); args.append(zapnute())
     if od:
         where.append("coalesce(zverejneno, prvni) >= %s"); args.append(od)
+    if jen_nove:
+        where.append("(zverejneno IS NOT NULL OR prvni > (SELECT min(p.prvni) FROM zaznamy p WHERE p.zdroj = zaznamy.zdroj)"
+                     " + interval '1 hour')")
     if not obvod.whole_town:     # a record for the whole town ({}) concerns every obvod
         where.append("(jednotky = '{}' OR jednotky && %s)"); args.append(list(obvod.ids))
     order = "coalesce(zverejneno, prvni) DESC"

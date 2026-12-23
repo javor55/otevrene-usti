@@ -1,4 +1,4 @@
-# Otevřená Pětka: portal web + API + MCP (`petka serve`) and section jobs (`usneseni update`).
+# The town portal: web + API + MCP (`petka serve`) and section jobs (`petka update`).
 FROM python:3.13-slim
 
 RUN apt-get update \
@@ -26,4 +26,4 @@ RUN uv sync --frozen --no-dev
 
 USER 65534:65534
 EXPOSE 8080
-CMD ["usneseni", "serve", "--port", "8080"]
+CMD ["petka", "serve", "--port", "8080"]

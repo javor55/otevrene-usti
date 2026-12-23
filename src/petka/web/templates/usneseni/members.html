@@ -2,7 +2,7 @@
 {% from "_portal.html" import band, source %}
 {% block title %}Zastupitelé {{ obvod.gen }}{% endblock %}
 {% block description %}Zastupitelé a radní {{ obvod.gen }}: kdo za koho kandidoval, jak hlasoval a jak chodil na jednání.{% endblock %}
-{% block hero %}{{ band('Zastupitelé', 'Patnáct zastupitelů, z nich pět v radě, podle kandidátek, za které byli zvoleni.', tabs=section_tabs(request.url.path)) }}{% endblock %}
+{% block hero %}{{ band('Zastupitelé', slozeni, tabs=section_tabs(request.url.path)) }}{% endblock %}
 {% block main %}
 {% for term, clubs in terms.items() %}
 <section class="year">
@@ -10,7 +10,7 @@
   {% for c in clubs %}
   <div class="club">
     <h3 class="club-name">{{ c.name }}
-      <span class="club-seats" aria-label="{{ c.seats }} {{ 'mandát' if c.seats == 1 else ('mandáty' if c.seats < 5 else 'mandátů') }}">{% for _ in range(c.seats) %}<i></i>{% endfor %}</span>
+      <span class="club-seats" aria-hidden="true">{% for _ in range(c.seats) %}<i></i>{% endfor %}</span>
       <span class="muted">{{ c.seats }} {{ 'mandát' if c.seats == 1 else ('mandáty' if c.seats < 5 else 'mandátů') }}</span></h3>
     <ul class="club-people">
       {% for m in c.people %}<li><a href="/radnice/zastupitele/{{ m.id }}">{{ m.name }}</a>{% if m.role or m.in_rada %} <b>{{ role_name(m) }}</b>{% endif %}{% if not m.elected %} <span class="muted">nastoupil{{ 'a' if m.name.split(',')[0].split()[-1].endswith('á') }} jako náhradník</span>{% endif %}{% if m.never_sat %} <span class="muted">zvolen{{ 'a' if m.name.split(',')[0].split()[-1].endswith('á') }}, na jednáních nezasedl{{ 'a' if m.name.split(',')[0].split()[-1].endswith('á') }}</span>{% endif %}</li>{% endfor %}
@@ -19,5 +19,6 @@
   {% endfor %}
 </section>
 {% endfor %}
+{% if not terms %}<div class="empty"><p>{% if HLASOVANI %}Seznam zastupitelů tu bude, jakmile portál zpracuje první zápisy.{% else %}Seznam zastupitelů zatím nemáme: {{ USN_ZDROJ.web }} zveřejňuje jen přijatá usnesení, bez prezence a hlasování, takže z nich nejde zjistit, kdo na jednání byl a jak hlasoval.{% endif %}</p></div>{% endif %}
 {% call source(usn_updated()) %}Kandidátky a výsledky voleb jsou z <a href="https://www.volby.cz">volby.cz</a>, členství v radě, nástupy náhradníků a prezence ze zápisů z jednání na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Seznam zastupitelů je v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
 {% endblock %}

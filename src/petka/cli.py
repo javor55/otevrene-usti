@@ -183,6 +183,21 @@ MODEL_SCHEMA = {
                    "castka_kc": {"type": "integer", "description": "Částka v Kč."}}}
 
 
+def _embed_check() -> bool:
+    """Is the server of semantic search usable, when there is one (EMBED_URL)?"""
+    from .usneseni import embed
+    if not embed.enabled():
+        print("hledání podle významu: vypnuté (EMBED_URL není nastavené), hledá se podle slov")
+        return True
+    try:
+        embed.embed_documents([MODEL_TEXT])
+    except Exception as e:  # noqa: BLE001 (whatever the service says is the answer here)
+        print(f"hledání podle významu nefunguje: {e}", file=sys.stderr)
+        return False
+    print(f"hledání podle významu: {embed.MODEL} v pořádku ({embed.DIMENSIONS} rozměrů)")
+    return True
+
+
 def model_cmd(a) -> int:
     """One small question to the model the environment chooses: is the key right, does it keep the
     schema, how is its Czech (docs/NASAZENI.md, krok 3). Before hundreds of documents go there."""
@@ -190,6 +205,7 @@ def model_cmd(a) -> int:
     from pathlib import Path
 
     from . import llm
+    embed_ok = _embed_check()
     if p := llm.problem():
         print(f"Model není nastavený: {p}", file=sys.stderr)
         return 1
@@ -213,7 +229,7 @@ def model_cmd(a) -> int:
         return 1
     tokens = f", tokenů {usage['input']} + {usage['output']}" if usage["calls"] else ""
     print(f"v pořádku za {time.monotonic() - t:.1f} s{tokens}" if ok else "model odpovídá, ale nepřesně: vyzkoušejte lepší")
-    return 0 if ok else 1
+    return 0 if ok and embed_ok else 1
 
 
 def _model_args(p) -> None:

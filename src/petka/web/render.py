@@ -78,7 +78,7 @@ def kdo(row, pad: int = 1) -> str:
     return o.nazev if pad == 1 else organy.genitiv(o.id)
 
 
-tpl.env.globals.update(kdo=kdo, AI=llm.label()[0], AI_KDO=llm.label()[1], ORGANY_ZAPISY=[o for o in CFG.organy if o.zapisy])
+tpl.env.globals.update(kdo=kdo, AI=llm.label()[0], AI_KDO=llm.label()[1], ORGANY_ZAPISY=[o for o in CFG.organy if o.zapisy], HLASOVANI=CFG.hlasovani())
 tpl.env.globals.update(asset=asset, CONTACT=CFG.portal.kontakt,
                        PUBLIC_URL=os.environ.get("PUBLIC_URL", CFG.portal.url).rstrip("/"),
                        PORTAL=CFG.portal, PODKLAD=podklad.url, TOWN=CFG.uzemi.obec, TOWN_UNIT=obvody.TOWN_UNIT, TOWN_OBVODY=obvody.TOWN, MAP=CFG.uzemi.mapa,

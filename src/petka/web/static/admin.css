@@ -1,18 +1,47 @@
 .adm { margin: 2rem 0 4rem; }
 .adm-note { color: #555; max-width: 70ch; }
+.adm-note code { overflow-wrap: anywhere; }
 .adm-err { color: #b00020; }
 .adm-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); gap: 1.5rem; margin-top: 1rem; }
 @media (max-width: 900px) { .adm-grid { grid-template-columns: 1fr; } }
-.adm textarea { width: 100%; min-height: 70vh; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
-  padding: .75rem; border: 1px solid #c8ccd0; border-radius: 6px; tab-size: 2; white-space: pre; }
-.adm textarea.invalid { border-color: #b00020; outline-color: #b00020; }
+/* the editor: line numbers and the text, scrolled together */
+.adm-code { display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid #7a8087; border-radius: 6px; overflow: hidden; background: #fff; }
+.adm-code:focus-within { outline: 2px solid #191c1f; outline-offset: 1px; }
+.adm-code:has(textarea.invalid) { border-color: #b00020; outline-color: #b00020; }
+.adm-code textarea, .adm-radky { height: 70vh; min-height: 20rem; box-sizing: border-box; font: 13px/20px ui-monospace, SFMono-Regular, Consolas, monospace; padding: .75rem; }
+.adm-code textarea { width: 100%; border: 0; outline: 0; resize: none; tab-size: 2; white-space: pre; overflow: auto; }
+.adm-radky { overflow: hidden; text-align: right; color: #5b6168; background: #f5f6f7; user-select: none; padding-bottom: 2rem; }
+.adm-radky span { display: block; }
+.adm-radky .bad { color: #fff; background: #b00020; border-radius: 3px; margin: 0 -.35rem; padding: 0 .35rem; }
+/* „Základní nastavení“ */
+.adm-form { border: 1px solid #c8ccd0; border-radius: 6px; padding: 1.2rem 1.4rem .8rem; margin: 1.5rem 0 2.5rem; }
+.adm-form h2 { margin-top: 0; }
+.adm-pole-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.1rem 2rem; }
+.adm-pole label { font-weight: 650; }
+.adm-pole small { display: block; color: #555; margin-top: .25rem; line-height: 1.4; }
+.adm-pole p { margin: .25rem 0 0; font-size: .9rem; font-weight: 650; }
+.adm-pole:not(.adm-volba) input:not([type=color]), .adm-pole textarea { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; font: inherit; padding: .5rem .6rem; border: 1px solid #7a8087; border-radius: 6px; background: #fff; color: inherit; }
+.adm-pole [aria-invalid] { border-color: #b00020 !important; }
+.adm-volba input { width: 1.15rem; height: 1.15rem; margin: 0 .35rem 0 0; vertical-align: -.18rem; accent-color: #191c1f; }
+.adm-volba small { padding-left: 1.6rem; }
+.adm-barva { display: flex; gap: .5rem; align-items: center; margin-top: .25rem; }
+.adm-barva input[type=color] { width: 3rem; height: 2.6rem; padding: .15rem; border: 1px solid #7a8087; border-radius: 6px; background: #fff; cursor: pointer; flex: none; }
+.adm-pole .adm-barva input:not([type=color]) { margin-top: 0; max-width: 9rem; }
+.adm-form fieldset { border: 0; border-top: 1px solid #c8ccd0; margin: 1.6rem 0 0; padding: 1rem 0 0; }
+.adm-form legend { font-weight: 750; font-size: 1.1rem; padding: 0 .6rem 0 0; }
+.adm-zkusit input { font: inherit; padding: .4rem .5rem; border: 1px solid #7a8087; border-radius: 6px; max-width: 11rem; }
+.adm-errors button, .adm-errors .adm-link { font-weight: 650; }
 .adm-bar { display: flex; gap: .75rem; align-items: center; margin: .5rem 0; flex-wrap: wrap; }
-.adm button { cursor: pointer; padding: .45rem .9rem; border-radius: 6px; border: 1px solid #191c1f; background: #191c1f; color: #fff; }
+.adm button { font: inherit; cursor: pointer; padding: .45rem .9rem; border-radius: 6px; border: 1px solid #191c1f; background: #191c1f; color: #fff; }
 .adm button.adm-link { background: none; color: inherit; border: none; padding: 0; text-decoration: underline; }
 .adm button:disabled { opacity: .5; cursor: default; }
 .adm-errors { color: #b00020; padding-left: 1.2rem; }
 .adm-sources, .adm-versions { list-style: none; padding: 0; }
-.adm-sources li { margin-bottom: .9rem; }
+.adm-sources li { margin-bottom: .9rem; padding-bottom: .9rem; border-bottom: 1px solid #e3e6e8; line-height: 1.45; }
+.adm-sources code { font-size: .82rem; color: #555; }
+.adm-sources { max-height: 60vh; overflow-y: auto; }
+.adm-side h2 { margin-top: 0; }
+.adm-side h2 ~ h2 { margin-top: 1.5rem; }
 .adm-preview pre { max-height: 60vh; overflow: auto; background: #f5f6f7; color: #191c1f; padding: 1rem; border-radius: 6px; font-size: 12px; }
 .adm-login form { display: grid; gap: .5rem; max-width: 22rem; }
 .adm-login input { padding: .5rem; }

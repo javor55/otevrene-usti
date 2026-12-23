@@ -30,10 +30,41 @@
 
   const rows = (list) => list.map((e) => {
     const li = document.createElement("li"), b = document.createElement("b");
+    if (e.radek) {
+      const go = document.createElement("button");
+      go.type = "button"; go.className = "adm-link"; go.dataset.radek = e.radek; go.textContent = "řádek " + e.radek;
+      li.append(go, " ");
+    }
     b.textContent = e.kde; li.append(b, ": " + e.chyba); return li;
   });
+
+  // --- line numbers beside the text, the ones with an error marked
+  const gutter = $("radky");
+  let wrong = new Set(), lines = 0;
+  function numbers(force) {
+    const n = ta.value.split("\n").length;
+    if (n === lines && !force) return;
+    lines = n;
+    gutter.replaceChildren(...Array.from({ length: n }, (_, i) => {
+      const s = document.createElement("span");
+      s.textContent = i + 1; if (wrong.has(i + 1)) s.className = "bad";
+      return s;
+    }));
+    gutter.scrollTop = ta.scrollTop;
+  }
+  ta.addEventListener("input", () => numbers());
+  ta.addEventListener("scroll", () => { gutter.scrollTop = ta.scrollTop; });
+  function goTo(line) {
+    const parts = ta.value.split("\n"), from = parts.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(from, from + (parts[line - 1] || "").length);
+    ta.scrollTop = Math.max(0, (line - 6) * parseFloat(getComputedStyle(ta).lineHeight)); ta.scrollLeft = 0;
+    ta.scrollIntoView({ block: "nearest" });
+  }
+  $("chyby").addEventListener("click", (e) => { const b = e.target.closest("[data-radek]"); if (b) goTo(+b.dataset.radek); });
   function showErrors(list) {
     $("chyby").replaceChildren(...rows(list));
+    wrong = new Set(list.map((e) => e.radek)); numbers(true);
     ta.classList.toggle("invalid", list.length > 0);
     ta.setAttribute("aria-invalid", list.length > 0 ? "true" : "false");
     $("ulozit").disabled = list.length > 0;
@@ -47,12 +78,13 @@
       if (p) { $("ulozit").disabled = false; return status(...p); }   // unknown, not wrong: saving checks it again
       showErrors(r.j.chyby || []);
       $("varovani").replaceChildren(...rows(r.j.varovani || []));
+      fill(r.j.hodnoty || {});
       status(r.j.chyby.length ? "Konfigurace má chyby." : ta.value === original ? (note || "") : (note || "V pořádku, neuloženo."));
     }).catch(() => status("Kontrola se nepovedla, server neodpovídá."));
   }
-  function setText(text, note) { ta.value = text; return check(note); }
+  function setText(text, note) { ta.value = text; numbers(); return check(note); }
   ta.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(check, 400); });
-  window.addEventListener("beforeunload", (e) => { if (ta.value !== original) e.preventDefault(); });
+  window.addEventListener("beforeunload", (e) => { if (ta.value !== original || dirty().length) e.preventDefault(); });
 
   // Tab inserts two spaces (YAML), Shift+Tab leaves the field as usual
   ta.addEventListener("keydown", (e) => {
@@ -63,6 +95,65 @@
     }
     if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); $("ulozit").click(); }
   });
+
+  // --- „Základní nastavení“: a form over the same text. It follows the editor; what is changed in it
+  // goes into the editor's text and is saved like any other change
+  const form = $("formular");
+  const inputs = form ? [...form.querySelectorAll("[name]")] : [];
+  const val = (i) => (i.type === "checkbox" ? i.checked : i.value.trim());
+  const shown = new Map(inputs.map((i) => [i.name, val(i)]));       // the values of the text in the editor
+  const dirty = () => inputs.filter((i) => val(i) !== shown.get(i.name));
+  function put(i, v) {
+    if (i.type === "checkbox") i.checked = !!v; else i.value = v;
+    const c = form.querySelector(`[data-barva="${i.id}"]`);
+    if (c && /^#[0-9a-f]{6}$/i.test(v)) c.value = v;
+  }
+  function fill(values) {
+    inputs.forEach((i) => {
+      if (!(i.name in values)) return;
+      const v = i.type === "checkbox" ? values[i.name] === true : String(values[i.name]).trim(), own = val(i) !== shown.get(i.name);
+      shown.set(i.name, v);
+      if (!own) put(i, v);                 // what the person is changing stays
+    });
+  }
+  function fieldErrors(list) {
+    const rest = [];
+    form.querySelectorAll("[data-chyba]").forEach((p) => { p.hidden = true; p.textContent = ""; });
+    inputs.forEach((i) => i.removeAttribute("aria-invalid"));
+    list.forEach((e) => {
+      const i = inputs.find((x) => x.name === e.kde);
+      if (!i) return rest.push(e);
+      const p = $(i.id + "-e"); p.textContent = e.chyba; p.hidden = false; i.setAttribute("aria-invalid", "true");
+    });
+    const first = inputs.find((i) => i.hasAttribute("aria-invalid"));
+    if (first) first.focus();
+    return rest;
+  }
+  if (form) {
+    form.addEventListener("input", (e) => {
+      if (e.target.dataset.barva) $(e.target.dataset.barva).value = e.target.value;
+      else if (form.querySelector(`[data-barva="${e.target.id}"]`)) put(e.target, e.target.value);
+      $("f-stav").textContent = dirty().length ? "Neuloženo." : "";
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const say = (...p) => $("f-stav").replaceChildren(...p), changed = dirty();
+      if (!changed.length) { fieldErrors([]); return say("Nic jste nezměnili."); }
+      say("Ukládám…");
+      post("/admin/api/formular", { text: ta.value, zmeny: Object.fromEntries(changed.map((i) => [i.name, val(i)])) }).then((r) => {
+        const p = problem(r);
+        if (p) return say("Neuloženo. ", ...p);
+        const rest = fieldErrors(r.j.chyby || []);
+        if ((r.j.chyby || []).length) return say("Neuloženo. " + (rest.length ? rest.map((x) => (x.kde ? x.kde + ": " : "") + x.chyba).join("; ") : "Opravte označené pole."));
+        changed.forEach((i) => shown.set(i.name, val(i)));
+        ta.value = r.j.text; numbers();
+        return save().then((ok) => {
+          say(ok ? "Uloženo." : "Neuloženo, důvod je u editoru níže.");
+          if (ok && !box.hidden) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        });
+      }).catch(() => say("Server neodpovídá, nic se neuložilo."));
+    });
+  }
 
   // --- saving
   function save() {
@@ -85,6 +176,7 @@
       if (r.j.verze) $("verze").prepend(versionRow(r.j.verze));
       status("Uloženo.");
       showApply();
+      return true;
     }).catch(mrtvy);
   }
   $("ulozit").addEventListener("click", save);
@@ -150,6 +242,7 @@
       $("nahled").scrollIntoView({ behavior: "smooth", block: "start" });
     }).catch(() => info("Vyzkoušení se nepovedlo, server neodpovídá."));
   }
+  numbers();
   check();                                 // the warnings of the file as it is
   document.querySelectorAll("[data-zkusit]").forEach((b) => b.addEventListener("click", () => tryIt(b.dataset.zkusit)));
   $("zkusit").addEventListener("click", () => tryIt($("zkusit-id").value.trim()));

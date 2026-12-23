@@ -1,7 +1,7 @@
 [project]
-name = "otevrena-petka"
+name = "otevrene-mesto"
 version = "0.1.0"
-description = "Otevřená Pětka – otevřená data městského obvodu Pardubice V: usnesení a hlasování, další sekce, API a MCP"
+description = "Otevřené město – konfigurovatelný portál otevřených dat města nebo obvodu: usnesení, úřední deska, rozpočet, uzavírky, API a MCP"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
@@ -15,7 +15,6 @@ dependencies = [
     "lxml>=6.2.1",
     "mcp>=1.20,<2",
     "numpy>=2",
-    "olefile>=0.47",
     "openpyxl>=3.1.5",
     "pgvector>=0.4",
     "pillow>=11",
@@ -24,6 +23,7 @@ dependencies = [
     "pyproj>=3.8.0",
     "pywebpush>=2",
     "pyyaml>=6",
+    "requests>=2.32",
     "sentry-sdk>=2.20",
     "shapely>=2",
     "uvicorn[standard]>=0.34",
@@ -31,13 +31,15 @@ dependencies = [
 ]
 
 [project.scripts]
-usneseni = "petka.cli:main"
+otevrene-mesto = "petka.cli:main"
+# the names from the original project; kept, docker-compose and people's crontabs call them
 petka = "petka.cli:main"
+usneseni = "petka.cli:main"
 
 [dependency-groups]
 dev = [
-    "icalendar>=6",
     "pytest>=8",
+    "ruff>=0.14",
 ]
 
 [build-system]
@@ -49,3 +51,13 @@ packages = ["src/petka"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py313"
+
+[tool.ruff.lint]
+# mistakes, not style: syntax, unused and undefined names, likely bugs
+select = ["E9", "F", "B"]
+# B008: FastAPI declares parameters by calls in defaults; B905: zip() over sequences of one length
+ignore = ["B008", "B905"]

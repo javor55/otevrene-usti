@@ -81,9 +81,15 @@ def _zapisy() -> list[tuple[str, str]]:
     return [(z.get("nazev") or f"Zápisy a usnesení na {z.get('web') or z['url']}", z["url"])]
 
 
+def _hlasovani() -> bool:
+    from .. import config
+    return config.get().hlasovani()
+
+
+# who voted how only where some organ publishes it
 SECTION = Section(
-    "usneseni", "Usnesení", "Usnesení a hlasování",
-    "Co se rozhodlo a kdo jak hlasoval?", "live",
+    "usneseni", "Usnesení", "Usnesení a hlasování" if _hlasovani() else "Usnesení",
+    "Co se rozhodlo a kdo jak hlasoval?" if _hlasovani() else "Co rozhodla rada a zastupitelstvo?", "live",
     sources=_zapisy(),
     routers=_routers, mcp=_mcp, commands=_commands, template=_template, sitemap=_sitemap,
     home=_home, catalog=_catalog, bootstrap=_bootstrap,

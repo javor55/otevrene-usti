@@ -8,17 +8,17 @@
 <div class="planned-page">
   <div class="prose">
     {% if s.bridges %}
-    <h3>Už teď najdete v usneseních</h3>
+    <h2 class="side-h">Už teď najdete v usneseních</h2>
     <ul class="link-list">{% for label, url in s.bridges %}<li><a href="{{ url }}">{{ label|capitalize }}</a></li>{% endfor %}</ul>
     {% endif %}
     {% if s.sources %}
-    <h3>Mezitím hledejte přímo u zdroje</h3>
+    <h2 class="side-h">Mezitím hledejte přímo u zdroje</h2>
     <ul class="link-list">{% for label, url in s.sources %}<li><a href="{{ url }}">{{ label }}</a></li>{% endfor %}</ul>
     {% endif %}
   </div>
   {% if s.examples %}
   <aside class="planned-side panel">
-    <h3>Na co tu jednou najdete odpověď</h3>
+    <h2 class="side-h">Na co tu jednou najdete odpověď</h2>
     <ul class="link-list">{% for q in s.examples %}<li>„{{ q|jednotka }}“</li>{% endfor %}</ul>
   </aside>
   {% endif %}

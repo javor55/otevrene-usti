@@ -33,16 +33,16 @@ def test_parse_district_board():
     assert first["attachments"][0]["url"].endswith(".pdf")
     assert "popis" not in first and "description" not in first   # dates of birth are not kept
     # everything on the district's own board concerns MO V, Magistrát decisions included
-    assert all(r["is_mo5"] and r["board"] == "mo5" for r in rows)
+    assert all(r["vlastni"] and r["board"] == "mo5" for r in rows)
     assert [r["kind"] for r in rows] == ["doruceni", "doprava", "volby", "rozpocet"]
 
 
 def test_parse_city_board_flags_only_explicit_mo5():
     rows = {r["title"]: r for r in source.parse(load("mmp"), MMP)}
-    mo5 = [t for t, r in rows.items() if r["is_mo5"]]
+    mo5 = [t for t, r in rows.items() if r["vlastni"]]
     assert mo5 == [next(t for t in rows if "MO Pardubice V - Nové Jesenčany" in t)]
     rosice = next(r for t, r in rows.items() if "Pardubice VII" in t)
-    assert not rosice["is_mo5"] and rosice["department"] == "Kancelář tajemníka"
+    assert not rosice["vlastni"] and rosice["department"] == "Kancelář tajemníka"
     assert rosice["reference"] is None              # "xxx" in the source
     moa = next(r for t, r in rows.items() if "SO MOA" in t)
     assert len(moa["attachments"]) > 3 and all(a["url"].startswith("https://pardubice.eu/") for a in moa["attachments"])
@@ -58,8 +58,8 @@ def test_mentions_mo5():
            "Schválený rozpočet MO Pardubice V na r. 2026"]
     no = ["MO Pardubice VII - Rosice", "MO Pardubice I - Bílé Předměstí", "Pardubice v roce 2026",
           "zařizovací obvod Pardubice-Chlumec", "chodník v obvodu v Pardubicích", "MmP 205861/2026"]
-    assert all(source.mentions_mo5(t) for t in yes), [t for t in yes if not source.mentions_mo5(t)]
-    assert not any(source.mentions_mo5(t) for t in no), [t for t in no if source.mentions_mo5(t)]
+    assert all(source.mentions(None, t) for t in yes), [t for t in yes if not source.mentions(None, t)]
+    assert not any(source.mentions(None, t) for t in no), [t for t in no if source.mentions(None, t)]
 
 
 def test_ofn_variants():
@@ -205,7 +205,7 @@ def board_rows():
             conn.execute("INSERT INTO notice_boards (id, name, url, page) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
                          (b.id, b.name, b.url, b.page))
         for nid, board, title, published in rows:
-            conn.execute("""INSERT INTO notices (id, board, url, title, published, kind, is_mo5)
+            conn.execute("""INSERT INTO notices (id, board, url, title, published, kind, vlastni)
                             VALUES (%s, %s, '', %s, %s, 'ostatni', true)""", (nid, board, title, published))
         conn.execute("""INSERT INTO notice_measures (notice_id, attachments, valid_to)
                         VALUES ('test-order', '[]', %s)""", (today + dt.timedelta(days=30),))
@@ -239,8 +239,8 @@ def test_boards_come_from_the_configuration():
     """`sekce.uredni-deska.zdroje` names the boards; the obvod's own board (its source's only unit)
     concerns the web's obvod as a whole."""
     assert [b.id for b in source.BOARDS] == ["mo5", "mmp"]
-    assert MO5.mo5 and MO5.ofn and MO5.short == "MO Pardubice V" and source.own("mo5")
-    assert not MMP.mo5 and MMP.short == "magistrát" and not source.own("mmp")
+    assert MO5.vlastni and MO5.ofn and MO5.short == "MO Pardubice V" and source.own("mo5")
+    assert not MMP.vlastni and MMP.short == "magistrát" and not source.own("mmp")
     assert source.hosts() == "pardubice.eu"
 
 
@@ -261,7 +261,7 @@ def test_board_on_a_web_page_gives_notices():
     assert a["id"].startswith("deska-mesta-") and a["url"] == "https://www.example.org/p.php?did=1"
     assert (a["published"], a["valid_until"]) == (dt.date(2026, 12, 16), dt.date(2027, 1, 2))
     assert a["reference"] == "MMUL/ODM/SÚ/501794/2026/GuKa" and a["attachments"] == []
-    assert not a["is_mo5"] and c["is_mo5"] and c["kind"] == "nalezy"
+    assert not a["vlastni"] and c["vlastni"] and c["kind"] == "nalezy"
 
 
 def test_default_pattern_names_the_obvod_whole():
@@ -325,8 +325,14 @@ def test_cards_read_the_database_not_the_public_address(board_rows, monkeypatch)
     monkeypatch.setattr(digest.httpx, "Client", no_web)
     monkeypatch.setattr(digest, "PUBLIC_URL", "http://127.0.0.1:1")
     got = digest.notices()
-    assert len(got) == 4 and got == api
-    assert digest._group_of({"notice_id": "test-new", "members": ["neznámé"]}) == [one]
+    new = lambda n: {k: v for k, v in n.items() if k != "is_mo5"}          # the API adds the old name
+    assert len(got) == 4 and got == [new(n) for n in api]
+    assert digest._group_of({"notice_id": "test-new", "members": ["neznámé"]}) == [new(one)]
+    old = c.get("/api/v1/uredni-deska/notices?limit=100&mo5=false").json()                  # deprecated, still works
+    assert old == c.get("/api/v1/uredni-deska/notices?limit=100&jen_jednotka=false").json() and old["total"] >= 4
+    assert all(n["is_mo5"] == n["vlastni"] for n in old["results"])
+    s = c.get("/api/v1/uredni-deska/boards").json()
+    assert s["posted_mo5"] == s["posted_vlastni"]
     with pytest.raises(LookupError):
         digest._group_of({"notice_id": "neznámé"})
     done = []

@@ -25,11 +25,15 @@ class Item:
     planned: bool = False       # no page yet even though the section has code
     was: str | None = None      # the page's URL before 13. 11. 2026 (redirected to href)
     needs: str | None = None    # the section a page without a slug of its own belongs to
+    votes: bool = False         # only with an organ that publishes who voted how
 
     @property
     def on(self) -> bool:
         """Whether the configuration runs the section behind the page (a page of a switched-off
         section is not in the menu)."""
+        from . import config
+        if self.votes and not config.get().hlasovani():
+            return False
         s = self.slug or self.needs
         return s is None or s not in ALL_BY_SLUG or s in BY_SLUG
 
@@ -56,10 +60,10 @@ GROUPS = [
     Group("Radnice", "/radnice", [
         Item("Úřední deska", "/radnice/uredni-deska", "Co úřad právě vyvěsil?", "uredni-deska",
              was="/uredni-deska"),
-        Item("Usnesení", "/radnice/usneseni", "Co se rozhodlo a kdo jak hlasoval?", "usneseni",
+        Item("Usnesení", "/radnice/usneseni", ALL_BY_SLUG["usneseni"].question, "usneseni",
              was="/usneseni"),
         Item("Zastupitelé", "/radnice/zastupitele", "Kdo obvod vede a jak hlasuje?",
-             was="/usneseni/clenove", needs="usneseni"),
+             was="/usneseni/clenove", needs="usneseni", votes=True),
     ]),
     Group("Finance", "/finance", [
         Item("Rozpočet", "/finance/rozpocet", "Kolik obvod utrácí a za co?", "rozpocet", was="/rozpocet"),

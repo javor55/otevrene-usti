@@ -8,7 +8,7 @@ from ..section import Command
 
 def _args(p) -> None:
     from .. import obvody
-    p.add_argument("--unit", default=obvody.DEFAULT.id, metavar="mo5|mmp|all", help="gordic adapter only")
+    p.add_argument("--unit", default=obvody.DEFAULT.id, metavar="JEDNOTKA|all", help="gordic adapter only")
     p.add_argument("years", nargs="*", type=int, metavar="ROK")
 
 

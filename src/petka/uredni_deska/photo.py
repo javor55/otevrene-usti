@@ -180,7 +180,7 @@ def _panel(img: Image.Image, d: ImageDraw.ImageDraw, group: list[dict], sh: int)
     d.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=GREEN)
     d.rectangle([x, y, x + pw, y + h], fill=(255, 255, 255, 240), outline=GREEN, width=4)
     yy = y + 8
-    for kind, val, m in items:
+    for kind, val, _ in items:
         if kind == "pic":
             img.paste(val, (x + (pw - val.width) // 2, yy), val)
             yy += sh + 6

@@ -6,8 +6,8 @@
 {% block title %}Otevřená data {{ obvod.gen }}{% endblock %}
 {% from "_portal.html" import band, search_box %}
 {% block hero %}
-{% call band('Co dělá ' ~ obvod.label, 'Jak rozhodla rada a zastupitelstvo, u každého rozhodnutí s odkazem na původní zápis, a co právě visí na úřední desce. Rozpočet a smlouvy přibudou.') %}
-    {{ search_box("q", "/radnice/usneseni", "Hledat v usneseních", "Třeba parkování") }}
+{% call band('Co dělá ' ~ obvod.label, 'Jak rozhodla rada a zastupitelstvo, u každého rozhodnutí s odkazem na původní zápis, a co právě visí na úřední desce.') %}
+    {% if SECTION_ON('usneseni') %}{{ search_box("q", "/radnice/usneseni", "Hledat v usneseních", "Třeba parkování") }}{% endif %}
 {% endcall %}
 {% endblock %}
 {% block main %}
@@ -18,23 +18,28 @@
 </section>
 
 <section class="index" aria-label="Co tu najdete">
+  {% if SECTION_ON('usneseni') %}
   <article class="index-row live">
     <h2><a href="/radnice/usneseni">{{ U.question|jednotka }}</a></h2>
     <div class="index-meta">
       <p class="index-name">{{ U.title }}</p>
-      <p><a href="/radnice/usneseni">{{ stats.resolutions }} usnesení</a> a <a href="/radnice/usneseni?stav=neprijato">{{ stats.rejected }} nepřijatých návrhů</a> z <a href="/radnice/usneseni/jednani">{{ stats.meetings }} jednání</a> od roku {{ stats.first_date.year }}.</p>
+      <p><a href="/radnice/usneseni">{{ stats.resolutions }} usnesení</a> a <a href="/radnice/usneseni?stav=neprijato">{{ stats.rejected }} nepřijatých návrhů</a> z <a href="/radnice/usneseni/jednani">{{ stats.meetings }} jednání</a>{% if stats.first_date %} od roku {{ stats.first_date.year }}{% endif %}.</p>
     </div>
+    {% if latest %}
     <div class="index-latest">
       <h3>Nejnovější rozhodnutí</h3>
       <ol class="rows rows-compact">{% for r in latest %}{{ row(r) }}{% endfor %}</ol>
       <p><a class="more" href="/radnice/usneseni">Všech {{ stats.resolutions }} usnesení</a></p>
     </div>
+    {% endif %}
   </article>
+  {% endif %}
+  {% if SECTION_ON('uredni-deska') %}
   <article class="index-row live">
     <h2><a href="/radnice/uredni-deska">{{ D.question|jednotka }}</a></h2>
     <div class="index-meta">
       <p class="index-name">{{ D.title }}</p>
-      <p>Teď visí <a href="/radnice/uredni-deska">{{ deska.posted_mo5 }} oznámení</a>, která se týkají obvodu{% if deska.posted > deska.posted_mo5 %}, a dalších <a href="/radnice/uredni-deska?kde=mesto">{{ deska.posted - deska.posted_mo5 }}</a> na desce magistrátu{% endif %}. Sejmutá zůstávají v archivu.</p>
+      <p>Teď visí <a href="/radnice/uredni-deska">{{ deska.posted_vlastni }} oznámení</a>, {{ 'která se týkají obvodu'|jednotka }}{% if deska.posted > deska.posted_vlastni %}, a dalších <a href="/radnice/uredni-deska?kde=mesto">{{ deska.posted - deska.posted_vlastni }}</a> na desce magistrátu{% endif %}. Sejmutá zůstávají v archivu.</p>
     </div>
     {% if notices %}
     <div class="index-latest">
@@ -44,6 +49,7 @@
     </div>
     {% endif %}
   </article>
+  {% endif %}
   {% for s in SECTIONS if s.status == 'planned' %}
   <article class="index-row planned">
     <h2><a class="soon" href="{{ s.path }}">{{ s.question|jednotka }}</a></h2>
@@ -57,7 +63,7 @@
 
 <section class="ask">
   <h2>Zeptejte se AI asistenta</h2>
-  <p class="ask-q">„Jak hlasovala rada o parkování?“</p>
+  <p class="ask-q">{{ '„Jak hlasovala rada o parkování?“' if HLASOVANI else '„Co rada rozhodla o parkování?“' }}</p>
   <p>Asistenti s podporou MCP (třeba Claude) se mohou ptát přímo v našich datech a odpovídat s čísly usnesení a odkazy, které si můžete ověřit. <a href="/data#mcp">Jak to nastavit</a></p>
 </section>
 {% endblock %}

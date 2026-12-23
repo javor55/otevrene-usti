@@ -190,13 +190,13 @@ ObvodParam = Annotated[ObvodFilter, Depends(obvod_filter)]
 
 # --- texts written for an obvod, on a web for the whole town (docs/ZLEPSENI.md, 3) ----------
 
-_OBVOD_WORDS = {"obvod": "město", "obvodu": "města", "obvodem": "městem", "Obvod": "Město", "Obvodu": "Města"}
+_OBVOD_WORDS = {"v obvodu": "ve městě", "V obvodu": "Ve městě", "obvod": "město", "obvodu": "města", "obvodem": "městem", "Obvod": "Město", "Obvodu": "Města"}
 _OBVOD_RE = re.compile(r"\b(" + "|".join(_OBVOD_WORDS) + r")\b")
 
 
 def pro_jednotku(text: str, unit: "Obvod | None") -> str:
     """A section's question or hint („Kolik obvod utrácí?“) as the web's unit says it: on a web
-    for the whole town „obvod“ becomes „město“ (obvodu → města, obvodem → městem)."""
+    for the whole town „obvod“ becomes „město“ (v obvodu → ve městě, obvodu → města, obvodem → městem)."""
     if not text or unit is None or unit.momc is not None:
         return text
     return _OBVOD_RE.sub(lambda m: _OBVOD_WORDS[m.group(1)], text)

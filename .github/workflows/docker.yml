@@ -29,7 +29,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       # pdftotext for the card tests (the image has poppler-utils too)
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-      - run: uv sync --frozen && uv run pytest -q
+      - run: uv sync --frozen && uv run ruff check && uv run pytest -q
 
   # the image only from main, and only when the tests passed
   build:

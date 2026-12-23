@@ -69,19 +69,21 @@ def _as_api(row: dict) -> dict:
     return jsonable_encoder(row)
 
 
-def notices(mo5: bool = True) -> list[dict]:
+def notices(jen_jednotka: bool = True) -> list[dict]:
     """Posted notices: from the database, else from the public API."""
     if _from_database():
         from . import queries
-        return [_as_api(r) for r in queries.search("", mo5, True, limit=None)[0]]
+        return [_as_api(r) for r in queries.search("", jen_jednotka, True, limit=None)[0]]
     out, offset = [], 0
     with httpx.Client(timeout=30, headers=source.HEADERS) as c:
         while True:
             r = c.get(f"{PUBLIC_URL}/api/v1/uredni-deska/notices",
-                      params={"mo5": str(mo5).lower(), "active": "true", "limit": 100, "offset": offset})
+                      # both names: the web asked may run an older version, which knows only mo5
+                      params={"jen_jednotka": str(jen_jednotka).lower(), "mo5": str(jen_jednotka).lower(),
+                              "active": "true", "limit": 100, "offset": offset})
             r.raise_for_status()
             page = r.json()
-            out += page["results"]
+            out += [{**n, "vlastni": n.get("vlastni", n.get("is_mo5"))} for n in page["results"]]
             offset += 100
             if offset >= page["total"]:
                 return out
@@ -709,7 +711,7 @@ def drafts(ids: list[str] | None = None, store: CardStore | None = None) -> list
     report per draft."""
     store = store or CardStore()
     have = set() if ids else store.ids()
-    todo = [g for g in groups(notices(mo5=not ids)) if (g[0]["id"] in ids if ids else
+    todo = [g for g in groups(notices(jen_jednotka=not ids)) if (g[0]["id"] in ids if ids else
             not ({n["id"] for n in g} & have))]
     report = []
     for g in todo:
@@ -848,7 +850,7 @@ def auto(ids: list[str] | None = None, store: CardStore | None = None, writer=No
     store, writer, reviewer = _parts(store, writer, reviewer)
     have = set() if ids else store.ids()
     waiting = {} if ids else _waiting(store)
-    posted = groups(notices(mo5=not ids))
+    posted = groups(notices(jen_jednotka=not ids))
     joined = [] if ids else _join_copies(posted, have, store)
     todo = [g for g in posted if (g[0]["id"] in ids if ids else not ({n["id"] for n in g} & have))]
     for nid, d in waiting.items():
@@ -913,14 +915,14 @@ def _source(n: dict, cluster: str) -> dict:
     """Where the card came from. A delivery's title names the addressee and the city takes the
     notice down, so the card (which lives on in git) keeps neither the title nor the link."""
     if cluster == "doruceni":
-        return {"title": REDACTED_TITLE, "url": "", "board": n["board"], "mo5": n.get("is_mo5")}
-    return {"title": n["title"], "url": n["url"], "board": n["board"], "mo5": n.get("is_mo5")}
+        return {"title": REDACTED_TITLE, "url": "", "board": n["board"], "vlastni": n.get("vlastni")}
+    return {"title": n["title"], "url": n["url"], "board": n["board"], "vlastni": n.get("vlastni")}
 
 
 def publish(ids: list[str], note: str | None = None, reviewed_by: str = "clovek",
             store: CardStore | None = None, approved_by: str | None = None) -> list:
     """Approve drafts: publish them in the store (then commit and sync).
-    Cards for notices that aren't about MO V (drafted by id, e.g. to try something) are refused.
+    Cards for notices that aren't about the web's own unit (drafted by id, e.g. to try something) are refused.
     `reviewed_by` says on the card who let it out: a person (`approved_by`, not public), or the
     quality check alone."""
     store = store or CardStore()
@@ -929,8 +931,9 @@ def publish(ids: list[str], note: str | None = None, reviewed_by: str = "clovek"
         d = store.read(nid)
         if d is None:
             continue
-        if d.get("source", {}).get("mo5") is False:
-            done.append({"id": nid, "error": "oznámení se netýká MO V, kartu nevydávám"})
+        src = d.get("source", {})
+        if src.get("vlastni", src.get("mo5")) is False:      # mo5: cards written before the rename
+            done.append({"id": nid, "error": "oznámení se netýká jednotky tohoto webu, kartu nevydávám"})
             continue
         store.publish(nid, note, reviewed_by, approved_by)
         done.append(nid)

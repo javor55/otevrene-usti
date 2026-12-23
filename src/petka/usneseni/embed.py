@@ -14,8 +14,13 @@ log = logging.getLogger(__name__)
 
 URL = os.environ.get("EMBED_URL", "")
 MODEL = os.environ.get("EMBED_MODEL", "bge-m3")
+DIMENSIONS = 1024       # the vector(1024) columns of migrations/001_init.sql: what bge-m3 returns
 MAX_CHARS = 6000
 QUERY_TIMEOUT = float(os.environ.get("EMBED_QUERY_TIMEOUT", "2"))  # a search never waits longer
+
+
+class WrongModel(RuntimeError):
+    """EMBED_MODEL returns vectors the database has no column for."""
 
 
 def enabled() -> bool:
@@ -33,6 +38,10 @@ def _call(texts: list[str], timeout: float = 300) -> list[list[float]]:
                    timeout=timeout)
     r.raise_for_status()
     data = sorted(r.json()["data"], key=lambda d: d["index"])
+    for d in data:
+        if (n := len(d["embedding"])) != DIMENSIONS:
+            raise WrongModel(f"model {MODEL} vrací vektory o {n} rozměrech, databáze je má o {DIMENSIONS}; "
+                             "nastavte EMBED_MODEL na bge-m3 nebo jiný model se stejným počtem")
     return [d["embedding"] for d in data]
 
 
@@ -43,14 +52,17 @@ def embed_documents(texts: list[str]) -> list[list[float]]:
 
 
 def embed_query(q: str) -> list[float] | None:
-    """Query vector, or None when semantic search is off or the embedder is down (starting,
-    restarting) – search then falls back to full text and says so."""
+    """Query vector, or None when semantic search is off, the embedder is down (starting,
+    restarting) or its model does not fit – search then falls back to full text and says so."""
     if not enabled():
         return None
     try:
         return list(_query_vector(" ".join(q.split())[:2000].lower()))
     except httpx.HTTPError as e:
         log.warning("embedder unavailable or busy: %r", e)
+        return None
+    except WrongModel as e:
+        log.error("%s", e)
         return None
 
 

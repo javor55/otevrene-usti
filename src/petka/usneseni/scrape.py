@@ -22,7 +22,7 @@ import httpx
 from .. import config
 
 log = logging.getLogger(__name__)
-UA = f"otevrena-petka (+{config.get().portal.url})"
+UA = config.user_agent()
 
 _YEAR = re.compile(r"\b(19|20)\d{2}\b")
 # The number is optional: the constituent meeting is sometimes published without it

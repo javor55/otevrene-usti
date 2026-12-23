@@ -507,11 +507,13 @@
       "properties": {
         "nazev": {
           "description": "Název portálu, např. „Otevřené Ústí“.",
+          "minLength": 1,
           "title": "Nazev",
           "type": "string"
         },
         "zkratka": {
           "description": "Krátký název (ikona na ploše telefonu, PWA), např. „Ústí“.",
+          "minLength": 1,
           "title": "Zkratka",
           "type": "string"
         },

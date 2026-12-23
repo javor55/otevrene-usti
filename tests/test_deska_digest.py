@@ -72,7 +72,7 @@ def test_change_pairs_one_to_one():
 
 def test_delivery_source_keeps_no_title_or_link():
     n = {"title": "Oznámení o uložení písemnosti, adresát pan Jan Novák", "url": "https://x/?id=1",
-         "board": "mo5", "is_mo5": True}
+         "board": "mo5", "vlastni": True}
     s = digest._source(n, "doruceni")
     assert "Novák" not in json.dumps(s, ensure_ascii=False) and s["url"] == ""
     assert digest._source(n, "doprava")["title"] == n["title"]
@@ -146,7 +146,7 @@ def _pdf(text: str) -> bytes:
 
 
 NOTICE = {"id": "mo5-7", "kind": "ostatni", "title": "Uzavírka Jana Palacha", "published": "2026-11-10",
-          "valid_until": "2026-11-25", "board": "mo5", "department": "OD", "url": "https://deska/7", "is_mo5": True,
+          "valid_until": "2026-11-25", "board": "mo5", "department": "OD", "url": "https://deska/7", "vlastni": True,
           "attachments": [{"url": "https://deska/7/priloha.pdf"}]}
 
 ANSWER = {"cluster": "doprava", "headline": "Uzavírka ulice", "summary": "Ulice bude zavřená.", "where": "Jana Palacha",
@@ -206,7 +206,7 @@ def test_auto_reports_a_joined_copy(tmp_path, monkeypatch):
     store = cards.CardStore(tmp_path)
     store.write({"notice_id": "mmp-15873", "members": [], "status": "published", "cluster": "doprava"})
     posted = [[n("mmp-15873", "Stanovení - Češkova", board="mmp"), n("mo5-15879", "VV - OOP - Češkova")]]
-    monkeypatch.setattr(digest, "notices", lambda mo5: posted)
+    monkeypatch.setattr(digest, "notices", lambda jen_jednotka: posted)
     monkeypatch.setattr(digest, "groups", lambda x: x)
     report = digest.auto(store=store, writer=object(), reviewer=object())
     assert report == [{"id": "mmp-15873", "members": ["mo5-15879"], "state": "pripojeno"}]

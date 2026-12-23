@@ -24,21 +24,21 @@ PER_PAGE = 20
 @pages.get("", response_class=HTMLResponse)
 def home(request: Request, q: str = "", kde: str = "", sejmute: str = "", dlouhodobe: str = "", druh: str = "",
          zneni: str = "", strana: str = "1"):
-    mo5 = kde != "mesto"            # default: only what concerns MO Pardubice V
+    jen_jednotka = kde != "mesto"   # default: only what concerns the web's own unit
     active = sejmute != "1"
     long_term = active and dlouhodobe == "1"   # posted long ago, still on the board (queries.FRESH_DAYS)
     druh = druh if druh in queries.KIND_LABEL else ""
     official = zneni == "uredni"   # default: our plain-language card where there is one
     strana = max(1, int(strana)) if strana.strip().isdigit() else 1
     split = long_term if active else None
-    rows, total = queries.search(q, mo5, active, druh or None, limit=PER_PAGE, offset=(strana - 1) * PER_PAGE,
+    rows, total = queries.search(q, jen_jednotka, active, druh or None, limit=PER_PAGE, offset=(strana - 1) * PER_PAGE,
                                  long_term=split)
-    state = {"q": q.strip(), "kde": "" if mo5 else "mesto", "sejmute": "" if active else "1",
+    state = {"q": q.strip(), "kde": "" if jen_jednotka else "mesto", "sejmute": "" if active else "1",
              "dlouhodobe": "1" if long_term else "", "druh": druh, "zneni": "uredni" if official else ""}
     # the fresh list says how many more hang there (search: of those that match)
     more = 0
     if active and not long_term and (strana >= -(-total // PER_PAGE)):
-        more = queries.search(q, mo5, True, druh or None, limit=1, long_term=True)[1]
+        more = queries.search(q, jen_jednotka, True, druh or None, limit=1, long_term=True)[1]
 
     def url(**change) -> str:
         """This page with some parameters changed; empty ones dropped, back to page 1."""
@@ -46,10 +46,10 @@ def home(request: Request, q: str = "", kde: str = "", sejmute: str = "", dlouho
         return "/radnice/uredni-deska" + ("?" + urlencode(params) if params else "")
 
     return tpl.TemplateResponse(request, "uredni_deska/home.html", {
-        **state, "mo5": mo5, "active": active, "long_term": long_term, "official": official, "url": url,
+        **state, "jen_jednotka": jen_jednotka, "active": active, "long_term": long_term, "official": official, "url": url,
         "more_long_term": more, "fresh_days": queries.FRESH_DAYS,
         "rows": rows, "total": total, "strana": strana, "pages": -(-total // PER_PAGE),
-        "kinds": queries.kinds(mo5, active, split), "stats": queries.stats(), "boards": source.BOARDS, "board_hosts": source.hosts(),
+        "kinds": queries.kinds(jen_jednotka, active, split), "stats": queries.stats(), "boards": source.BOARDS, "board_hosts": source.hosts(),
         "canonical": "/radnice/uredni-deska",
     })
 
@@ -134,16 +134,18 @@ def rss(zneni: str = ""):
 # --- REST API -------------------------------------------------------------------------------
 
 @api.get("/notices")
-def api_notices(q: str = "", mo5: bool = True, active: bool = True, kind: str | None = None,
-                limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
-    """Oznámení z úřední desky, nejnovější první. `mo5=true` (výchozí) = jen to, co se týká
+def api_notices(q: str = "", jen_jednotka: bool = True, active: bool = True, kind: str | None = None,
+                limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+                mo5: bool | None = Query(None, deprecated=True, description="Dřívější název `jen_jednotka`.")):
+    """Oznámení z úřední desky, nejnovější první. `jen_jednotka=true` (výchozí) = jen to, co se týká
     obvodu webu (vše z jeho desky + oznámení z desky města, která obvod jmenují nebo jeho ulici;
-    web celého města: vše); `mo5=false` = i celá deska města. `active=false` = sejmutá oznámení (archiv).
+    web celého města: vše); `jen_jednotka=false` = i celá deska města. `active=false` = sejmutá oznámení (archiv).
     `q` hledá v názvu, čísle jednacím a odboru (bez diakritiky, předpony slov).
     U dopravních opatření obvodu je `measure`: platnost (`valid_from`, `valid_to`), důvod, kódy
-    značek a jedna věta, co opatření dělá, přečtené z přiloženého PDF (jinak null)."""
-    rows, total = queries.search(q, mo5, active, kind, limit=limit, offset=offset)
-    return {"total": total, "results": rows}
+    značek a jedna věta, co opatření dělá, přečtené z přiloženého PDF (jinak null).
+    `vlastni` = týká se jednotky tohoto webu; `is_mo5` je dřívější název téhož, nové programy ať čtou `vlastni`."""
+    rows, total = queries.search(q, jen_jednotka if mo5 is None else mo5, active, kind, limit=limit, offset=offset)
+    return {"total": total, "results": [queries.se_starymi_nazvy(r) for r in rows]}
 
 
 @api.get("/notices/{nid}")
@@ -151,13 +153,14 @@ def api_notice(nid: str):
     r = queries.notice(nid)
     if not r:
         raise HTTPException(404)
-    return r
+    return queries.se_starymi_nazvy(r)
 
 
 @api.get("/boards")
 def api_boards():
-    """Zdrojové desky (podle konfigurace), kdy jsme je naposledy stáhli a počty."""
-    return queries.stats()
+    """Zdrojové desky (podle konfigurace), kdy jsme je naposledy stáhli a počty
+    (`posted_mo5` a `removed_mo5` jsou dřívější názvy `posted_vlastni` a `removed_vlastni`)."""
+    return queries.se_starymi_nazvy(queries.stats())
 
 
 @api.get("/kinds")

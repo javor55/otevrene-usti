@@ -24,7 +24,7 @@ SEMANTIC_MARGIN_WITH_WORDS = 0.05
 
 @dataclass
 class Filters:
-    body: str | None = None        # zmo | rmo (a type), or an organ's id (zmo-strekov)
+    body: str | None = None        # zmo | rmo (a type), or ids of organs (zmo-strekov,rmo-strekov)
     term: str | None = None
     year: int | None = None
     date_from: str | None = None
@@ -38,7 +38,8 @@ class Filters:
     def sql(self) -> tuple[str, list]:
         w, p = [], []
         if self.body:
-            w.append("r.body = %s" if self.body in ("zmo", "rmo") else "r.organ = %s"); p.append(self.body)
+            w.append("r.body = %s" if self.body in ("zmo", "rmo") else "r.organ = ANY(%s)")
+            p.append(self.body if self.body in ("zmo", "rmo") else self.body.split(","))
         if self.term:
             w.append("m.term = %s"); p.append(self.term)
         if self.year:

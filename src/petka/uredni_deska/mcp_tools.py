@@ -10,7 +10,7 @@ PUBLIC_URL = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 _UNIT = obvody.DEFAULT
 _DEFAULT = ("na webu celého města všechno, parametr nic nemění" if _UNIT.whole_town else
             f"vše z desky obvodu ({_UNIT.abbr}) a oznámení z ostatních desek, která obvod nebo jeho ulici "
-            "výslovně jmenují. Pro celé město nastav `jen_mo5: false`")
+            "výslovně jmenují. Pro celé město nastav `jen_jednotka: false`")
 
 INSTRUCTIONS = f"""\
 Sekce Úřední deska: oznámení z oficiálních úředních desek ({", ".join(b.name for b in source.BOARDS)}),
@@ -21,22 +21,22 @@ Při odpovědích:
 - `vyveseno` = den vyvěšení, `relevantni_do` = do kdy má oznámení na desce viset.
   `sejmuto` = kdy jsme zjistili, že z desky zmizelo (nejpozději tehdy bylo sejmuto).
 - `druh` odvozujeme z názvu, není to údaj města.
-- Výchozí výběr (`jen_mo5`, název z původního portálu) = {_DEFAULT}.
+- Výchozí výběr (`jen_jednotka`) = {_DEFAULT}.
 """
 
 
-def uredni_deska_hledej(dotaz: str = "", jen_mo5: bool = True, sejmute: bool = False,
+def uredni_deska_hledej(dotaz: str = "", jen_jednotka: bool = True, sejmute: bool = False,
                         druh: str | None = None, limit: int = 10, offset: int = 0) -> dict:
     """Oznámení z úředních desek, nejnovější první.
 
     dotaz: slova z názvu, čísla jednacího nebo odboru (bez diakritiky, stačí začátek slova);
-      prázdný = všechna podle filtrů. jen_mo5: jen to, co se týká obvodu webu (výchozí; na webu celého města vše).
+      prázdný = všechna podle filtrů. jen_jednotka: jen to, co se týká obvodu webu (výchozí; na webu celého města vše).
     sejmute: místo právě vyvěšených ukáže sejmutá (archiv od doby, kdy desku sledujeme).
     druh (odvozený z názvu): doruceni, jednani, volby, doprava, energie, dotace, rozpocet,
       poplatky, drazby, zakazky, majetek, prostredi, stavby, predpisy, informace (odpovědi
       podle zákona 106/1999), ostatni.
     """
-    rows, total = queries.search(dotaz, jen_mo5, not sejmute, druh, limit=min(limit, 50), offset=offset)
+    rows, total = queries.search(dotaz, jen_jednotka, not sejmute, druh, limit=min(limit, 50), offset=offset)
     out = {
         "celkem": total,
         "vysledky": [{
@@ -45,21 +45,16 @@ def uredni_deska_hledej(dotaz: str = "", jen_mo5: bool = True, sejmute: bool = F
             "relevantni_do": str(r["valid_until"]) if r["valid_until"] else None,
             "sejmuto": str(r["removed_on"]) if r["removed_on"] else None,
             "cislo_jednaci": r["reference"], "odbor": r["department"], "deska": r["board_name"],
-            "tyka_se_mo5": r["is_mo5"], "url": r["url"],
+            "tyka_se_jednotky": r["vlastni"], "url": r["url"],
             "prilohy": [{"nazev": a["title"], "url": a["url"]} for a in r["attachments"]],
         } for r in rows],
         "zdroj": [b.page for b in source.BOARDS],
         "web": f"{PUBLIC_URL}/radnice/uredni-deska",
     }
     if not rows:
-        out["poznamka"] = ("Nic nenalezeno. Zkuste jiná nebo kratší slova, jen_mo5: false (celé město) "
+        out["poznamka"] = ("Nic nenalezeno. Zkuste jiná nebo kratší slova, jen_jednotka: false (celé město) "
                            "nebo sejmute: true (archiv).")
     return out
 
 
 TOOLS = [uredni_deska_hledej]
-
-
-def register(mcp) -> None:
-    for fn in TOOLS:
-        mcp.tool()(fn)

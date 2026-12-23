@@ -119,7 +119,7 @@ def _info(obvod: str, names: dict, closures: list[dict]) -> dict:
     if seats := _seats(obvod):
         out["/radnice/zastupitele"] = (str(seats), "zastupitelů")
     try:
-        out["/radnice/uredni-deska"] = (q.thousands(dq.stats()["posted_mo5"]), "oznámení visí")
+        out["/radnice/uredni-deska"] = (q.thousands(dq.stats()["posted_vlastni"]), "oznámení visí")
     except Exception:
         pass
     n = sum(1 for m in closures if not m["order"][0])
@@ -141,8 +141,7 @@ def home(request: Request):
     traffic = sorted((m for m in marks if m["traffic"]), key=lambda m: m["order"])
     board = [m for m in marks if not m["traffic"]][:12]
     areas = [(g.label, g.items) for g in nav.SHOWN if g.items]
-    data = {"lines": {"type": "FeatureCollection", "features": []}, "anchors": [], "days": [],
-            "marks": [{k: m.get(k) for k in ("id", "nid", "href", "kind", "traffic", "street", "what", "when", "label", "lng", "lat")}
+    data = {"marks": [{k: m.get(k) for k in ("id", "nid", "href", "kind", "traffic", "street", "what", "when", "label", "lng", "lat")}
                       for m in marks]}
     return tpl.TemplateResponse(request, "ulice/home.html", {
         "today": today, "names": names, "miss": request.query_params.get("ulice", "").strip()[:80],
@@ -207,8 +206,7 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
     mapped = {f"d{m['id']}" for m in shown_marks}
     for r in rows:
         r["on_map"] = r["key"] in mapped
-    data = {"street": s.geometry, "reports": {"type": "FeatureCollection", "features": []},
-            "cleaning": {"type": "FeatureCollection", "features": []}, "anchors": [],
+    data = {"street": s.geometry,
             "marks": [{k: m.get(k) for k in ("id", "nid", "kind", "traffic", "what", "when", "label", "lng", "lat", "source")}
                       | {"row": f"d{m['id']}"} for m in shown_marks]}
     return tpl.TemplateResponse(request, "ulice/ulice.html", {

@@ -74,8 +74,8 @@ class Pristupnost(_Model):
 
 
 class Portal(_Model):
-    nazev: str = Field(description="Název portálu, např. „Otevřené Ústí“.")
-    zkratka: str = Field(description="Krátký název (ikona na ploše telefonu, PWA), např. „Ústí“.")
+    nazev: str = Field(min_length=1, description="Název portálu, např. „Otevřené Ústí“.")
+    zkratka: str = Field(min_length=1, description="Krátký název (ikona na ploše telefonu, PWA), např. „Ústí“.")
     url: str = Field(description="Veřejná adresa portálu (kanonické odkazy, feedy, MCP).")
     popis: str = Field("", description="Popis webu do meta description a na úvod.")
     provozovatel: str = Field("", description="Kdo portál provozuje: text v patičce.")
@@ -94,6 +94,13 @@ class Portal(_Model):
     soukromi: Soukromi = Soukromi()
     pristupnost: Pristupnost = Pristupnost()
     casove_pasmo: str = Field("Europe/Prague", description="Časové pásmo rozvrhů úloh a zdrojů (IANA).")
+
+    @field_validator("kontakt")
+    @classmethod
+    def _email(cls, v):
+        if v and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", v):
+            raise ValueError("tohle není e-mailová adresa; nemáte-li ji zatím, nechte pole prázdné")
+        return v
 
     @field_validator("casove_pasmo")
     @classmethod
@@ -328,6 +335,10 @@ class Config(_Model):
                 raise ValueError(f"sekce {slug}: slug jen z malých písmen bez diakritiky, číslic a pomlček")
         return self
 
+    def hlasovani(self) -> bool:
+        """Whether some organ publishes who voted how (not only the list of adopted resolutions, `zapisy.cislo`)."""
+        return any(not o.zapisy.cislo for o in self.organy if o.zapisy)
+
     def sekce_zapnuta(self, slug: str) -> bool:
         s = self.sekce.get(slug)
         return s is None or s.zapnuto
@@ -407,12 +418,54 @@ class _Loader(yaml.SafeLoader):
         return super().construct_mapping(node, deep)
 
 
+# what pydantic says about a value, for people who don't read English
+_CESKY = {
+    "missing": "chybí povinná hodnota", "extra_forbidden": "neznámý klíč (překlep, nebo patří jinam)",
+    "string_type": "má být text (případně ho dejte do uvozovek)", "string_too_short": "nesmí být prázdné",
+    "string_pattern_mismatch": "nemá správný tvar ({pattern})", "bool_type": "má být true, nebo false",
+    "bool_parsing": "má být true, nebo false", "int_type": "má být celé číslo", "int_parsing": "má být celé číslo",
+    "int_from_float": "má být celé číslo", "float_type": "má být číslo", "float_parsing": "má být číslo",
+    "list_type": "má být seznam (řádky s pomlčkou nebo [a, b])", "tuple_type": "má být seznam (řádky s pomlčkou nebo [a, b])",
+    "dict_type": "má být mapa (klíč: hodnota)", "model_type": "má být mapa (klíč: hodnota)",
+    "model_attributes_type": "má být mapa (klíč: hodnota)", "literal_error": "má být jedna z hodnot: {expected}",
+    "greater_than_equal": "má být aspoň {ge}", "greater_than": "má být víc než {gt}",
+    "less_than_equal": "má být nejvýš {le}", "less_than": "má být méně než {lt}",
+    "too_short": "má mít aspoň {min_length} položek", "too_long": "má mít nejvýš {max_length} položek",
+    "date_from_datetime_parsing": "má být datum, např. 2027-01-31", "date_type": "má být datum, např. 2027-01-31",
+    "date_parsing": "má být datum, např. 2027-01-31",
+}
+
+
+def _yaml_cesky(e: yaml.YAMLError) -> str:
+    m = getattr(e, "problem_mark", None) or getattr(e, "context_mark", None)
+    if m is None:
+        return str(e)
+    co = getattr(e, "problem", None) or ""
+    co = {"mapping values are not allowed here": "dvojtečka tady nemá být (text s dvojtečkou dejte do uvozovek), nebo nesedí odsazení",
+          "could not find expected ':'": "chybí dvojtečka za klíčem",
+          "found character '\\t' that cannot start any token": "odsazuje se mezerami, ne tabulátorem"}.get(co) or (
+        co if "klíč" in co else "nesedí odsazení, závorky nebo uvozovky" + (f" ({co})" if co else ""))
+    return f"řádek {m.line + 1}: {co}"
+
+
+def _cesky(err: dict) -> str:
+    if err["type"] == "value_error":                 # our own validators already speak Czech
+        return err["msg"].removeprefix("Value error, ")
+    t = _CESKY.get(err["type"])
+    if err["type"] == "string_pattern_mismatch" and str(err["loc"][-1]) == "barva":
+        t = "barva se píše jako # a šest znaků, např. #1d4f91"
+    try:
+        return t.format(**{k: str(v).replace(" or ", " nebo ") for k, v in (err.get("ctx") or {}).items()}) if t else err["msg"]
+    except KeyError:
+        return err["msg"]
+
+
 def parse(text: str, path: str = "<text>") -> Config:
     """A configuration from YAML text; raises ConfigError listing every problem."""
     try:
         data = yaml.load(text, Loader=_Loader)   # a SafeLoader (no arbitrary objects)
     except yaml.YAMLError as e:
-        raise ConfigError(path, [("", f"neplatný YAML: {e}")]) from None
+        raise ConfigError(path, [("", f"neplatný YAML: {_yaml_cesky(e)}")]) from None
     if not isinstance(data, dict):
         raise ConfigError(path, [("", "konfigurace musí být mapa (klíč: hodnota)")])
     # top-level keys starting with x- are the file's own: blocks shared through YAML anchors
@@ -421,7 +474,7 @@ def parse(text: str, path: str = "<text>") -> Config:
     try:
         return Config.model_validate(_expand(data))
     except ValidationError as e:
-        raise ConfigError(path, [(".".join(str(p) for p in err["loc"]), err["msg"]) for err in e.errors()]) from None
+        raise ConfigError(path, [(".".join(str(p) for p in err["loc"]), _cesky(err)) for err in e.errors()]) from None
 
 
 def path() -> Path:
@@ -491,3 +544,9 @@ def schema() -> dict:
 
 def schema_json() -> str:
     return json.dumps(schema(), ensure_ascii=False, indent=2)
+
+
+def user_agent() -> str:
+    """How every job that downloads something introduces itself: what it is and whose, so that an
+    administrator of the source knows where to turn."""
+    return f"otevrene-mesto/1 (+{get().portal.url.rstrip('/')})"

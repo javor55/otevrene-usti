@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band, source %}
 {% block title %}Jednání zastupitelstva a rady {{ obvod.short }}{% endblock %}
-{% block hero %}{{ band('Jednání', 'Zastupitelstvo se schází zhruba jednou za čtvrt roku, rada jednou až dvakrát do měsíce.', tabs=section_tabs(request.url.path), label='Usnesení') }}{% endblock %}
+{% block hero %}{{ band('Jednání', 'Zasedání zastupitelstva a rady od nejnovějších a kolik usnesení na nich přijali.', tabs=section_tabs(request.url.path), label='Usnesení') }}{% endblock %}
 {% block main %}
 <nav class="switch" aria-label="Orgán">
+  {% if vse %}<a href="/radnice/usneseni/jednani?organ=vse" {% if organ=='vse' %}aria-current="page"{% endif %}>Celé město</a>{% endif %}
   <a href="/radnice/usneseni/jednani" {% if not organ %}aria-current="page"{% endif %}>Obojí</a>
   <a href="/radnice/usneseni/jednani?organ=zmo" {% if organ=='zmo' %}aria-current="page"{% endif %}><i class="key key-zmo" aria-hidden="true"></i>Zastupitelstvo</a>
   <a href="/radnice/usneseni/jednani?organ=rmo" {% if organ=='rmo' %}aria-current="page"{% endif %}><i class="key key-rmo" aria-hidden="true"></i>Rada</a>
@@ -25,5 +26,6 @@
   </ol>
 </section>
 {% endfor %}
-{% call source(usn_updated()) %}Usnesení a hlasování přebíráme ze zápisů z jednání rady a zastupitelstva na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Všechna usnesení si stáhnete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
+{% if not meetings %}<div class="empty"><p>Zatím tu není žádné jednání. Objeví se, jakmile portál stáhne a zpracuje první zápisy.</p></div>{% endif %}
+{% call source(usn_updated()) %}{{ 'Usnesení a hlasování' if HLASOVANI else 'Usnesení' }} přebíráme ze zápisů z jednání rady a zastupitelstva na <a href="{{ USN_ZDROJ.url }}">{{ USN_ZDROJ.web }}</a>. Všechna usnesení si stáhnete v části <a href="/data#usneseni">Data a API</a>.{% endcall %}
 {% endblock %}

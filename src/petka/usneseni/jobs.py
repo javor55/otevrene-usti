@@ -86,7 +86,7 @@ def load_meeting(conn, mid: str) -> str:
         for seq, r in enumerate(m.resolutions, 1):
             e = by_number.get(r["number"], {})
             conn.execute(
-                f"""INSERT INTO resolutions (uid, number, meeting_id, body, organ, date, seq, agenda_no,
+                """INSERT INTO resolutions (uid, number, meeting_id, body, organ, date, seq, agenda_no,
                       agenda_title, text, responsible, deadline, status, verbs, title, summary,
                       keywords, topics, kind, places, parcels, organizations, amounts)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",

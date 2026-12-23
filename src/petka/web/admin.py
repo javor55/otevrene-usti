@@ -12,6 +12,8 @@
   as `petka config validate`; an invalid file is never written.
 - Saving keeps the previous file in `config/historie/` (one file per version, newest first in
   the list) and can restore any of them.
+- „Základní nastavení“ (petka.web.formular) is a form over the same text: it changes single values in
+  it and saves it the same way, for people who don't want to read YAML.
 - „Vyzkoušet zdroj“ downloads one source of the text in the editor (saved or not) and shows the
   records it would store, without touching the database.
 - The editor sends the fingerprint of the file it was opened with: a file changed meanwhile by
@@ -43,7 +45,7 @@ from pydantic import BaseModel
 
 from .. import config, prevzeti
 from ..spolecne import cas
-from . import relace
+from . import formular, relace
 from .render import tpl
 
 log = logging.getLogger("petka.admin")
@@ -183,7 +185,7 @@ def _errors(text: str) -> list[dict]:
         validate(text)
         return []
     except config.ConfigError as e:
-        return [{"kde": loc or "(celek)", "chyba": msg} for loc, msg in e.errors]
+        return [{"kde": loc or "(celek)", "chyba": msg, "radek": formular.radek(text, loc)} for loc, msg in e.errors]
 
 
 def _secure(request: Request) -> bool:
@@ -271,7 +273,8 @@ def home(request: Request):
     return tpl.TemplateResponse(request, "admin/config.html", {
         "otisk": config.otisk_dat(data) if data is not None else "", "bezi": config.otisk_behu(),
         "jde_pouzit": prevzeti.server is not None, "text": text, "path": p, "writable": os.access(p.parent, os.W_OK), "versions": versions()[:30],
-        "errors": _errors(text) if text else [], "runs": runs, "sources": config.get().zdroje, "cards": cards,
+        "errors": _errors(text) if text else [], "pole": formular.pole(), "sekce_pole": formular.sekce_pole(),
+        "hodnoty": formular.hodnoty(text), "runs": runs, "sources": config.get().zdroje, "cards": cards,
     }, headers={"Cache-Control": "no-store"})
 
 
@@ -284,8 +287,25 @@ class Text(BaseModel):
 @router.post("/api/kontrola")
 def check(request: Request, body: Text):
     _guard(request, write=True)
-    return {"chyby": _errors(body.text), "varovani": [
+    return {"chyby": _errors(body.text), "hodnoty": formular.hodnoty(body.text), "varovani": [
         {"kde": kde, "chyba": f"proměnná {name} není nastavená (.env na serveru)"} for kde, name in config.nenastavene(body.text)]}
+
+
+class Zmeny(BaseModel):
+    text: str
+    zmeny: dict[str, bool | str]
+
+
+@router.post("/api/formular")
+def form(request: Request, body: Zmeny):
+    """The text of the editor with the form's changes. Nothing is written: the page then saves the
+    text like any other (`/api/ulozit`)."""
+    _guard(request, write=True)
+    try:
+        text = formular.zapis(body.text, body.zmeny)
+    except formular.NejdeUpravit as e:
+        return JSONResponse({"chyby": [{"kde": "", "chyba": str(e), "radek": None}]}, status_code=422)
+    return {"text": text, "chyby": _errors(text)}
 
 
 @router.post("/api/ulozit")

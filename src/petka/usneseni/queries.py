@@ -85,6 +85,13 @@ def meeting(mid: str) -> dict | None:
         return m
 
 
+def years(s: dict) -> list[int]:
+    """The years a filter offers, newest first: from the first to the last meeting (`s`: stats())."""
+    from ..spolecne import cas
+    last = (s["last_date"] or cas.dnes()).year
+    return list(range(last, (s["first_date"].year if s["first_date"] else last) - 1, -1))
+
+
 def meetings(body: str | None = None, year: int | None = None) -> list[dict]:
     with db.pool().connection() as conn:
         return conn.execute(
@@ -93,7 +100,7 @@ def meetings(body: str | None = None, year: int | None = None) -> list[dict]:
                  (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status = 'neprijato') AS n_rejected,
                  (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status = 'castecne') AS n_partial
                FROM meetings m
-               WHERE (%s::text IS NULL OR m.body = %s OR m.organ = %s) AND (%s::int IS NULL OR extract(year FROM m.date) = %s)
+               WHERE (%s::text IS NULL OR m.body = %s OR m.organ = ANY(string_to_array(%s, ','))) AND (%s::int IS NULL OR extract(year FROM m.date) = %s)
                ORDER BY m.date DESC, m.body""", (body, body, body, year, year)).fetchall()
 
 
@@ -230,8 +237,11 @@ def member_votes(mid: str, *, dissent_only: bool = False, choice: str | None = N
 
 
 def opendata_tables() -> list[dict]:
-    """Published tables with Czech names, descriptions and row counts (dataset page)."""
+    """Published tables with Czech names, descriptions, row counts and the exported files' sizes
+    (dataset page). None before the first export; the voting only where there is some."""
+    from . import store
     from .opendata_schema import TABLES
+    files = {f.name: f.stat().st_size for f in (store.DATA / "opendata").glob("*.*")}
     counts = {"meetings": "meetings", "resolutions": "resolutions", "votes": "votes",
               "ballots": "ballots", "relations": "resolution_relations"}
     out = []
@@ -242,17 +252,10 @@ def opendata_tables() -> list[dict]:
                 n = conn.execute(f"SELECT count(*) AS n FROM {counts[name]}").fetchone()["n"]
             elif name == "members":
                 n = conn.execute("SELECT count(DISTINCT member_id) AS n FROM ballots").fetchone()["n"]
-            out.append({"name": name, "title": t["title"], "description": t["description"], "rows": n})
+            have = [(kind.upper(), files[f"{name}.{kind}"]) for kind in ("csv", "json") if f"{name}.{kind}" in files]
+            if have and not (n == 0 and name in ("votes", "ballots", "members")):
+                out.append({"name": name, "title": t["title"], "description": t["description"], "rows": n, "files": have})
     return out
-
-
-def latest_meetings(n: int = 4) -> list[dict]:
-    with db.pool().connection() as conn:
-        return conn.execute(
-            """SELECT m.id, m.body, m.organ, m.number, m.kind, m.date,
-                 (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status <> 'neprijato') AS n_resolutions,
-                 (SELECT count(*) FROM resolutions r WHERE r.meeting_id = m.id AND r.status = 'neprijato') AS n_rejected
-               FROM meetings m ORDER BY m.date DESC, m.body LIMIT %s""", (n,)).fetchall()
 
 
 def member_surnames() -> list[str]:

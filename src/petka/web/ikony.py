@@ -94,7 +94,7 @@ def _bezier(*p):
     n = len(p) - 1
     for i in range(1, 25):
         t, q = i / 24, list(p)
-        for k in range(n):
+        for _ in range(n):
             q = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]) for a, b in zip(q, q[1:])]
         yield q[0]
 

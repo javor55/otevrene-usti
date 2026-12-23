@@ -86,6 +86,7 @@ try:
     usn = t.get("/radnice/usneseni").text
 except psycopg.OperationalError:
     usn = None                      # the page needs a database
+db.close()                          # an open pool would hold the process for 20 s
 print(json.dumps({"logo": t.get("/znacka.svg?inv=1").text, "page": page, "usn": usn}))
 """
 
