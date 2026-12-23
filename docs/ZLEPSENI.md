@@ -105,9 +105,8 @@ zvětšovaly kód o desítky souborů, test sadu o stovky testů a zbytek portá
 Stejná data jiného města se dnes přidají bez programování: zdroj v konfiguraci
 ([ZDROJE.md](ZDROJE.md)) a vlastní sekce `typ: seznam`.
 
-**Zatím ne:** pardubická data obecných sekcí (`data/usneseni`, `data/uredni_deska`, asi 90 MB)
-zůstávají, protože na nich stojí testy hledání v usneseních a úřední desky; nahradit je menšími
-neutrálními daty je další krok. Tabulky smazaných sekcí v databázi zůstávají (migrace se nemění,
+**Zatím ne:** pardubická data obecných sekcí (asi 100 MB) zůstávají v gitu, protože na nich stojí testy;
+od 23. 12. 2026 jsou v `priklady/pardubice/` a obraz je neobsahuje (kap. 17). Tabulky smazaných sekcí v databázi zůstávají (migrace se nemění,
 prázdné tabulky nevadí). Odstraněný kód je v historii gitu a v původním repozitáři Otevřené
 Pětky; kdyby ho Pardubice chtěly dál, patří do samostatného pluginu (plán F5).
 
@@ -275,3 +274,17 @@ každá obec stejně, takže jeden adaptér stačí pro všechny. Převody mezi 
 
 **Zatím ne:** přepočet na obyvatele a na inflaci, srovnání s jinými městy (data na to máme, chybí rozhodnutí, s kým
 srovnávat), dodavatelé (registr smluv) a nástroj pro MCP.
+
+## 17. Obraz bez dat cizího města a dokumentace, která se kontroluje sama
+
+**Co:** pardubická usnesení, karty desky, kapitoly rozpočtu, otevírací doby a mapa jsou v `priklady/pardubice/`. Obraz
+Dockeru je neobsahuje; kdo je chce, sestaví ho s `--build-arg DATA=priklady/pardubice`. Stejně si vlastní zkontrolovaná
+data přiloží kterékoli město, cesty k nim jsou v konfiguraci (i `sekce.rozpocet.kapitoly`) a `petka config validate`
+řekne, když v obrazu chybí. README popisuje skutečný stav, přehled příkazů [PRIKAZY.md](PRIKAZY.md) se vytváří z kódu.
+
+**Proč:** každé město dřív dostalo 100 MB dat Pardubic a web mu vydával mapu cizího města (aplikace v obrazu má místo
+116 MB 14 MB). Dokumentace psaná ručně se od kódu rozešla: slibovala sekce, které portál nemá, a neznala nové příkazy.
+Test `tests/test_dokumentace.py` teď hlídá odkazy v dokumentaci i to, že přehled příkazů odpovídá kódu.
+
+**Zatím ne:** data zůstávají v historii gitu, takže klon repozitáře se nezmenšil. Přepsat historii může jen vlastník
+repozitáře a rozbilo by to všechny existující klony.

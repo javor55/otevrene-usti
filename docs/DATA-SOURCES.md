@@ -20,7 +20,7 @@ Joby jsou popsané v [`deploy/`](../deploy/) a jejich rozvrhy v sekci [Joby](#jo
 | [Úřední deska](#úřední-deska) | město, pardubice.eu | oficiální export OFN (JSON-LD) | `deska-update` | polidštěné texty schvaluje člověk | jen magistrát a MO V |
 | [Uzavírky](#uzavírky) | ŘSD, NDIC | DATEX II, HTTP PULL s předplatným | `doprava-update`, po 10 min | – | lokace TMC nejdou zveřejnit |
 | [Rozpočet](#rozpočet) | Monitor státní pokladny; Pardubice GORDIC | export Excel z ReportViewer | `rozpocet-update` | kapitoly z xls ekonomického odboru | bez kapitol a ukazatelů, CSV vypnuté |
-| [Místa](#místa) | OpenStreetMap, All The Places, weby | Overpass, CC0 feed, JSON-LD | `mista-update`, `mista-doplnky` | `data/mista/hodiny.json` | úplnost neznámá |
+| [Místa](#místa) | OpenStreetMap, All The Places, weby | Overpass, CC0 feed, JSON-LD | `mista-update`, `mista-doplnky` | soubor `sekce.mista.hodiny` | úplnost neznámá |
 | [Ulice a obvody](#ulice-a-obvody) | ČÚZK, RÚIAN | prohlížecí služba ArcGIS | `ulice-update` | – | – |
 | [Mapové podklady](#mapové-podklady) | OSM, Protomaps, ČÚZK | výřez pmtiles | ručně | – | datum výřezu nikde |
 | [Ankety](#ankety) | Otevřená Pětka | vlastní | – | – | – |
@@ -77,7 +77,7 @@ Ručně se job pustí z CronJobu, např. `kubectl -n otevrena-petka create job -
 - **Vady:** jen PDF. Jmenovité hlasování zápis neuvádí, kdo jak hlasoval, se odhaduje
   z prezence. Titulky se liší (ustavující ZMO 18. 11. 2026 vyšlo bez čísla jednání a scraper ho
   přeskakoval). V úředním PDF bývají překlepy (usnesení 4/2026 Z: „18. 11. 2022“).
-- **Co chtít:** viz [Doporučení pro úřad](otevrena-data.md#doporučení-pro-úřad-úmo-pardubice-v).
+- **Co chtít:** viz [Doporučení pro úřad](otevrena-data.md#doporučení-pro-úřad).
 
 ## Úřední deska
 
@@ -137,7 +137,7 @@ Odkud se bere, určuje `sekce.rozpocet.adapter`.
 - **Odkud:** OpenStreetMap přes Overpass, jeden dotaz denně za celé město
   (`src/petka/mista/osm.py`, [`docs/mista.md`](mista.md)), ODbL. Otevírací doby doplňuje
   [All The Places](https://alltheplaces.xyz) (CC0), JSON-LD vlastních webů míst a ručně vedený
-  `data/mista/hodiny.json` (úřady, knihovny, bazény).
+  soubor `sekce.mista.hodiny` (úřady, knihovny, bazény; Pardubice `priklady/pardubice/mista/hodiny.json`).
 - **Vady:** úplnost neznámá (kontejnery, stojany). Oficiální vrstvy kontejnerů geoportál
   neexportuje.
 - **Co chtít od města:** zapnout export vrstev geoportálu (odpady, kontejnery, sběrné dvory).

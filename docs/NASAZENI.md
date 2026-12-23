@@ -14,7 +14,7 @@ Na konci je [kontrolní seznam před spuštěním](#10-kontrolní-seznam-před-s
 
 | Co | Doporučení | Poznámka |
 |---|---|---|
-| Server | Linux (Debian/Ubuntu), **2 vCPU, 4 GB RAM, 30 GB disk** | změřeno: web ~90 MB a databáze ~40 MB paměti v klidu, obraz 1,3 GB; s vlastním serverem pro vyhledávání podle významu (`EMBED_URL`) počítejte s +2–3 GB RAM |
+| Server | Linux (Debian/Ubuntu), **2 vCPU, 4 GB RAM, 30 GB disk** | změřeno: web ~90 MB a databáze ~40 MB paměti v klidu, obraz asi 1 GB; s vlastním serverem pro vyhledávání podle významu (`EMBED_URL`) počítejte s +2–3 GB RAM |
 | Docker | Docker Engine + Compose **2.24 nebo novější** | `docker compose version`; starší Compose nezná `!reset` v HTTPS sestavě |
 | Doména | např. `otevreneusti.cz` | záznam A (a AAAA) na IP serveru |
 | Porty | dovnitř 80 a 443 (443/udp pro HTTP/3), SSH | port 8080 ven nepouštět |
@@ -329,6 +329,11 @@ dc run --rm web petka config validate      # nová verze může přidat nebo hl�
 dc up -d --build                           # bootstrap provede migrace databáze
 ```
 
+**Vlastní data v obrazu** (nepovinné): zkontrolovaná usnesení, karty desky nebo kapitoly rozpočtu, které má portál znát
+od prvního spuštění, dejte do `priklady/<mesto>/`, cesty zapište do konfigurace a obraz sestavte s
+`--build-arg DATA=priklady/<mesto>`. Výchozí obraz žádná data města neobsahuje ([priklady/README.md](../priklady/README.md)).
+Portál Pardubic spuštěný před 23. 12. 2026 potřebuje tento argument a nové cesty z `config/priklady/pardubice-mo5.yaml`.
+
 ## 9. Když něco nejde
 
 | Příznak | Příčina a řešení |
@@ -379,6 +384,7 @@ Před ostrým (veřejným) spuštěním navíc:
   orgánu, vazby „zrušeno usnesením …“.
 - **Úřední deska** magistrátu a obvodů (9 desek), **zprávy** města a obvodů (RSS),
   **veřejné zakázky**, **hřiště**, **ulice** (647 stránek z RÚIAN), mapy podle území.
+- **Rozpočet** města od roku 2018 z Monitoru státní pokladny; součty sedí na haléř.
 - Otevřená data, REST API, MCP server, administrace konfigurace, plánovač s hlídačem, HTTPS.
 
 **Ověřit až na serveru** (z vývojového prostředí to nešlo, kód je stejný jako u ověřených částí):

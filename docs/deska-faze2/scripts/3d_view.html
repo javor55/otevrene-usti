@@ -13,7 +13,7 @@ const center = [+P.get("lon"), +P.get("lat")], bearing = +P.get("bearing"), mode
 const proto = new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles", proto.tile);
 fetch("http://127.0.0.1:8099/static/map/style.json").then(r => r.json()).then(s => {
   const abs = u => "http://127.0.0.1:8099" + u;
-  s.sprite = abs(s.sprite); s.glyphs = abs(s.glyphs); s.sources.protomaps.url = "pmtiles://" + abs("/static/map/pardubice.pmtiles");
+  s.sprite = abs(s.sprite); s.glyphs = abs(s.glyphs); s.sources.protomaps.url = "pmtiles://" + abs("/mapa/podklad.pmtiles");
   s.layers = s.layers.filter(l => !/building/.test(l.id) && l.type !== "symbol");
   s.layers.push({id: "b3d", type: "fill-extrusion", source: "protomaps", "source-layer": "buildings",
     paint: {"fill-extrusion-color": "#d9d4cc", "fill-extrusion-height": ["coalesce", ["get", "height"], 12],

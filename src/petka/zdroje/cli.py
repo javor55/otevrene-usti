@@ -50,5 +50,5 @@ def run(a) -> int:
     return 1 if failed else 0
 
 
-COMMANDS = [Command("zdroj", "configured data sources: list, try one (no database), download (petka.zdroje)",
+COMMANDS = [Command("zdroj", "zdroje z konfigurace: seznam, vyzkoušet (bez databáze), stáhnout (docs/ZDROJE.md)",
                     run, _args)]

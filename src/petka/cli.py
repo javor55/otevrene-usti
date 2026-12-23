@@ -66,7 +66,7 @@ def beh(a) -> int:
 
 def _beh_args(p) -> None:
     from .beh.ulohy import BY_NAME
-    p.add_argument("uloha", choices=sorted(BY_NAME))
+    p.add_argument("uloha", metavar="ULOHA", choices=sorted(BY_NAME), help="jméno úlohy: " + ", ".join(sorted(BY_NAME)))
 
 
 def hlidac(a) -> int:
@@ -123,6 +123,11 @@ def config_cmd(a) -> int:
     print(f"OK {config.path()}: {c.portal.nazev}, {u.obec.nazev}, "
           f"obvodů {len(u.obvody)}, webů {len(u.weby) or 1}, orgánů {len(c.organy)}, "
           f"vypnuté sekce: {', '.join(k for k, s in c.sekce.items() if not s.zapnuto) or 'žádné'}")
+    for sekce, klic in (("usneseni", "data"), ("uredni-deska", "karty"), ("mista", "hodiny"), ("rozpocet", "kapitoly")):
+        cesta = (getattr(c.sekce.get(sekce), "model_extra", None) or {}).get(klic)
+        if cesta and not config.soubor(str(cesta)).exists():
+            print(f"  pozor: sekce.{sekce}.{klic}: {cesta} neexistuje (data města v obrazu: "
+                  "docker build --build-arg DATA=priklady/<mesto>)", file=sys.stderr)
     if c.sekce_zapnuta("rozpocet"):
         from .rozpocet.section import problems
         for text in problems(c):
@@ -226,18 +231,18 @@ def _config_args(p) -> None:
 
 
 PORTAL = [
-    Command("config", "check the configuration file or print its JSON Schema (petka.config)", config_cmd, _config_args),
-    Command("mesto", "print the uzemi block of a new town's configuration from RÚIAN (docs/NOVE-MESTO.md)", mesto, _mesto_args),
-    Command("mapa", "the base map: what the web uses, or cut the town out of Protomaps (docs/NASAZENI.md, krok 5)", mapa, _mapa_args),
-    Command("model", "ask the configured AI model one small question: key, schema, Czech (docs/NASAZENI.md)",
+    Command("config", "zkontroluje konfiguraci (validate) nebo vypíše její schéma (schema)", config_cmd, _config_args),
+    Command("mesto", "vypíše blok uzemi pro nové město podle RÚIAN (docs/NOVE-MESTO.md)", mesto, _mesto_args),
+    Command("mapa", "mapový podklad: co web používá (stav), nebo stáhnout výřez města z Protomaps (stahnout)", mapa, _mapa_args),
+    Command("model", "položí nastavenému jazykovému modelu jednu malou otázku: klíč, schéma, čeština",
             model_cmd, _model_args),
-    Command("bootstrap", "init container: seed volume from image, load changes", bootstrap),
-    Command("serve", "run the web app, API and MCP server", serve, _serve_args),
-    Command("beh", "run a scheduled task: record the run, notify, report errors to GlitchTip (petka.beh)",
+    Command("bootstrap", "příprava před startem: databáze a data přiložená k obrazu", bootstrap),
+    Command("serve", "spustí web, API a MCP server", serve, _serve_args),
+    Command("beh", "spustí jednu plánovanou úlohu se zápisem do tabulky beh a hlášením chyb",
             beh, _beh_args),
-    Command("hlidac", "check that every scheduled task ran; heartbeat to Uptime Kuma", hlidac),
-    Command("zdravi", "healthcheck of the scheduler: exit 0 when its watchdog ran in the last 20 minutes", zdravi),
-    Command("scheduler", "run the scheduled tasks and sources on their schedules (without Kubernetes; petka.beh.scheduler)",
+    Command("hlidac", "zkontroluje, že úlohy běží podle rozvrhu, a ohlásí se do Uptime Kuma", hlidac),
+    Command("zdravi", "kontrola zdraví plánovače: 0, když se hlídač za posledních 20 minut ozval", zdravi),
+    Command("scheduler", "plánovač: spouští úlohy a zdroje podle rozvrhu",
             scheduler, _scheduler_args),
 ]
 

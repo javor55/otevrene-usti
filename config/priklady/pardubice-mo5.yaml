@@ -41,7 +41,7 @@ portal:
 uzemi:
   obec: {id: pardubice, nazev: Pardubice, v: v Pardubicích, genitiv: Pardubic, ruian: 555134, ico: "00274046"}
   mapa:
-    pmtiles: map/pardubice.pmtiles
+    pmtiles: priklady/pardubice/map/pardubice.pmtiles
     obec:   [15.62, 49.99, 15.90, 50.08]
     uvod:   [15.738, 49.996, 15.812, 50.043]
     max:    [15.64, 49.95, 15.90, 50.09]
@@ -90,14 +90,15 @@ organy:
 sekce:
   usneseni:
     clenove: config/usneseni      # registr členů (members.yaml z volby.cz), funkce, varianty jmen
-    data: data/usneseni           # zkontrolovaná data z obrazu: zkopírují se do DATA_DIR
-  rozpocet: {adapter: gordic}         # rozklikávací rozpočet Pardubic (kapitoly, faktury); jinde `monitor`
+    data: priklady/pardubice/usneseni        # zkontrolovaná data: zkopírují se do DATA_DIR
+  # rozklikávací rozpočet Pardubic a kapitoly od ekonomického odboru; jinde `monitor`
+  rozpocet: {adapter: gordic, kapitoly: priklady/pardubice/rozpocet/kapitoly}
   mista:
-    hodiny: data/mista/hodiny.json    # ruční seznam otevíracích dob úřadů a institucí (docs/mista.md)
+    hodiny: priklady/pardubice/mista/hodiny.json    # ruční seznam otevíracích dob úřadů a institucí (docs/mista.md)
   uredni-deska:
     zdroje: [mo5, mmp]
     katalog: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F00274046%2F996543981"
-    karty: data/uredni_deska      # schválené karty z obrazu (jen původní portál)
+    karty: priklady/pardubice/uredni_deska   # schválené karty (jen původní portál)
 
 # Příklad konektoru bez kódu (ADR 0004): deska magistrátu ve formátu OFN jako záznamy.
 zdroje:

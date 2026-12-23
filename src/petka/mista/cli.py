@@ -32,11 +32,9 @@ def doplnky(a) -> int:
 
 COMMANDS = [
     Command("mista-update",
-            "download the town's places from OpenStreetMap (Co je v okolí, bike racks, waste containers, "
-            "recycling centres) and replace the export unless it shrank below 70 %% (idempotent, daily)",
+            "stáhne místa ve městě z OpenStreetMap; export, který se scvrkl pod 70 %%, odmítne",
             update, _args),
     Command("mista-doplnky",
-            "opening hours for places OSM has none for: All The Places (chains), the places' own webs "
-            "(schema.org) and the town's list in data/mista/hodiny.json (weekly)",
+            "doplní otevírací doby místům, která je v OSM nemají (All The Places, weby míst, vlastní seznam sekce.mista.hodiny)",
             doplnky, _doplnky_args),
 ]

@@ -16,8 +16,12 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 COPY config ./config
 COPY migrations ./migrations
-# seed data (texts + parse/enrich results); DATA_DIR on a volume is filled from it
-COPY data ./data
+# codelists every town needs
+COPY data/rozpocet ./data/rozpocet
+# reviewed data of one town, if it has some; a volume (DATA_DIR) is filled from it. The image has none by
+# default. The original portal: docker build --build-arg DATA=priklady/pardubice .
+ARG DATA=data/rozpocet
+COPY ${DATA} ./${DATA}
 RUN uv sync --frozen --no-dev
 
 USER 65534:65534

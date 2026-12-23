@@ -142,7 +142,7 @@ Bbox = tuple[float, float, float, float]
 class Mapa(_Model):
     """The base map and the boxes code needs; all boxes are (západ, jih, východ, sever) in WGS84."""
     pmtiles: str = Field(description="Mapový podklad (výřez Protomaps), např. map/usti.pmtiles. Hledá se v DATA_DIR/map/ "
-                                     "(tam ho uloží `petka mapa stahnout`), potom ve static/.")
+                                     "(tam ho uloží `petka mapa stahnout`), potom podle cesty vedle konfigurace a v repozitáři.")
     obec: Bbox = Field(description="Obálka obce (RÚIAN): hledání adres, kontrola, že místo leží ve městě.")
     uvod: Bbox = Field(description="Co mapa ukáže po otevření.")
     max: Bbox = Field(description="Dál mapu posunout nejde (= rozsah výřezu podkladu).")

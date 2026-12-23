@@ -6,7 +6,7 @@
     data/extracted/<id>.enrich.json enrichment                  {version, text_sha256, result}
     data/overrides/<id>.yaml        reviewed exceptions: {accept: [issue codes], note: ...}
 
-In git for the history; in the cluster DATA_DIR is a volume seeded from the image copy.
+DATA_DIR is a volume; a town with reviewed data of its own in the image (`sekce.usneseni.data`) seeds it from there.
 """
 
 import hashlib
@@ -24,10 +24,10 @@ DATA = Path(os.environ.get("DATA_DIR", ROOT / "data")) / "usneseni"
 
 def _seed_dir() -> Path | None:
     """The reviewed data that comes with the image (`sekce.usneseni.data`, MO Pardubice V:
-    data/usneseni). Another town has none, so nothing of Pardubice gets into its data."""
+    priklady/pardubice/usneseni). Another town has none, so nothing of Pardubice gets into its data."""
     from .. import config
     p = (getattr(config.get().sekce.get("usneseni"), "model_extra", None) or {}).get("data")
-    return ROOT / p if p else None
+    return config.soubor(p) if p else None
 
 
 SEED = _seed_dir()
@@ -75,7 +75,7 @@ def override(mid: str) -> dict:
 
 
 def seed() -> set[str]:
-    """Bring the image's data/ into DATA_DIR; returns ids of meetings whose files changed.
+    """Bring the reviewed data that comes with the portal (SEED) into DATA_DIR; returns ids of meetings whose files changed.
 
     Files in git (the image) win: they are the reviewed version. Files only on the volume –
     meetings the cron job processed since the last snapshot into git – are left alone.

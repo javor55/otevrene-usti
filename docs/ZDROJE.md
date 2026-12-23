@@ -204,7 +204,7 @@ organy:
 sekce:
   usneseni:
     clenove: config/usneseni    # members.yaml, topics.yaml; nepovinné
-    data: data/usneseni         # seed; nepovinné
+    data: priklady/mesto/usneseni   # přiložená zkontrolovaná data; nepovinné
 ```
 
 - **Víc orgánů: město i obvody.** Každá obec a každý obvod smí mít jedno zastupitelstvo a

@@ -5,8 +5,8 @@ portal:
   zkratka: Ústí
   url: https://otevreneusti.cz
   popis: >-
-    Co se děje v Ústí nad Labem, srozumitelně a s odkazem na zdroj: usnesení, úřední deska,
-    rozpočet a smlouvy. Otevřená data, API a MCP. Nezávislý projekt, nejde o web úřadu.
+    Co se děje v Ústí nad Labem, srozumitelně a s odkazem na zdroj: úřední deska,
+    usnesení, rozpočet. Otevřená data, API a MCP. Nezávislý projekt, nejde o web úřadu.
   provozovatel: Nezávislý projekt.   # patička dodá „Nejde o oficiální web města.“
   zdroj_dat: "Otevřené Ústí, zdroj: Statutární město Ústí nad Labem"
   kontakt: ""                 # doplnit
@@ -161,8 +161,6 @@ sekce:
   uredni-deska:
     zdroje: [deska-vyhlasky, deska-prodeje, deska-rozpocet, deska-ruzne, deska-vyberova-rizeni,
              deska-mesto, deska-nestemice, deska-terasa, deska-strekov]
-  # Rozpočet zatím čte jen rozklikávací rozpočet Pardubic (GORDIC); pro Ústí čeká na Monitor
-  # státní pokladny (docs/ZDROJE-USTI.md). Do té doby vypnuto, jinak by úloha stahovala cizí rozpočet.
   rozpocet: {adapter: monitor, od: 2018}   # Monitor státní pokladny podle IČO obce; včetně obvodů
   usneseni:
     # Od začátku volebního období 2022–2026; starší dokumenty (od 2014) se nestahují ani neposílají

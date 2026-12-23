@@ -2,7 +2,7 @@
 
 Stav repozitáře: commit `fc8d1b6`, 22. 12. 2026. Audit nic v kódu nezměnil.
 
-**Hotové tickety (doplněno po auditu):** ID-001 až ID-012 (celé P0 a P1), z P2 ID-013 až ID-020, ID-023 a ID-025 až ID-029. Část 1 popisuje stav před opravami.
+**Hotové tickety (doplněno po auditu):** ID-001 až ID-029 (celé P0, P1 a P2). Část 1 popisuje stav před opravami.
 
 **Jak se ověřovalo.** Čtení kódu, testy (čtyři souběžné části s databází, jeden běh bez ní), spuštění
 webu se všemi čtyřmi konfiguracemi z `config/priklady/`, průchod 90–119 adres u každé z nich nad
@@ -360,27 +360,29 @@ Společné pro všechny tickety:
 - **Závislosti:** Žádné
 
 ### [ID-021] Rozpočet libovolné obce z Monitoru státní pokladny
+- **Stav:** Hotovo 23. 12. 2026: adaptér `monitor` čte otevřená data výkazu FIN 2-12 M podle IČO obce, `gordic` zůstal Pardubicím. Součty Ústí 2018–2026 sedí s Monitorem na haléř.
 - **Kategorie:** `Improvement`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `src/petka/rozpocet/source.py`, `src/petka/rozpocet/jobs.py`, `src/petka/rozpocet/web.py`, `src/petka/rozpocet/section.py`, `src/petka/rozpocet/names.py`, `src/petka/web/templates/rozpocet/`, `src/petka/config.py`, `docs/rozpocet-reserse.md`
 - **Popis problému:** Sekce umí jen rozklikávací rozpočet Pardubic: `BASE`, `UNITS` a `NAMES` v `source.py`, ruční konstanty `FROM_CITY`, `CHANGES` a `MARKS` ve `web.py`, texty a odkazy v `prehled.html`, `jak.html`, `oblasti.html`, `faktury.html`, `_layout.html`. Stránky jsou jen náhledem za `ROZPOCET_NAHLED_TOKEN`, veřejná adresa ukazuje „připravujeme“. V ostatních vzorech je sekce vypnutá, i když rozpočet patří k základním informacím o městě.
 - **Navrhované řešení:** Rozhraní adaptéru se dvěma implementacemi, `gordic` (dnešní kód) a `monitor` (Monitor státní pokladny podle `uzemi.obec.ico` a `obvody[].ico`), volba v `sekce.rozpocet.adapter`. Nejdřív ověřit, která data Monitor nabízí ke stažení, a zapsat to do dokumentace; počítat jen s oddíly, paragrafy a položkami, bez faktur. Pardubické konstanty přesunout do konfigurace nebo dat. Stránky vydat na `/finance/rozpocet` a části bez dat skrýt.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] `petka rozpocet-update` s konfigurací Ústí uloží nejméně tři roky a součty sedí s Monitorem (test na uloženém vzorku).
-  - [ ] `/finance/rozpocet` u Ústí ukazuje rozpočet bez zmínky o Pardubicích.
-  - [ ] Pardubice s adaptérem `gordic` projdou stávajícími testy.
+  - [x] `petka rozpocet-update` s konfigurací Ústí uloží nejméně tři roky a součty sedí s Monitorem (test na uloženém vzorku).
+  - [x] `/finance/rozpocet` u Ústí ukazuje rozpočet bez zmínky o Pardubicích.
+  - [x] Pardubice s adaptérem `gordic` projdou stávajícími testy.
 - **Závislosti:** Žádné
 
 ### [ID-022] Pardubická data a mapu vyjmout z obrazu
+- **Stav:** Hotovo 23. 12. 2026: data jsou v `priklady/pardubice/`, výchozí obraz je neobsahuje (aplikace 14 MB místo 116 MB). Oba obrazy sestavené a spuštěné s prázdnou databází. Historie gitu beze změny.
 - **Kategorie:** `Fork-Cleanup`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `Dockerfile`, `.dockerignore`, `data/`, `src/petka/web/static/map/pardubice.pmtiles`, `src/petka/usneseni/store.py`, `src/petka/uredni_deska/cards.py`, `tests/`
 - **Popis problému:** `COPY data ./data` přidá do každého obrazu 93 MB, z toho 60 MB `data/usneseni` a 33 MB `data/uredni_deska`. Používá je jen konfigurace s klíči `sekce.usneseni.data` a `sekce.uredni-deska.karty`, tedy Pardubice. Dalších 10 MB je mapa Pardubic ve `static/`, kterou web navíc každému městu vydává. Část testů data používá jako vzorek.
 - **Navrhované řešení:** Data přesunout do `priklady/pardubice/` a do obrazu je kopírovat jen s argumentem sestavení (`--build-arg DATA=priklady/pardubice`), výchozí obraz bez nich. Obecné soubory, například `data/rozpocet/ciselnik.json`, ponechat. Cesty v testech a v `pardubice-mo5.yaml` upravit. Licenci `data/LICENSE.md` přesunout s daty. Historii gitu nepřepisovat bez souhlasu vlastníka repozitáře.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Výchozí obraz neobsahuje pardubická usnesení, karty ani mapu a je nejméně o 90 MB menší.
-  - [ ] Sestavení s argumentem dá funkční portál Pardubic.
-  - [ ] Všechny testy projdou.
+  - [x] Výchozí obraz neobsahuje pardubická usnesení, karty ani mapu a je nejméně o 90 MB menší.
+  - [x] Sestavení s argumentem dá funkční portál Pardubic.
+  - [x] Všechny testy projdou.
 - **Závislosti:** Vyžaduje dokončení ID-010 a ID-019
 
 ### [ID-023] Rychlá a pravdivá kontrola zdraví při výpadku databáze
@@ -397,15 +399,16 @@ Společné pro všechny tickety:
 - **Závislosti:** Žádné
 
 ### [ID-024] Přepsat README podle skutečného stavu
+- **Stav:** Hotovo 23. 12. 2026: nové README, `docs/PRIKAZY.md` se vytváří z kódu (`scripts/prikazy.py`), odkazy a přehled příkazů hlídá `tests/test_dokumentace.py`. Postup místního běhu ověřen na čistém klonu.
 - **Kategorie:** `Docs`
 - **Priorita:** `P2 - Medium`
 - **Dotčené soubory:** `README.md`, `docs/UPSTREAM-README.md`, `docs/NASAZENI.md`
 - **Popis problému:** README uvádí „Stav: začátek vývoje“ a „Kód je zatím převzatý“, ačkoli portál běží na konfiguraci. Popisuje se jen jako web Ústí, slibuje rozpočet a smlouvy, které zatím nejsou, chybí popis architektury a technologií a příkazy odkazuje do původního README s pardubickými sekcemi, z nichž část už v kódu není (podněty, parkování, knihovna, čištění).
 - **Navrhované řešení:** Nové README: účel, co funguje a co ne (tabulka sekcí), architektura (web, plánovač, databáze, zdroje, AI) s jednoduchým schématem, technologie, rychlý start, místní vývoj a testy (včetně rozšíření databáze), odkazy na dokumentaci podle role (správce, vývojář), původ a licence. Přehled příkazů vytvořit z `petka --help` do `docs/PRIKAZY.md`.
 - **Akceptační kritéria (Definition of Done):**
-  - [ ] Postup místního spuštění z README projde na čistém stroji krok za krokem.
-  - [ ] README neslibuje sekce, které aplikace nemá.
-  - [ ] Všechny odkazy vedou na existující soubory.
+  - [x] Postup místního spuštění z README projde na čistém stroji krok za krokem.
+  - [x] README neslibuje sekce, které aplikace nemá.
+  - [x] Všechny odkazy vedou na existující soubory.
 - **Závislosti:** Vyžaduje dokončení ID-002
 
 ### [ID-025] Doplnit všechny proměnné prostředí do dokumentace a .env.example

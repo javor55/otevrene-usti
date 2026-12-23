@@ -227,7 +227,7 @@ spec:
 ---
 # Doplňky míst: once a week, opening hours, phones and webs OSM lacks – All The Places (chains),
 # the places' own webs (schema.org openingHours, public addresses only) and the hand-kept list
-# data/mista/hodiny.json – kept beside the export; /api/v1/mista says where each came from (hours_from).
+# the file sekce.mista.hodiny – kept beside the export; /api/v1/mista says where each came from (hours_from).
 apiVersion: batch/v1
 kind: CronJob
 metadata:

@@ -15,7 +15,7 @@ databáze a hned jsou na webu. Žádná VM, žádný commit, žádný Claude ú�
 Po každém běhu přijde notifikace (ntfy, `petka/beh`): kolik karet vyšlo, které čekají (s odkazem
 na ukázku) a co selhalo. Chyby jdou i do GlitchTipu. Když běh vůbec neproběhne, ozve se hlídač.
 
-Svazek je zdroj pravdy. Karty v gitu (`data/uredni_deska/digests`) slouží jen k naplnění prázdného
+Svazek je zdroj pravdy. Karty v gitu (`priklady/pardubice/uredni_deska/digests`) slouží jen k naplnění prázdného
 svazku při nové instalaci; seed z image nikdy nepřepíše kartu, která už na svazku je. Čekající
 karty (JSON) vypíše `kubectl exec … usneseni deska-cekajici`.
 

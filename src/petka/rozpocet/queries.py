@@ -89,7 +89,7 @@ def group(cur: dict, prev: dict, view: str = "plan", key=names.key, heading=_odd
     if top > 60000:         # a whole town: hundreds of millions, at most six steps
         step = next(m * 10 ** e for e in range(4, 12) for m in (1, 2, 5) if top / (m * 10 ** e) <= 6)
     top = -(-top // step) * step
-    axis = {"top": top, "ticks": [{"pos": round(v / top * 100, 1), "label": mil(v) if v else "0"}
+    axis = {"top": top, "ticks": [{"pos": round(v / top * 100, 1), "label": mil(v).removesuffix(",0") if v and top > 60000 else mil(v) if v else "0"}
                                   for v in range(0, int(top) + 1, step)]}
 
     def row(p, with_oddil):

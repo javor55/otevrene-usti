@@ -59,9 +59,7 @@ def vapid(a) -> int:
 
 
 COMMANDS = [
-    Command("muj-prehled-push", "send the browser notifications of Můj přehled: what is new in the chosen streets "
-            "since the last run (idempotent; hourly in the day)", push),
-    Command("muj-prehled-vapid", "print a new pair of VAPID keys for the push secret", vapid),
-    Command("ulice-update", "fetch the town's streets from RÚIAN (ČÚZK) for the street pages, only what "
-            "is missing (idempotent)", update),
+    Command("muj-prehled-push", "pošle upozornění do prohlížečů: co je od minula nového v ulicích, které si lidé vybrali", push),
+    Command("muj-prehled-vapid", "vypíše nový pár klíčů VAPID pro upozornění v prohlížeči", vapid),
+    Command("ulice-update", "stáhne ulice města z RÚIAN, jen co chybí", update),
 ]

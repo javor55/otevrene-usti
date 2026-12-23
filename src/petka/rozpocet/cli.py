@@ -42,11 +42,9 @@ def kapitoly_import(a) -> int:
 
 COMMANDS = [
     Command("rozpocet-update",
-            "download the budget for the due years (or the given ones) and replace changed years (idempotent): "
-            "Monitor státní pokladny, or the city's rozklikávací rozpočet (sekce.rozpocet.adapter: gordic)",
+            "stáhne rozpočet za roky, které je potřeba obnovit, nebo za zadané (Monitor státní pokladny; s adaptérem gordic rozklikávací rozpočet Pardubic)",
             update, _args),
     Command("rozpocet-kapitoly",
-            "gordic adapter: import a monthly Čerpání rozpočtu (.xls from the ekonomický odbor) as the year's kapitoly "
-            "and závazné ukazatele, into data/rozpocet/kapitoly/<rok>.json",
+            "jen adaptér gordic: převede měsíční Čerpání rozpočtu (.xls) na kapitoly roku ve složce sekce.rozpocet.kapitoly",
             kapitoly_import, lambda p: p.add_argument("file", metavar="SOUBOR.xls")),
 ]

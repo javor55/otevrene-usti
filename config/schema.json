@@ -5,7 +5,7 @@
       "description": "The base map and the boxes code needs; all boxes are (západ, jih, východ, sever) in WGS84.",
       "properties": {
         "pmtiles": {
-          "description": "Mapový podklad (výřez Protomaps), např. map/usti.pmtiles. Hledá se v DATA_DIR/map/ (tam ho uloží `petka mapa stahnout`), potom ve static/.",
+          "description": "Mapový podklad (výřez Protomaps), např. map/usti.pmtiles. Hledá se v DATA_DIR/map/ (tam ho uloží `petka mapa stahnout`), potom podle cesty vedle konfigurace a v repozitáři.",
           "title": "Pmtiles",
           "type": "string"
         },

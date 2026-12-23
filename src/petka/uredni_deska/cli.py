@@ -112,20 +112,21 @@ def _ids_web(p):
 
 
 COMMANDS = [
-    Command("deska-update", "download the úřední deska boards and update the notices (idempotent)", update),
-    Command("deska-auto", "write, score and publish cards for new MO V notices; poor ones wait for a person; late copies join their card (pripojeno)",
+    Command("deska-update", "stáhne úřední desky a uloží nová a změněná oznámení", update),
+    Command("deska-auto", "napíše, ohodnotí a zveřejní karty nových oznámení; slabé počkají na člověka, "
+                          "pozdní kopie se připojí ke své kartě",
             auto, _ids_web),
-    Command("deska-score", "score published cards (all or the given ids), nothing else changes",
+    Command("deska-score", "ohodnotí zveřejněné karty (všechny, nebo zadané), nic dalšího nemění",
             _cards("rescore"), _ids_web),
-    Command("deska-improve", "rewrite published cards that aren't green; a green rewrite replaces the card",
+    Command("deska-improve", "přepíše zveřejněné karty, které neprošly hodnocením; dobrý přepis kartu nahradí",
             _cards("improve"), _ids_web),
-    Command("deska-drafts", "propose plain-language cards for posted MO V notices without one (or the given ids)",
+    Command("deska-drafts", "navrhne karty k vyvěšeným oznámením, která je nemají (nebo k zadaným)",
             _cards("drafts"), _ids_web),
-    Command("deska-publish", "approve drafts (move to data/uredni_deska/digests, then commit + sync)",
+    Command("deska-publish", "schválí návrhy karet; na webu je ukáže `deska-load`",
             _cards("publish", all_when_empty=False), _ids),
-    Command("deska-reject", "reject drafts (kept so they aren't proposed again)",
+    Command("deska-reject", "zamítne návrhy karet (zůstanou uložené, aby se nenavrhly znovu)",
             _cards("reject", all_when_empty=False), _ids),
-    Command("deska-cekajici", "cards waiting for a person, as JSON", pending),
-    Command("deska-load", "load card directories into the database (after seed / sync)", load),
-    Command("deska-receive", "replace the cards with a tar from stdin, then load (scripts/deska-sync.sh)", receive),
+    Command("deska-cekajici", "vypíše karty, které čekají na člověka, jako JSON", pending),
+    Command("deska-load", "nahraje karty ze složky do databáze", load),
+    Command("deska-receive", "nahradí karty archivem tar ze standardního vstupu a nahraje je (scripts/deska-sync.sh)", receive),
 ]

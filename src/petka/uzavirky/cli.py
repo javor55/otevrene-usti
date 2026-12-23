@@ -19,6 +19,5 @@ def update(a) -> int:
 
 COMMANDS = [
     Command("doprava-update",
-            "download the NDIC snapshot of traffic information (closures, road works, accidents) and keep "
-            "the town's records (idempotent, every 10 minutes)", update, _args),
+            "stáhne dopravní informace NDIC (uzavírky, práce, nehody) a uloží ty, které se týkají města", update, _args),
 ]

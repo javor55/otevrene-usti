@@ -9,7 +9,7 @@
 - [ ] Obvody Ústí v `obvody.py`: Ústí nad Labem-město, Neštěmice, Severní Terasa, Střekov
       (kódy RÚIAN) a magistrát.
 - [ ] Mapový podklad: výřez pmtiles pro Ústí místo `pardubice.pmtiles`.
-- [ ] Pardubická data v `data/` a pardubické sekce vypnout nebo odstranit.
+- [x] Pardubická data z `data/` a pardubické sekce: sekce odstraněné, data v `priklady/pardubice/`.
 
 ## 2. Sekce podle náročnosti
 

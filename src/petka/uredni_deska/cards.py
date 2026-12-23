@@ -25,10 +25,10 @@ DATA = Path(os.environ.get("DATA_DIR", ROOT / "data")) / "uredni_deska"
 
 def _seed_dir() -> Path | None:
     """Reviewed cards that come with the image (`sekce.uredni-deska.karty`; MO Pardubice V:
-    data/uredni_deska). Another town names none, so no Pardubice card gets into its data."""
+    priklady/pardubice/uredni_deska). Another town names none, so no Pardubice card gets into its data."""
     from .. import config
     p = (getattr(config.get().sekce.get("uredni-deska"), "model_extra", None) or {}).get("karty")
-    return ROOT / p if p else None
+    return config.soubor(p) if p else None
 
 
 SEED = _seed_dir()

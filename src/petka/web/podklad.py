@@ -1,7 +1,7 @@
 """The base map (a Protomaps extract, `.pmtiles`): where it is, whether it is usable, its download.
 
 The file belongs to the data, not to the image: it is looked for in `DATA_DIR/map/` first, then in
-static/ (the original portal has its own there). The web serves whichever it finds at
+where the configuration names it (a town with data in the image). The web serves whichever it finds at
 /mapa/podklad.pmtiles; without one the maps show the places on an empty background and say so.
 """
 
@@ -20,7 +20,6 @@ from ..usneseni.store import ROOT
 
 log = logging.getLogger("petka.mapa")
 URL = "/mapa/podklad.pmtiles"
-STATIC = Path(__file__).parent / "static"
 BUILDS = "https://build.protomaps.com/{}.pmtiles"
 # the server refuses the default "Python-urllib/…" with 403, so the tool says what it is
 HEADERS = {"User-Agent": "mapovy-podklad/1"}
@@ -49,7 +48,8 @@ def cile(cfg=None) -> Path:
 
 
 def mista(cfg=None) -> list[Path]:
-    return [cile(cfg), STATIC / (cfg or config.get()).uzemi.mapa.pmtiles]
+    name = (cfg or config.get()).uzemi.mapa.pmtiles
+    return [cile(cfg), config.soubor(name)]
 
 
 def cti(p: Path) -> Podklad:

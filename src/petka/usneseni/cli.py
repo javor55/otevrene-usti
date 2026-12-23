@@ -77,15 +77,15 @@ def _job(name):
 
 
 COMMANDS = [
-    Command("fetch", "index the organs' pages (organy[].zapisy), download new PDFs, extract text", fetch, _fetch_args),
-    Command("process", "parse + enrich missing meetings through the LLM backend", process, _ids),
-    Command("check", "build a meeting from stored results and print issues", check, _ids),
-    Command("status", "which meetings have text / parse / enrich", status),
+    Command("fetch", "projde stránky orgánů (organy[].zapisy), stáhne nová PDF a vytáhne z nich text", fetch, _fetch_args),
+    Command("process", "rozebere a doplní jazykovým modelem jednání, která ještě nejsou zpracovaná", process, _ids),
+    Command("check", "sestaví jednání z uložených výsledků a vypíše nesrovnalosti", check, _ids),
+    Command("status", "u kterých jednání je text, rozbor a doplnění", status),
     *[c for stage in ("parse", "enrich") for c in (
-        Command(f"agent-prepare-{stage}", f"write prompt files for a subagent ({stage})", _agent_prepare(stage), _id),
-        Command(f"agent-accept-{stage}", f"validate and store work/<id>/{stage}.json", _agent_accept(stage), _id))],
-    Command("load", "rebuild the database from the data directory", _job("load"), _ids),
-    Command("embed", "compute missing embeddings", _job("embed")),
-    Command("export", "write open-data files", _job("export")),
-    Command("update", "cron: fetch, process, load, embed, export", _job("update")),
+        Command(f"agent-prepare-{stage}", f"zapíše zadání pro ruční zpracování agentem, krok {stage} (docs/agent-backfill.md)", _agent_prepare(stage), _id),
+        Command(f"agent-accept-{stage}", f"zkontroluje a uloží výsledek work/<id>/{stage}.json", _agent_accept(stage), _id))],
+    Command("load", "znovu naplní databázi usnesení z datové složky", _job("load"), _ids),
+    Command("embed", "dopočítá chybějící embeddingy pro hledání podle významu", _job("embed")),
+    Command("export", "zapíše soubory otevřených dat", _job("export")),
+    Command("update", "celý běh usnesení: fetch, process, load, embed, export", _job("update")),
 ]

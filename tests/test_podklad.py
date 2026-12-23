@@ -3,6 +3,7 @@
 import shutil
 import struct
 import types
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,7 +24,7 @@ def pmtiles(box=BOX, size=4096, zoom=15) -> bytes:
 @pytest.fixture
 def volume(tmp_path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setattr(podklad, "STATIC", tmp_path / "static")
+    monkeypatch.setattr(config, "soubor", lambda cesta: tmp_path / "static" / "map" / Path(cesta).name)
     (tmp_path / "data" / "map").mkdir(parents=True)
     (tmp_path / "static" / "map").mkdir(parents=True)
     return tmp_path

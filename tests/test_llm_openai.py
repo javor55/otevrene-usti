@@ -11,7 +11,7 @@ from petka import llm
 
 SCHEMA = {"type": "object", "properties": {"nazev": {"type": "string"}}, "required": ["nazev"],
           "additionalProperties": False}
-PDF = min((Path(__file__).parents[1] / "data" / "usneseni" / "pdf").glob("*.pdf"))
+PDF = min((Path(__file__).parents[1] / "priklady" / "pardubice" / "usneseni" / "pdf").glob("*.pdf"))
 
 
 def _service(answers: list, seen: list):

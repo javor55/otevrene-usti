@@ -13,14 +13,23 @@ The sheet has no column that says which row is a ukazatel; the layout does:
   plain, not indented             závazný ukazatel
   italic or indented              rozpis of the ukazatel above (subtotals and lines)
 A line is a row with a paragraf. `parse` keeps only what the site shows (no internal notes
-from the first columns) and writes data/rozpocet/kapitoly/<rok>.json, which the pages read.
+from the first columns) and writes <rok>.json into the folder `sekce.rozpocet.kapitoly`, which the pages read.
 """
 
 import json
 import re
 from pathlib import Path
 
-DIR = Path(__file__).resolve().parents[3] / "data" / "rozpocet" / "kapitoly"
+from .. import config
+
+
+
+def _dir() -> Path:
+    s = config.get().sekce.get("rozpocet")
+    return config.soubor((s and s.model_extra or {}).get("kapitoly") or "data/rozpocet/kapitoly")
+
+
+DIR = _dir()
 SKIP = re.compile(r"^(str\.?\s*\d+|výdaje|výdaje celkem.*)$", re.I)
 KAPITOLA = re.compile(r"^(\d{1,3})\s+(.+)$")
 
