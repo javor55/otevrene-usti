@@ -124,7 +124,7 @@ def update(units: list[str] | None = None, years: list[int] | None = None,
     if unknown:
         # the section reads only the GORDIC rozklikávací rozpočet of Pardubice so far
         log.warning("rozpočet: jednotka %s v rozklikávacím rozpočtu (%s) není, přeskakuji; "
-                    "pro jiné město sekci vypněte (sekce.rozpocet.zapnuto: false)", ", ".join(unknown), source.BASE)
+                    "pro jiné město použijte adaptér monitor (sekce.rozpocet.adapter)", ", ".join(unknown), source.BASE)
         report_units = [u for u in report_units if u in source.UNITS]
 
     def todo(conn, client):

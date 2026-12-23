@@ -252,7 +252,9 @@ class Sekce(BaseModel):
     business (they get validated by its adapter); unknown keys are allowed here."""
     model_config = ConfigDict(extra="allow", frozen=True)
     zapnuto: bool = True
-    adapter: str | None = Field(None, description="Adaptér zdroje dat (viz docs/PLAN-UNIVERZALNI.md).")
+    adapter: str | None = Field(None, description="Odkud sekce bere data, má-li na výběr. Rozpočet: `monitor` (výchozí; Monitor "
+                                              "státní pokladny, kterákoli obec podle IČO) nebo `gordic` (rozklikávací "
+                                              "rozpočet Pardubic).")
     # an own section over the records of sources, without code (docs/ZDROJE.md, kap. 6)
     typ: Literal["seznam"] | None = Field(
         None, description="Vlastní sekce nad záznamy zdrojů bez programování: `seznam` (hledání, filtr obvodu, "

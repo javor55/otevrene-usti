@@ -11,11 +11,11 @@ uzemi:
     obec: [14.10, 50.70, 14.30, 50.85]
     uvod: [14.18, 50.76, 14.24, 50.79]
     max:  [14.05, 50.65, 14.35, 50.90]
-  obec: {id: decin, nazev: Děčín, v: v Děčíně, genitiv: Děčína, ruian: 562335}
+  obec: {id: decin, nazev: Děčín, v: v Děčíně, genitiv: Děčína, ruian: 562335, ico: "00261238"}
 
 organy:
   - {id: zm, nazev: Zastupitelstvo města, jednotka: decin, mandatu: 27}   # příklad, ověřit
   - {id: rm, nazev: Rada města,           jednotka: decin, mandatu: 9}    # příklad, ověřit
 
 sekce:
-  rozpocet: {zapnuto: false}   # zatím jen rozklikávací rozpočet Pardubic (docs/NOVE-MESTO.md, krok 3)
+  rozpocet: {od: 2018}         # Monitor státní pokladny podle IČO obce

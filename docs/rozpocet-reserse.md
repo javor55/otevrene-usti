@@ -56,6 +56,19 @@ investiční mapa https://rozpocet.pardubice.eu/gordic/Imapa/
 - Otevřená data FIN 2-12 M měsíčně (CSV, RSS `/api/opendata/rss`), od 1. 1. 2026 v nové
   struktuře (vyhl. 228/2025 Sb.). Žebříčky obcí MF nesestavuje.
 - Pro MO V jen kontext za celé město (viz níž).
+- **Ověřeno 23. 12. 2026 a napojeno** (`src/petka/rozpocet/monitor.py`, `sekce.rozpocet.adapter: monitor`):
+  - Do roku 2025 `/data/extrakty/csv/FinM/<rok>_<měsíc>_Data_CSUIS_FINM.zip` (tabulka FINM201, rekapitulace
+    FINM203), od roku 2026 `/data/extrakty/csv/FinM2026/<rok>_<měsíc>_Data_CSUIS_FINM2026.zip` (tabulka FINM01_UJ).
+    Celá republika v jednom souboru, 13–25 MB; změnu pozná `ETag`. Měsíc vyjde zhruba za měsíc.
+  - Sloupce mají v každém roce jiné popisky i pořadí, stálé je jen technické jméno za dvojtečkou (`ZC_ICO`,
+    `ZU_ROZKZ`…). Záporné číslo má minus na konci (`96178.17-`).
+  - **Konsolidace:** řádky obsahují i převody mezi vlastními účty, fondy a obvody, u Ústí víc než dvojnásobek skutečných
+    výdajů. Vynechávají se položky 4133, 4134, 4137, 4138, 4139, 4251 a 5342, 5344, 5345, 5347, 5348, 5349, 6362, 6363.
+    Paragraf 6330 celý vynechat nejde (položka 5341 je skutečný výdaj).
+  - Od roku 2026 je ve stejné tabulce i financování (třída 8).
+  - Příjmy i výdaje sedí na haléř s tím, co Monitor sám ukazuje: Ústí za všech 9 let 2018–2026, a za roky 2018, 2024,
+    2025 a říjen 2026 i Pardubice, Praha, Ostrava, Liberec, Most a Litoměřice.
+  - API webu (`/api/rozpocet?obdobi=2412&ic=…`) vrací jen součty a není popsané, proto čteme otevřená data.
 
 **Hlídač státu** – https://www.hlidacstatu.cz/subjekt/00274046
 - Smlouvy, zakázky, dotace, dodavatelé, K-Index a rizikové příznaky. Rozpočet ne. Hodí se na

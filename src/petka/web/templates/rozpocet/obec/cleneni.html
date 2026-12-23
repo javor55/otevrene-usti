@@ -1,0 +1,32 @@
+{% extends "rozpocet/obec/_layout.html" %}
+{% from "rozpocet/_macros.html" import year_switch, status, data_banner with context %}
+{% set vyd = kind == 'vydaje' %}
+{% block title %}{{ 'Výdaje' if kind == 'vydaje' else 'Příjmy' }} rozpočtu {{ year }}{% endblock %}
+{% block description %}{% if kind == 'vydaje' %}Za co {{ obec.nazev }} platí: výdaje roku {{ year }} po odvětvích a účelech.{% else %}Odkud má {{ obec.nazev }} peníze: daně, dotace a vlastní příjmy roku {{ year }}.{% endif %}{% endblock %}
+{% block h1 %}{{ 'Za co město platí' if kind == 'vydaje' else 'Odkud má město peníze' }}{% endblock %}
+{% block lead %}{% if kind == 'vydaje' %}Výdaje {{ obec.genitiv }} po odvětvích a účelech. Kliknutím na účel uvidíte jeho vývoj a na co přesně peníze šly.{% else %}Příjmy {{ obec.genitiv }}: daně, dotace, nájmy, poplatky a prodej majetku.{% endif %}{% endblock %}
+{% block main %}
+{% set url = base ~ '/' ~ kind %}
+<div id="vyber" style="display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.4rem;margin-bottom:.8rem;scroll-margin-top:1rem">
+  {% if view != 'vyvoj' %}{{ year_switch(url, year, '&pohled=' ~ view if view != 'plan' else '') }}{% endif %}
+  {% if years|length > 1 %}
+  <nav class="switch" aria-label="Pohled" style="margin:0;--sw:7rem">
+    <a href="{{ url }}?rok={{ year }}#vyber"{% if view == 'plan' %} aria-current="page"{% endif %}>Plnění</a>{% if (year - 1) in years %}<a href="{{ url }}?rok={{ year }}&amp;pohled=zmena#vyber"{% if view == 'zmena' %} aria-current="page"{% endif %}>Změna<span class="hide-m"> proti {{ year - 1 }}</span></a>{% endif %}<a href="{{ url }}?rok={{ year }}&amp;pohled=vyvoj#vyber"{% if view == 'vyvoj' %} aria-current="page"{% endif %}>Vývoj</a>
+  </nav>
+  {% endif %}
+  {% if view == 'vyvoj' %}<nav class="switch" aria-label="Míra" style="margin:0;--sw:7rem">
+    <a href="{{ url }}?rok={{ year }}&amp;pohled=vyvoj#vyber"{% if not share %} aria-current="page"{% endif %}>V korunách</a><a href="{{ url }}?rok={{ year }}&amp;pohled=vyvoj&amp;mira=podil#vyber"{% if share %} aria-current="page"{% endif %}>Podíl</a>
+  </nav>{% endif %}
+</div>
+{% if running and view != 'vyvoj' %}{{ data_banner(year) }}{% else %}<div style="height:1.4rem"></div>{% endif %}
+{% set drobne = ('účely', 'účelů') if vyd else ('položky', 'položek') %}
+{% include "rozpocet/_skupiny.html" %}
+<details class="rz-howto" id="jak-cist" style="margin-top:2rem;scroll-margin-top:1rem"><summary style="font-weight:650;cursor:pointer">Jak to číst</summary>
+{% if view == 'vyvoj' and share %}<p class="note">Podíl na skutečných {{ 'výdajích' if vyd else 'příjmech' }} roku. Každý graf má vlastní měřítko, maximum je napsané vlevo nahoře. Co nikdy nedosáhlo 1 %, vynecháváme.</p>
+{% elif view == 'vyvoj' %}<p class="note">Každý graf má vlastní měřítko, maximum je napsané vlevo nahoře. Částky nejsou přepočtené na inflaci.</p>
+{% elif view == 'zmena' %}<p class="note">Šedá tečka je rozpočet roku {{ year - 1 }}, barevná roku {{ year }}. Přesné částky uvidíte po najetí myší nebo klepnutí na čáru. Řádky pod 50 tis. Kč v obou letech vynecháváme.</p>
+{% else %}<p class="note">Rozpočet po změnách na rok {{ year }}: {{ mil(total) }} mil. Kč. {{ status(year) }} Plnění je, kolik procent rozpočtu už {{ 'odešlo' if vyd else 'přišlo' }}; přes 100 % znamená víc, než se čekalo.</p>{% endif %}
+<p class="note">{% if vyd %}Odvětví jsou oddíly a účely paragrafy{% else %}Druhy příjmů jsou třídy a položky{% endif %} státní rozpočtové skladby (vyhláška č. 412/2021 Sb.), stejné pro každou obec v Česku. Srozumitelné názvy jsme doplnili my, úřední jsou šedě.</p>
+</details>
+{% include "rozpocet/obec/_zdroj.html" %}
+{% endblock %}

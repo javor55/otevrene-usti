@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block hero %}
+{% from "_portal.html" import band %}
+{% set yq = '?rok=' ~ year %}
+{% set h1 %}{% block h1 %}{% endblock %}{% endset %}
+{% set lead %}{% block lead %}{% endblock %}{% endset %}
+{{ band(h1|trim, lead|trim, tabs=[('Přehled', base ~ yq, tab == 'prehled'), ('Výdaje', base ~ '/vydaje' ~ yq, tab == 'vydaje'), ('Příjmy', base ~ '/prijmy' ~ yq, tab == 'prijmy')], label='Rozpočet') }}
+{% endblock %}

@@ -163,7 +163,7 @@ sekce:
              deska-mesto, deska-nestemice, deska-terasa, deska-strekov]
   # Rozpočet zatím čte jen rozklikávací rozpočet Pardubic (GORDIC); pro Ústí čeká na Monitor
   # státní pokladny (docs/ZDROJE-USTI.md). Do té doby vypnuto, jinak by úloha stahovala cizí rozpočet.
-  rozpocet: {zapnuto: false}
+  rozpocet: {adapter: monitor, od: 2018}   # Monitor státní pokladny podle IČO obce; včetně obvodů
   usneseni:
     # Od začátku volebního období 2022–2026; starší dokumenty (od 2014) se nestahují ani neposílají
     # modelu. Smazáním řádku se doplní celá historie, kterou weby orgánů uvádějí.

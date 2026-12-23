@@ -1,0 +1,64 @@
+{% extends "rozpocet/obec/_layout.html" %}
+{% from "rozpocet/_macros.html" import year_switch, status, columns with context %}
+{% block title %}Rozpočet {{ year }}{% endblock %}
+{% block description %}Kolik {{ obec.nazev }} v roce {{ year }} utrácí a za co, odkud má peníze a jak se to mění od roku {{ years[0] }}.{% endblock %}
+{% block h1 %}Kolik město utrácí a za co?{% endblock %}
+{% block lead %}Příjmy a výdaje {{ obec.genitiv }} od roku {{ years[0] }}: s čím rozpočet počítal, kolik se opravdu zaplatilo a za co.{% endblock %}
+{% block main %}
+{% set v = t.vydaje %}{% set p = t.prijmy %}
+<div id="vyber" style="display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.4rem;margin-bottom:1.6rem;scroll-margin-top:1rem">
+  {{ year_switch(base, year) }}
+  <p class="note" style="margin:0">{{ status(year) }}</p>
+</div>
+{% macro karta(nazev, x, slovo) %}
+<div class="rz-card">
+  {% set pct = (x.actual / x.revised * 100)|round|int if x.revised else 0 %}{% set n = [(pct / 5)|round|int, 20]|min %}
+  <p style="font-weight:650">{{ nazev }}</p>
+  <p class="rz-big">{{ mil(x.actual) }} <span class="rz-unit">mil. Kč</span></p>
+  <p style="color:var(--ink-2)">z {{ mil(x.revised) }} mil. Kč v rozpočtu po změnách</p>
+  <div class="rz-tiles" role="img" aria-label="{{ pct }} procent rozpočtu">{% for i in range(20) %}<i{% if i < n %} class="on"{% endif %}></i>{% endfor %}</div>
+  <p class="note" style="margin:0">{{ pct }} % rozpočtu. {{ slovo }}</p>
+</div>
+{% endmacro %}
+{% set saldo = p.actual - v.actual %}
+<div class="rz-cards">
+  {{ karta('Utratilo se' ~ zatim, v, 'Z toho investice ' ~ mil(invest) ~ ' mil. Kč.') }}
+  {{ karta('Přišlo' ~ zatim, p, 'Schválený rozpočet čekal ' ~ mil(p.approved) ~ ' mil. Kč.') }}
+  <div class="rz-card">
+    <p style="font-weight:650">{% if saldo >= 0 %}Zůstalo{% else %}Chybělo{% endif %}{{ zatim }}</p>
+    <p class="rz-big">{{ mil(saldo|abs) }} <span class="rz-unit">mil. Kč</span></p>
+    <p style="color:var(--ink-2)">{% if saldo >= 0 %}O tolik byly příjmy vyšší než výdaje.{% else %}O tolik byly výdaje vyšší než příjmy. Rozdíl se platí z úspor nebo z půjček.{% endif %}</p>
+    {% set plan = p.revised - v.revised %}
+    <p class="note" style="margin:0">Rozpočet počítal {% if plan < 0 %}se schodkem{% else %}s přebytkem{% endif %} {{ mil(plan|abs) }} mil. Kč.</p>
+  </div>
+</div>
+
+<h2>Výdaje rok od roku</h2>
+{% if closed|length > 1 %}<p class="rz-lead">Od roku {{ closed[0] }} do roku {{ closed[-1] }} se skutečné výdaje změnily z {{ mil(tot[closed[0]].vydaje.actual) }} na {{ mil(tot[closed[-1]].vydaje.actual) }} mil. Kč (bez přepočtu na inflaci).</p>{% endif %}
+<p class="rz-legend"><span><i class="k-plan"></i>rozpočet po změnách</span><span><i class="k-spent"></i>skutečnost</span>{% if (as_of[years[-1]].month, as_of[years[-1]].day) != (12, 31) %}<span><i class="k-now"></i>{{ years[-1] }}: zatím</span>{% endif %}</p>
+{{ columns(chart[0], chart[1], 240) }}
+<p class="note">Celý sloupec je rozpočet se všemi změnami během roku, tmavá část to, co se opravdu zaplatilo.</p>
+
+{% macro tabulka(skupiny, kam, prvni) %}
+<div class="rz-ov-wrap">
+<table class="ledger rz-ov">
+  <thead><tr><th scope="col">{{ prvni }}</th><th scope="col" class="num-cell nowrap">Rozpočet <span class="rz-unit">mil. Kč</span></th><th scope="col" class="nowrap" style="width:30%">Podíl na rozpočtu</th><th scope="col" class="num-cell nowrap">Skutečnost <span class="rz-unit">mil. Kč</span></th><th scope="col" class="nowrap">Plnění</th></tr></thead>
+  <tbody>
+  {% for g in skupiny if g.plan >= 50 or g.actual >= 50 %}
+    <tr><td><a href="{{ base }}/{{ kam }}?rok={{ year }}#g-{{ g.key }}" style="font-weight:600">{{ g.name }}</a></td><td class="num-cell rz-ov-plan">{{ g.plan_label }}</td>
+      <td class="rz-ov-s" style="vertical-align:middle"><div class="rz-meter"><span class="rz-bar"><i style="width:{{ g.share }}%"></i></span><span style="font-weight:700">{{ g.share if g.share else '<1' }} %</span></div></td>
+      <td class="num-cell rz-ov-a" data-u="skutečnost{{ zatim }}">{{ g.actual_label }}</td><td class="rz-ov-p" style="vertical-align:middle;width:14%"><div class="rz-meter"><span class="rz-bar thin{{ ' zatim' if running }}"><i style="width:{{ [g.pct, 100]|min }}%"></i></span><span style="font-size:.9rem;color:var(--ink-2)">{{ g.pct }} %</span></div></td><td class="rz-ov-m"><div class="rz-ov-mh"><a href="{{ base }}/{{ kam }}?rok={{ year }}#g-{{ g.key }}"><b>{{ g.name }}</b></a><span><b>{{ g.share if g.share else '<1' }} %</b> rozpočtu</span></div><span class="rz-combo" role="img" aria-label="{{ g.share }} procent rozpočtu, plnění {{ g.pct }} procent"><i style="width:{{ [g.share, 1]|max }}%"><i class="{{ 'zatim' if running }}" style="width:{{ [g.pct, 100]|min }}%"></i></i></span><p>rozpočet {{ g.plan_label }}, skutečnost{{ zatim }} {{ g.actual_label }} mil. Kč ({{ g.pct }} %)</p></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+<h2>Za co se platí</h2>
+<p class="rz-lead">Odvětví jsou stejná pro každou obec v Česku. Klikněte na odvětví a uvidíte konkrétní účely.</p>
+{{ tabulka(vydaje, 'vydaje', 'Odvětví') }}
+
+<h2>Odkud peníze jsou</h2>
+{{ tabulka(prijmy, 'prijmy', 'Druh příjmu') }}
+
+{% include "rozpocet/obec/_zdroj.html" %}
+{% endblock %}

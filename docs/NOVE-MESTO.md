@@ -35,18 +35,13 @@ Blok `portal` (vzor v šabloně): `nazev`, `zkratka`, `url`, `kontakt`, `spravce
 barva značky (`znacka.barva`) a `priklad_ulice` (ulice, která ve městě opravdu je, pro nápovědu
 hledání). Logo `auto` vygeneruje monogram ze zkratky.
 
-## 3. Sekce, které jinde zatím nejdou
+## 3. Sekce
 
-```yaml
-sekce:
-  rozpocet: {zapnuto: false}
-```
-
-Rozpočet zatím čte jen rozklikávací rozpočet Pardubic. U jiného města `petka config validate`
-upozorní, že sekce zapnutá zůstala. Ostatní sekce fungují kdekoli:
+Všechny sekce fungují v kterémkoli městě. Co nechcete, vypnete (`sekce: {uzavirky: {zapnuto: false}}`):
 
 | Sekce | Odkud bere data | Co potřebuje v konfiguraci |
 |---|---|---|
+| Rozpočet | Monitor státní pokladny | IČO obce (`uzemi.obec.ico`); od kterého roku: `rozpocet: {od: 2018}` |
 | Ulice | RÚIAN | nic (`uzemi`) |
 | Doprava (uzavírky) | NDIC, celá ČR | `NDIC_URL`, `NDIC_USER`, `NDIC_PASSWORD` v `.env` (předplatné ŘSD); bez nich se úloha přeskočí |
 | Místa | OpenStreetMap | nic (`uzemi.obec.nazev`, `mapa.max`) |

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Rozpočet{% endblock %}
+{% block hero %}{% from "_portal.html" import band %}{{ band('Kolik město utrácí a za co?', 'Příjmy a výdaje podle výkazů, které obec posílá státu.') }}{% endblock %}
+{% block main %}
+<p class="lead">Rozpočet se do portálu ještě nestáhl. Objeví se tu po prvním běhu úlohy, nejpozději do druhého dne.</p>
+<p>Mezitím ho najdete v <a href="{{ source_url }}">Monitoru státní pokladny</a>.</p>
+{% endblock %}

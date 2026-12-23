@@ -150,7 +150,7 @@ Co v ní **před spuštěním vyplnit nebo ověřit** (u Ústí):
 | `uzemi.mapa.pmtiles` | jméno souboru mapového podkladu (krok 5) | jinak budou mapy bez podkladu |
 | `organy[].mandatu` | počty členů, u Ústí ověřit **RM (9)** a **ZMO Střekov (15)** | počty se zobrazují v metodice |
 | `sekce.usneseni.od` | od kdy brát usnesení (`2022-10-01`) | starší dokumenty se nestahují ani neposílají modelu |
-| `sekce.<sekce>.zapnuto` | vypnout, co nechcete (`rozpocet` je u Ústí vypnutý, viz kap. 11) | |
+| `sekce.<sekce>.zapnuto` | vypnout, co nechcete | |
 
 Kontrola souboru (hlásí i prázdný kontakt, správce a chybějící mapu):
 
@@ -389,8 +389,6 @@ Před ostrým (veřejným) spuštěním navíc:
 
 **Chybí nebo je vypnuté:**
 
-- **Rozpočet:** sekce zatím umí jen pardubický rozklikávací rozpočet; pro Ústí čeká na napojení
-  Monitoru státní pokladny. V `usti.yaml` je vypnutá.
 - **Uzavírky:** potřebují předplatné NDIC.
 - **Hlasování a docházka zastupitelů:** Ústí a obvody zveřejňují jen přijatá usnesení bez
   hlasování, takže stránky zastupitelů zůstanou prázdné, dokud nebudou k dispozici zápisy s hlasováním.

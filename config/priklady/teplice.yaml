@@ -20,7 +20,7 @@ portal:
 # Z `petka mesto Teplice` (RÚIAN): 7 katastrálních území, bez městských obvodů,
 # web je tedy o celé obci (`weby` netřeba).
 uzemi:
-  obec: {id: teplice, nazev: Teplice, v: v Teplicích, genitiv: Teplic, ruian: 567442}   # ico: doplnit
+  obec: {id: teplice, nazev: Teplice, v: v Teplicích, genitiv: Teplic, ruian: 567442, ico: "00266621"}
   mapa:
     pmtiles: map/teplice.pmtiles       # stáhne `petka mapa stahnout` (návod, krok 5)
     obec: [13.764, 50.609, 13.883, 50.680]
@@ -46,8 +46,7 @@ organy: []
 #    mandatu: 11                       # ověřit
 
 sekce:
-  # Rozpočet zatím čte jen rozklikávací rozpočet Pardubic; jinde ho nechte vypnutý.
-  rozpocet: {zapnuto: false}
+  rozpocet: {od: 2018}              # Monitor státní pokladny podle IČO obce
   # Úřední deska pro lidi: id zdrojů desek níže (po odkomentování):
   # uredni-deska: {zdroje: [deska-mesto]}
 

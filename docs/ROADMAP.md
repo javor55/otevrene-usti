@@ -20,7 +20,7 @@
 | Ulice a obvody (RÚIAN) | ČÚZK, kódy obce a obvodů | malá |
 | Uzavírky | NDIC, filtr oblasti | malá |
 | Smlouvy | Registr smluv / Hlídač státu | malá až střední (sekce je zatím jen plánovaná) |
-| Rozpočet | Monitor státní pokladny místo GORDIC | střední |
+| Rozpočet | hotovo: Monitor státní pokladny pro kteroukoli obec | – |
 | Usnesení a hlasování | zápisy na webu města, jiný formát PDF a kvorum | střední |
 | Podněty, parkování, čištění, odpady | zjistit, co v Ústí existuje | nové adaptéry |
 

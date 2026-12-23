@@ -68,14 +68,14 @@
 {% set gt = gtotal if clen else v.revised %}{% set noun = 'kapitolu' if clen else 'odvětví' %}
 {% if clen %}<p class="rz-lead">Kapitoly obvodu, jak je rozpočet členěný v materiálech pro zastupitelstvo. Klikněte na kapitolu a uvidíte její závazné ukazatele.</p>
 {% else %}<p class="rz-lead">Odvětví podle státní rozpočtové skladby, stejná pro každou obec, takže se dají srovnávat s jinými obvody. Klikněte na odvětví a uvidíte konkrétní účely i jednotlivé faktury.</p>{% endif %}
-<div style="overflow-x:auto">
+<div class="rz-ov-wrap">
 <table class="ledger rz-ov">
   <thead><tr><th scope="col">{{ 'Kapitola' if clen else 'Odvětví' }}</th><th scope="col" class="num-cell nowrap">Rozpočet <span class="rz-unit">mil. Kč</span></th><th scope="col" class="nowrap" style="width:30%">Podíl na rozpočtu</th><th scope="col" class="num-cell nowrap">Skutečnost <span class="rz-unit">mil. Kč</span></th><th scope="col" class="nowrap">Čerpání</th></tr></thead>
   <tbody>
   {% for g in groups %}
     <tr><td><a href="{{ base }}/oblasti?rok={{ year }}{{ cq }}#g-{{ g.key }}" style="font-weight:600">{{ g.name }}</a></td><td class="num-cell rz-ov-plan">{{ g.plan_label }}</td>
       <td class="rz-ov-s" style="vertical-align:middle"><div class="rz-meter"><span class="rz-bar"><i style="width:{{ g.share }}%"></i></span><span style="font-weight:700">{{ g.share if g.share else '<1' }} %</span></div></td>
-      <td class="num-cell rz-ov-a" data-u="skutečnost{{ zatim }}">{{ g.actual_label }}</td><td class="rz-ov-p" style="vertical-align:middle;width:14%"><div class="rz-meter"><span class="rz-bar thin{{ ' zatim' if running }}"><i style="width:{{ [g.pct, 100]|min }}%"></i></span><span style="font-size:.9rem;color:var(--ink-2)">{{ g.pct }} %</span></div></td><td class="rz-ov-m"><div class="rz-ov-mh"><b>{{ g.name }}</b><span><b>{{ g.share if g.share else '<1' }} %</b> rozpočtu</span></div><span class="rz-combo" role="img" aria-label="{{ g.share }} procent rozpočtu, z toho vyčerpáno {{ g.pct }} procent"><i style="width:{{ [g.share, 1]|max }}%"><i class="{{ 'zatim' if running }}" style="width:{{ [g.pct, 100]|min }}%"></i></i></span><p>rozpočet {{ g.plan_label }}, skutečnost{{ zatim }} {{ g.actual_label }} mil. Kč ({{ g.pct }} % vyčerpáno)</p></td></tr>
+      <td class="num-cell rz-ov-a" data-u="skutečnost{{ zatim }}">{{ g.actual_label }}</td><td class="rz-ov-p" style="vertical-align:middle;width:14%"><div class="rz-meter"><span class="rz-bar thin{{ ' zatim' if running }}"><i style="width:{{ [g.pct, 100]|min }}%"></i></span><span style="font-size:.9rem;color:var(--ink-2)">{{ g.pct }} %</span></div></td><td class="rz-ov-m"><div class="rz-ov-mh"><a href="{{ base }}/oblasti?rok={{ year }}{{ cq }}#g-{{ g.key }}"><b>{{ g.name }}</b></a><span><b>{{ g.share if g.share else '<1' }} %</b> rozpočtu</span></div><span class="rz-combo" role="img" aria-label="{{ g.share }} procent rozpočtu, z toho vyčerpáno {{ g.pct }} procent"><i style="width:{{ [g.share, 1]|max }}%"><i class="{{ 'zatim' if running }}" style="width:{{ [g.pct, 100]|min }}%"></i></i></span><p>rozpočet {{ g.plan_label }}, skutečnost{{ zatim }} {{ g.actual_label }} mil. Kč ({{ g.pct }} % vyčerpáno)</p></td></tr>
   {% endfor %}
   </tbody>
 </table>

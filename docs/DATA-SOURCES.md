@@ -19,7 +19,7 @@ Joby jsou popsané v [`deploy/`](../deploy/) a jejich rozvrhy v sekci [Joby](#jo
 | [Usnesení a hlasování](#usnesení-a-hlasování) | ÚMO Pardubice V, pardubice.eu | PDF zápisů, čtení přes Claude API | `update`, denně 6:15 | `config/usneseni/members.yaml` | jen PDF, jmenovité hlasování chybí |
 | [Úřední deska](#úřední-deska) | město, pardubice.eu | oficiální export OFN (JSON-LD) | `deska-update` | polidštěné texty schvaluje člověk | jen magistrát a MO V |
 | [Uzavírky](#uzavírky) | ŘSD, NDIC | DATEX II, HTTP PULL s předplatným | `doprava-update`, po 10 min | – | lokace TMC nejdou zveřejnit |
-| [Rozpočet](#rozpočet) | město, GORDIC | export Excel z ReportViewer | `rozpocet-update` | kapitoly z xls ekonomického odboru | bez kapitol a ukazatelů, CSV vypnuté |
+| [Rozpočet](#rozpočet) | Monitor státní pokladny; Pardubice GORDIC | export Excel z ReportViewer | `rozpocet-update` | kapitoly z xls ekonomického odboru | bez kapitol a ukazatelů, CSV vypnuté |
 | [Místa](#místa) | OpenStreetMap, All The Places, weby | Overpass, CC0 feed, JSON-LD | `mista-update`, `mista-doplnky` | `data/mista/hodiny.json` | úplnost neznámá |
 | [Ulice a obvody](#ulice-a-obvody) | ČÚZK, RÚIAN | prohlížecí služba ArcGIS | `ulice-update` | – | – |
 | [Mapové podklady](#mapové-podklady) | OSM, Protomaps, ČÚZK | výřez pmtiles | ručně | – | datum výřezu nikde |
@@ -107,6 +107,20 @@ Ručně se job pustí z CronJobu, např. `kubectl -n otevrena-petka create job -
   tabulky lokací nedovoluje jejich obsah zveřejnit.
 
 ## Rozpočet
+
+Odkud se bere, určuje `sekce.rozpocet.adapter`.
+
+### `monitor` (výchozí, kterákoli obec)
+
+- **Odkud:** [Monitor státní pokladny](https://monitor.statnipokladna.gov.cz/) Ministerstva financí, otevřená data
+  výkazu FIN 2-12 M, řádky s IČO obce (`uzemi.obec.ico`). Měsíční soubory za celou republiku, asi 25 MB; stáhnou se jen
+  při změně. Roky od `sekce.rozpocet.od` (výchozí posledních osm).
+- **Co je k dispozici:** příjmy a výdaje po paragrafech a položkách, schválený rozpočet, rozpočet po změnách, skutečnost.
+- **Vady:** bez dodavatelů, faktur a kapitol; zpoždění zhruba měsíc; obvody bez vlastního IČO jsou sloučené s městem. Malé
+  obce posílají výkaz jen čtvrtletně, pak se vezme poslední měsíc, ve kterém jsou.
+- Podrobně o formátu a konsolidaci: [rozpocet-reserse.md](rozpocet-reserse.md).
+
+### `gordic` (jen Pardubice)
 
 - **Odkud:** rozklikávací rozpočet města (GORDIC, Reporting Services nad GINIS)
   [rozpocet.pardubice.eu](https://rozpocet.pardubice.eu/gordic/Rozpocet/), MO V jako pseudo-IČO

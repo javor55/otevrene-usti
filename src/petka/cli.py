@@ -124,11 +124,9 @@ def config_cmd(a) -> int:
           f"obvodů {len(u.obvody)}, webů {len(u.weby) or 1}, orgánů {len(c.organy)}, "
           f"vypnuté sekce: {', '.join(k for k, s in c.sekce.items() if not s.zapnuto) or 'žádné'}")
     if c.sekce_zapnuta("rozpocet"):
-        from .rozpocet import source as budget
-        units = {o.id for o in c.uzemi.obvody} | {c.uzemi.obec.id}
-        if not units & set(budget.UNITS):
-            print("  pozor: sekce rozpocet zatím umí jen rozklikávací rozpočet Pardubic; "
-                  "pro jiné město ji vypněte (sekce: rozpocet: {zapnuto: false})", file=sys.stderr)
+        from .rozpocet.section import problems
+        for text in problems(c):
+            print(f"  pozor: {text}", file=sys.stderr)
     od = (getattr(c.sekce.get("usneseni"), "model_extra", None) or {}).get("od")
     if od:
         import datetime as dt

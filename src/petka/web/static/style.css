@@ -963,6 +963,9 @@ body > footer { flex-shrink: 0; }
   .rz-chg li { padding: .6rem .5rem; }
 }
 @media (max-width: 600px) { .ledger.rz-ov .rz-ov-s .rz-meter span:last-child { width: auto; white-space: nowrap; } }
+/* the table bleeds to the edges of a phone (.ledger), a scrolling wrapper would cut it */
+.rz-ov-wrap { overflow-x: auto; }
+@media (max-width: 600px) { .rz-ov-wrap { overflow: visible; } }
 .ledger.rz-ov .rz-ov-m { display: none; }
 @media (max-width: 600px) {
   .ledger.rz-ov tr { display: block; padding: .8rem .6rem; }

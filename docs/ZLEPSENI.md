@@ -263,3 +263,15 @@ selhané úloze se dozvěděl jen z databáze.
 
 **Zatím ne:** při použití nové konfigurace web pár sekund neodpovídá (jeden proces). Se dvěma kopiemi webu by se
 musela restartovat každá zvlášť.
+
+## 16. Rozpočet kterékoli obce (23. 12. 2026)
+
+**Co:** `/finance/rozpocet` ukazuje příjmy a výdaje města po odvětvích, účelech a druzích, rok proti roku i ve vývoji, stejná
+data v korunách dává `/api/v1/rozpocet`. Stačí IČO obce. U Ústí roky 2018 až říjen 2026, včetně obvodů.
+
+**Proč:** otázka „kolik město utrácí a za co“ zůstávala bez odpovědi všude kromě Pardubic. Výkaz FIN 2-12 M posílá státu
+každá obec stejně, takže jeden adaptér stačí pro všechny. Převody mezi vlastními účty vynecháváme: jinak by Ústí v roce
+2024 „utratilo“ 11,3 miliardy místo 3,3.
+
+**Zatím ne:** přepočet na obyvatele a na inflaci, srovnání s jinými městy (data na to máme, chybí rozhodnutí, s kým
+srovnávat), dodavatelé (registr smluv) a nástroj pro MCP.

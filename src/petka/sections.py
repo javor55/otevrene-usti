@@ -5,7 +5,7 @@ without code is only metadata here. The header navigation groups them itself (pe
 
 from .ankety.section import SECTION as ANKETY
 from .mista.section import SECTION as MISTA
-from .rozpocet.section import SECTION as ROZPOCET
+from .rozpocet.section import ADAPTERS, SECTION as ROZPOCET
 from . import config
 from .section import Section
 from .ulice.section import SECTION as ULICE
@@ -39,7 +39,9 @@ def config_errors(cfg) -> list[tuple[str, str]]:
     return [*((f"sekce.{k}", f"neznámá sekce; známé jsou {', '.join(sorted(BUILTIN))}, vlastní sekce potřebuje `typ`")
               for k, s in cfg.sekce.items() if not s.typ and k not in BUILTIN),
             *((f"sekce.{k}", "tento slug má sekce s kódem; vlastní sekci pojmenujte jinak")
-              for k, s in cfg.sekce.items() if s.typ and k in BUILTIN)]
+              for k, s in cfg.sekce.items() if s.typ and k in BUILTIN),
+            *(("sekce.rozpocet.adapter", f"neznámý adaptér {s.adapter!r}, známé jsou {', '.join(ADAPTERS)}")
+              for k, s in cfg.sekce.items() if k == "rozpocet" and s.adapter not in (None, *ADAPTERS))]
 
 
 _cfg = config.get()

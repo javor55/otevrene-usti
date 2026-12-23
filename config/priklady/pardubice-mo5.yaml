@@ -91,6 +91,7 @@ sekce:
   usneseni:
     clenove: config/usneseni      # registr členů (members.yaml z volby.cz), funkce, varianty jmen
     data: data/usneseni           # zkontrolovaná data z obrazu: zkopírují se do DATA_DIR
+  rozpocet: {adapter: gordic}         # rozklikávací rozpočet Pardubic (kapitoly, faktury); jinde `monitor`
   mista:
     hodiny: data/mista/hodiny.json    # ruční seznam otevíracích dob úřadů a institucí (docs/mista.md)
   uredni-deska:

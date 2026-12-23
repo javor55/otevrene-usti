@@ -1,0 +1,4 @@
+<div class="rz-src">
+  <div><b>Odkud čísla bereme</b><p>Z <a href="{{ source_url }}">Monitoru státní pokladny</a> Ministerstva financí. Jde o výkaz, který {{ obec.nazev }} posílá státu každý měsíc. V Monitoru se objeví zhruba za měsíc. Stejná data v korunách jsou v <a href="/api/v1/rozpocet?rok={{ year }}">API</a>.</p></div>
+  <div><b>Co v nich je</b><p>Peníze celého města{% if obvody_v_cislech %} včetně městských obvodů{% endif %}. Převody mezi vlastními účty{% if obvody_v_cislech %}, fondy a obvody{% else %} a fondy{% endif %} nepočítáme, jinak by tu stejné peníze byly dvakrát. Dodavatele ani jednotlivé faktury výkaz neobsahuje. Závazný je vždy rozpočet a závěrečný účet, které schválilo zastupitelstvo.</p></div>
+</div>

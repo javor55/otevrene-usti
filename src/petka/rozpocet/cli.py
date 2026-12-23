@@ -8,12 +8,17 @@ from ..section import Command
 
 def _args(p) -> None:
     from .. import obvody
-    p.add_argument("--unit", default=obvody.DEFAULT.id, metavar="mo5|mmp|all")
+    p.add_argument("--unit", default=obvody.DEFAULT.id, metavar="mo5|mmp|all", help="gordic adapter only")
     p.add_argument("years", nargs="*", type=int, metavar="ROK")
 
 
 def update(a) -> int:
-    from . import jobs, source
+    from . import jobs, monitor, source
+    from .section import adapter
+    if adapter() == "monitor":
+        report = monitor.update(a.years or None)
+        print(json.dumps(report, ensure_ascii=False, indent=1, default=str))
+        return 1 if report["failures"] else 0
     units = list(source.UNITS) if a.unit == "all" else [a.unit]
     if any(u not in source.UNITS for u in units):
         print(f"unknown unit, use one of: {', '.join(source.UNITS)}, all", file=sys.stderr)
@@ -37,10 +42,11 @@ def kapitoly_import(a) -> int:
 
 COMMANDS = [
     Command("rozpocet-update",
-            "download the city's rozklikávací rozpočet (GORDIC) for the unit's due years (or the given "
-            "ones) and replace changed years (idempotent)", update, _args),
+            "download the budget for the due years (or the given ones) and replace changed years (idempotent): "
+            "Monitor státní pokladny, or the city's rozklikávací rozpočet (sekce.rozpocet.adapter: gordic)",
+            update, _args),
     Command("rozpocet-kapitoly",
-            "import a monthly Čerpání rozpočtu (.xls from the ekonomický odbor) as the year's kapitoly "
+            "gordic adapter: import a monthly Čerpání rozpočtu (.xls from the ekonomický odbor) as the year's kapitoly "
             "and závazné ukazatele, into data/rozpocet/kapitoly/<rok>.json",
             kapitoly_import, lambda p: p.add_argument("file", metavar="SOUBOR.xls")),
 ]
