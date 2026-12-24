@@ -60,6 +60,8 @@ je, co z toho je v `config/priklady/usti.yaml`.
   `deska-*` a `zpravy-*` obvodů vypnout (`zapnuto: false`), stažené záznamy zůstanou.
 - Obvody nemají vlastní IČO (všechny 00081531); Registr smluv a Monitor je slučují s městem.
   IČO 06216137 u Severní Terasy v konfiguraci je třeba ověřit.
+- Weby obvodů 24. 12. 2026 nepřijímaly spojení z cloudových serverů, z běžného prohlížeče fungovaly (o den dřív šly stáhnout
+  i z cloudu). Server portálu proto raději v Česku ([NASAZENI.md](NASAZENI.md#1-co-budete-potřebovat)).
 - `nestemice.cz` **není** web obvodu (generované zprávy); oficiální je `nestemice.eu`.
 
 ### Zdroje

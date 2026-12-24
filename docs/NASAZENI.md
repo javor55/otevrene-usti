@@ -21,6 +21,20 @@ Na konci je [kontrolní seznam před spuštěním](#10-kontrolní-seznam-před-s
 | Odchozí internet | weby města a obvodů, ČÚZK, OpenStreetMap a další zdroje | seznam v [kroku 9](#9-když-něco-nejde) |
 | Klíč k AI (Claude, OpenAI, Mistral, Gemini) nebo vlastní Ollama | nepovinný | bez něj vše běží, jen chybí srozumitelné karty úřední desky a názvy či shrnutí usnesení (krok 3) |
 
+**Kde má server stát.** Weby úřadů nemusí pouštět servery z ciziny nebo z velkých datacenter. U Ústí se 24. 12. 2026 weby
+obvodů otevřely v běžném prohlížeči, ale z GitHub Codespaces a z dalšího cloudu ne. Vyberte proto raději server v Česku a
+hned po přihlášení ověřte, že na zdroje dosáhne (`000` = spojení neprošlo):
+
+```sh
+for h in www.usti.cz www.mesto-ul.cz www.nestemice.eu www.severni-terasa.cz www.strekov.cz; do
+  curl -s -o /dev/null -m 30 -w "$h %{http_code}\n" https://$h/cz/
+done
+```
+
+**Vyzkoušet bez serveru** jde v GitHub Codespaces: na stránce repozitáře *Code → Codespaces → Create codespace*, v terminálu
+postup z [README](../README.md#rychlé-spuštění) a v záložce *Ports* otevřít port 8080. Funguje i `/admin`. Hodí se na prohlídku, ne na
+veřejný web: při nečinnosti se vypne a část zdrojů z něj nemusí být dostupná.
+
 ## 2. Příprava serveru
 
 ```sh
