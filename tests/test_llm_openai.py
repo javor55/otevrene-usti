@@ -112,6 +112,25 @@ def test_other_errors_are_not_retried_into_silence(monkeypatch):
     assert len(seen) == 3
 
 
+def test_gemini_ways(monkeypatch):
+    """Gemini names the schema differently when it refuses it, says in the body how long to wait and
+    counts its thinking only in the total."""
+    slept, seen = [], []
+    monkeypatch.setattr(llm.time, "sleep", slept.append)
+    busy = '[{"error": {"code": 429, "details": [{"@type": "RetryInfo", "retryDelay": "34.5s"}]}}]'
+    ok = _ok('{"nazev": "x"}')
+    ok[1]["usage"]["total_tokens"] = 400
+    totals = llm.track_usage()
+    a = _adapter([(429, busy), (400, '[{"error": {"code": 400, "message": "The specified schema has too many states"}}]'), ok], seen)
+    assert a.structured("Systém", "U", SCHEMA) == {"nazev": "x"}
+    assert slept == [34.5] and seen[2]["body"]["response_format"] == {"type": "json_object"}
+    assert (totals["input"], totals["output"]) == (120, 280)
+    # the daily limit: no hours of waiting, the job says what happened and tries again next time
+    with pytest.raises(llm.LLMError, match="429"):
+        _adapter([(429, busy.replace("34.5s", "40000s"))], []).structured("S", "U", SCHEMA)
+    assert slept == [34.5]
+
+
 def test_pdfs_go_as_text_or_as_page_images(tmp_path):
     seen = []
     a = _adapter([_ok('{"nazev": "x"}')], seen)

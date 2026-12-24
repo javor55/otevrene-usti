@@ -18,6 +18,7 @@ import functools
 import json
 import logging
 import os
+import re
 import subprocess
 import tempfile
 import threading
@@ -275,6 +276,7 @@ OPENAI_URLS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
     "ollama": "http://localhost:11434/v1",
 }
+MAX_WAIT = 90             # seconds a call waits when the service says it has had enough
 PDF_TEXT_MIN = 300        # fewer non-space characters than this: a scan, sent as page images
 
 
@@ -349,7 +351,8 @@ class OpenAICompatible(LLM):
         try:
             res = self._post(body, max_tokens)
         except LLMError as e:
-            if "response_format" not in str(e) and "json_schema" not in str(e):
+            # „response_format“ (OpenAI, Mistral), „response_schema“ or „the specified schema…“ (Gemini)
+            if "response_format" not in str(e) and not (" 400:" in str(e) and "schema" in str(e).lower()):
                 raise
             # a service without JSON schemas: the schema goes into the prompt, the answer is checked here
             log.warning("%s: no json_schema support, schema in the prompt", self.backend)
@@ -375,8 +378,10 @@ class OpenAICompatible(LLM):
                 self._tokens_param = "max_completion_tokens"     # OpenAI's newer models
                 continue
             if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
-                time.sleep(float(r.headers.get("retry-after") or 2 ** (attempt + 2)))
-                continue
+                wait = _retry_after(r) or 2 ** (attempt + 2)
+                if wait <= MAX_WAIT:          # longer: a daily limit, the next run of the job tries again
+                    time.sleep(wait)
+                    continue
             if r.status_code >= 400:
                 raise LLMError(f"{self.backend} {r.status_code}: {r.text[:2000]}")
             return r.json()
@@ -386,7 +391,9 @@ class OpenAICompatible(LLM):
         import jsonschema
         u = res.get("usage") or {}
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0      # part of prompt_tokens
-        _add_usage({"input_tokens": (u.get("prompt_tokens") or 0) - cached, "output_tokens": u.get("completion_tokens"),
+        # Gemini leaves its thinking out of completion_tokens, though it is paid for: only the total has it
+        output = max(u.get("completion_tokens") or 0, (u.get("total_tokens") or 0) - (u.get("prompt_tokens") or 0))
+        _add_usage({"input_tokens": (u.get("prompt_tokens") or 0) - cached, "output_tokens": output,
                     "cache_read_input_tokens": cached})
         choice = (res.get("choices") or [{}])[0]
         msg = choice.get("message") or {}
@@ -405,6 +412,13 @@ class OpenAICompatible(LLM):
         except jsonschema.ValidationError as e:
             raise LLMError(f"answer does not match the schema: {e.message} at {list(e.absolute_path)}") from e
         return out
+
+
+def _retry_after(r) -> float | None:
+    """How many seconds the service asks to wait: the header, or Gemini's „retryDelay“ in the body."""
+    m = re.fullmatch(r"\s*([\d.]+)\s*", r.headers.get("retry-after") or "") or \
+        re.search(r'"retryDelay":\s*"([\d.]+)s"', r.text)
+    return float(m.group(1)) if m else None
 
 
 def _image_part(data: bytes, media: str) -> dict:

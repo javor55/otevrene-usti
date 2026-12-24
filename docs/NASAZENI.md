@@ -110,6 +110,12 @@ Claude není povinný. Aplikace umí každou službu s rozhraním „chat comple
 | Ollama (vlastní server) | `LLM_BACKEND=ollama`, `LLM_MODEL=…`, `LLM_BASE_URL=http://<server>:11434/v1` |
 | vLLM a cokoli jiného | `LLM_BACKEND=openai`, `LLM_MODEL=…`, `LLM_BASE_URL=https://…/v1`, případně `LLM_API_KEY` |
 
+**Gemini:** předplatné Google AI Pro nebo Ultra platí pro aplikaci Gemini, portál potřebuje **klíč API** z
+[AI Studia](https://aistudio.google.com/apikey). K předplatnému ale Google dává měsíční kredit, který jde na placený klíč
+uplatnit ([podmínky](https://aistudio.google.com/docs/google-ai-plans)). Bezplatný klíč stačí na zkoušku pár
+oznámení, má ale nízké limity a [podmínky Googlu](https://ai.google.dev/gemini-api/terms) pro aplikace zpřístupněné lidem v EU
+dovolují jen placenou službu. Pro veřejný portál tedy placený klíč. Model např. `gemini-3.8-flash`.
+
 `LLM_MODEL` je název modelu, jak ho uvádí služba. Po nastavení vyzkoušet jedním dotazem:
 
 ```sh
@@ -142,6 +148,8 @@ zpracuje všechna usnesení. Na zkoušku ho proto dejte jen jednomu příkazu (`
 read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY        # vložit klíč, Enter; nikam se nezapíše
 docker compose run --rm -e ANTHROPIC_API_KEY web petka deska-auto deska-ruzne-123 deska-ruzne-124
 ```
+
+S jinou AI stejně, jen s proměnnými z tabulky výše (např. `-e LLM_BACKEND=gemini -e LLM_MODEL=… -e LLM_API_KEY`).
 
 Karty, které prošly kontrolou, jsou hned na úřední desce, ostatní čekají v `/admin/deska`.
 
