@@ -74,6 +74,8 @@ class Zdroj(_Model):
     licence: str | None = Field(None, description="Licence dat; bez ní se záznamy neexportují jako otevřená data.")
     citace: str | None = Field(None, description="Jak zdroj citovat.")
     stranka: str | None = Field(None, description="Stránka zdroje pro lidi.")
+    vynechat: list[str] = Field(default_factory=list,
+        description="Položky, které se vůbec neuloží: regulární výrazy hledané v titulku, bez ohledu na velikost písmen.")
     neukladat: list[str] = Field(default_factory=list,
                                  description="Atributy, které se nikdy neuloží (osobní údaje).")
     min_podil: float = Field(0.7, ge=0, le=1,
@@ -86,6 +88,17 @@ class Zdroj(_Model):
     def _cron(cls, v):
         from ..beh.cron import check
         return check(v)
+
+    @field_validator("vynechat")
+    @classmethod
+    def _regex(cls, v):
+        import re
+        for pattern in v:
+            try:
+                re.compile(pattern)
+            except re.error as e:
+                raise ValueError(f"vynechat: neplatný regulární výraz „{pattern}“ ({e})") from None
+        return v
 
     @model_validator(mode="after")
     def _mapping_needed(self):

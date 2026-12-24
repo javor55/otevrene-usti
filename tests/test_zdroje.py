@@ -521,3 +521,24 @@ def test_records_of_a_removed_or_switched_off_source_are_only_an_archive(monkeyp
 def test_a_failed_download_is_explained_in_czech(status, says):
     out = jobs.zkusit(zdroj("json"), client=fake(b"", status=status))
     assert says in out["chyba"] and "error" not in out["chyba"]
+
+
+MUNIPOLIS = """<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>
+<item><title>Svoz odpadu</title><link>https://ex.org/nastenka/1</link><guid>1</guid><pubDate>Wed, 23 Dec 2026 07:11:43 +0100</pubDate>
+<description><![CDATA[<p>Neblokujte&nbsp;stání!<br />Zejména <b>22.</b> prosince.</p><ul><li>Papír</li><li>Plast</li></ul><script>x()</script><img src="https://ex.org/a.png">]]></description></item>
+<item><title>Jen obrázek</title><link>https://ex.org/nastenka/2</link><guid>2</guid><description><![CDATA[<img src="https://ex.org/b.webp">]]></description></item>
+<item><title>VYŘEŠILI jsme pro vás</title><link>https://ex.org/nastenka/3</link><guid>3</guid><description>Pan Novák: bude ořezáno</description></item>
+</channel></rss>"""
+
+
+def test_html_texts_are_plain_and_unwanted_items_left_out():
+    z = zdroj("rss", mapovani={"klic": "guid", "titulek": "title", "text": "description", "url": "link"}, vynechat=["^vyřešili jsme"])
+    a, b = formaty.records(MUNIPOLIS.encode(), z)
+    assert a.text == "Neblokujte stání!\nZejména 22. prosince.\nPapír\nPlast"
+    assert (b.titulek, b.text) == ("Jen obrázek", None)
+    assert formaty.bez_html("výška < 3 m a > 1 m") == "výška < 3 m a > 1 m"
+
+
+def test_a_wrong_pattern_of_left_out_items_is_said_at_once():
+    with pytest.raises(ValueError, match="vynechat"):
+        zdroj("rss", mapovani={"titulek": "title"}, vynechat=["(neuzavřená"])

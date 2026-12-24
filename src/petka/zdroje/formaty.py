@@ -297,6 +297,32 @@ def _str(value: Any) -> str | None:
     return s or None
 
 
+_TAG = re.compile(r"</?[a-z][a-z0-9]*(\s[^<>]*)?/?>", re.I)
+_BLOCK = {"p", "div", "br", "li", "ul", "ol", "tr", "table", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"}
+
+
+def bez_html(s: str | None) -> str | None:
+    """A text a source gives as HTML (most RSS descriptions) as plain text, a paragraph a line;
+    pictures and scripts are gone. Text without tags stays as it is („a < b“)."""
+    if not s or not _TAG.search(s):
+        return s
+    import lxml.html
+    root = lxml.html.fragment_fromstring(s, create_parent="div")
+    out = []
+
+    def walk(el):
+        if not isinstance(el.tag, str) or el.tag in ("script", "style"):
+            out.append(el.tail or "")
+            return
+        out.append(("\n" if el.tag in _BLOCK else "") + (el.text or ""))
+        for child in el:
+            walk(child)
+        out.append(("\n" if el.tag in _BLOCK else "") + (el.tail or ""))
+    walk(root)
+    lines = (" ".join(line.split()) for line in "".join(out).splitlines())
+    return "\n".join(line for line in lines if line) or None
+
+
 def _ofn_board(item: dict, z: Zdroj) -> dict:
     """The OFN Úřední deska profile: fields of one `informace`. `typ` is the kind of notice
     (uredni_deska.source.kind): a delivery (`doruceni`) names its addressee, so once it is taken
@@ -317,7 +343,8 @@ def _ofn_board(item: dict, z: Zdroj) -> dict:
 
 
 def record(item: Any, z: Zdroj) -> Zaznam | None:
-    """The record of one item, None when it has no title nor text (nothing to show)."""
+    """The record of one item, None when it has no title nor text (nothing to show)
+    or the source leaves it out (`vynechat`)."""
     m = z.mapovani
     if z.stahovani.format == "ofn-uredni-deska":
         f = _ofn_board(item, z)
@@ -332,8 +359,10 @@ def record(item: Any, z: Zdroj) -> Zaznam | None:
                 f["lon"], f["lat"] = g["coordinates"][:2]
             elif g:
                 f["atributy"]["geometrie"] = g
-    titulek, text = _str(f.get("titulek")), _str(f.get("text"))
+    titulek, text = _str(f.get("titulek")), bez_html(_str(f.get("text")))
     if not titulek and not text:
+        return None
+    if any(re.search(v, titulek or "", re.I) for v in z.vynechat):
         return None
     attrs = {k: v for k, v in f["atributy"].items() if v not in (None, "", []) and k not in z.neukladat}
     if isinstance(attrs.get("dokumenty"), list):

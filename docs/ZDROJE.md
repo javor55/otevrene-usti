@@ -32,6 +32,7 @@ zdroje:
       lon: location.lon
       adresa: location.address
       atributy: {porada: organizer.name, cena: price}
+    vynechat: ["^Vyřešili jsme"]   # položky, které se neuloží: regulární výraz hledaný v titulku
     neukladat: [kontakt_osoba]     # atributy, které se nikdy neuloží (osobní údaje)
 ```
 
@@ -48,7 +49,7 @@ zdroje:
 | `html` | **povinně** CSS selektor položky: `table.deska tr[data-id]`, `ul.akce > li` | CSS selektor v položce: `h3 a` (text), `a@href` (atribut), `@data-id` (atribut položky), `.` (text položky); odkazy se doplní na úplné adresy |
 | `ofn-uredni-deska` | `informace[*]` | **nic není potřeba**: profil zná OFN Úřední deska |
 
-Text v OFN tvaru `{"cs": "…"}` se čte sám. Data se čtou z ISO 8601, RSS (RFC 822)
+Text v OFN tvaru `{"cs": "…"}` se čte sám. Z textu v HTML (popisy v RSS) zůstane čistý text bez obrázků. Data se čtou z ISO 8601, RSS (RFC 822)
 i českého zápisu `1. 2. 2026 10:00`.
 
 ### Příklad: úřední deska jako HTML tabulka

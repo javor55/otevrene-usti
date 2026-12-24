@@ -89,7 +89,8 @@ je, co z toho je v `config/priklady/usti.yaml`.
 | Investice | mapová aplikace Významné projekty (`mapy.usti.cz/APPS/projekty/`, metadata `MetadataLegendy/SluzbyVrstvyPodklMapy.aspx?kod=82&typ=wab`) | ArcGIS | ověřeno katalog | najít REST službu v metadatech |
 | Akce | kalendář `usti.cz/cz/volny-cas/kalendar-akci.html` (RSS?), Knihovna ÚK RSS | HTML, RSS | odkaz | ověřit adresu RSS |
 | Zprávy | aktuality města `usti.cz/cz/rss-kanal-statutarniho-mesta-usti-nad-labem.html`, obvodů `…/cz/rss-kanal.html` (WebJET, 10 posledních) | RSS | **vyzkoušeno 20. 12.** (Střekov má v kanálu neošetřené `&`, čtečka to snese) | `zpravy-mesto`, `zpravy-umo-mesto`, `-nestemice`, `-terasa`, `-strekov`; autor (jméno, e-mail) se neukládá |
-| Podněty | Munipolis ÚMO město `mesto-ul.munipolis.cz/vypis-podnetu-a-zavad` | HTML | ověřeno | **ne**: v textech jména občanů |
+| Zprávy do mobilu | Munipolis města `usti.munipolis.cz/rss` (asi 47 zpráv za dva měsíce) | RSS | **vyzkoušeno 24. 12.** Účty obvodů (`mesto-ul.`, `strekov.munipolis.cz`) skončily 18. 12. 2026, město je sloučilo do svého | `zpravy-munipolis` |
+| Podněty | Munipolis, `…/vypis-podnetu-a-zavad` | HTML | ověřeno | **ne**: v textech jména občanů; odpovědi „Vyřešili jsme pro vás“ se z RSS vynechávají |
 | Volby | ČSÚ v NKOD | CSV, XML | odkaz | – |
 
 Licence: weby města, GIS ani profil zadavatele otevřenou licenci neuvádějí. Na portálu se

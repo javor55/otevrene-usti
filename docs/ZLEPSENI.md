@@ -354,3 +354,15 @@ nepodařilo stáhnout.
 
 **Zatím ne:** Oznámení magistrátu se k obvodům nepřiřazují podle ulic, jsou u celého města. Totéž oznámení vyvěšené na dvou
 deskách se ukáže dvakrát.
+
+## 23. Zprávy, které město posílá přes Munipolis
+
+**Co:** Zdroj `zpravy-munipolis` bere veřejný RSS kanál města v aplikaci Munipolis (svoz odpadu, dopravní omezení, výpadky,
+akce, otevírací doby) do Novinek a do Mého přehledu. Zdroje nově umějí `vynechat` položky podle titulku a z popisů v HTML
+udělají čistý text. Jiné město s Munipolis přidá jen svou adresu `https://<obec>.munipolis.cz/rss`.
+
+**Proč:** Část informací dává město jen tam, a kdo aplikaci nemá, se k nim nedostane. Odpovědi na jednotlivé podněty lidí
+(„Vyřešili jsme pro vás“) se neukládají: zahltily by přehled a mohou obsahovat osobní údaje.
+
+**Zatím ne:** Posílání zpráv z portálu do Munipolis. Umí si načíst RSS obce, takže by stačilo zadat adresu `/novinky.rss`, ale
+nastavit to může jen správce účtu města. Nezveřejněné rozhraní aplikace (`api.munipolis.com`) portál nepoužívá.

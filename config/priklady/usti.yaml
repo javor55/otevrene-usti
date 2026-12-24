@@ -206,6 +206,18 @@ zdroje:
     stahovani: {url: "https://www.usti.cz/cz/rss-kanal-statutarniho-mesta-usti-nad-labem.html", format: rss}
     mapovani: *zpravy
     po_zmizeni: ponechat               # kanál ukazuje jen posledních pár zpráv
+  # Munipolis: co město posílá lidem do mobilu (výluky, odpad, akce, výpadky). Účty obvodů tam skončily
+  # 18. 12. 2026, vše je v kanálu města. Odpovědi na podněty lidí se neukládají: šum a možné osobní údaje.
+  - id: zpravy-munipolis
+    nazev: Munipolis města
+    druh: zprava
+    rozvrh: "17 6-22 * * *"
+    stranka: https://usti.munipolis.cz/
+    citace: "Statutární město Ústí nad Labem, Munipolis"
+    stahovani: {url: "https://usti.munipolis.cz/rss", format: rss}
+    mapovani: *zpravy
+    vynechat: ["^Vyřešili jsme pro vás"]
+    po_zmizeni: ponechat               # kanál drží jen poslední dva měsíce
   - id: zpravy-umo-mesto
     nazev: Aktuality ÚMO Ústí nad Labem-město
     druh: zprava

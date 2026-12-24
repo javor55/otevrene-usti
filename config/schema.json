@@ -1222,6 +1222,14 @@
           "description": "Stránka zdroje pro lidi.",
           "title": "Stranka"
         },
+        "vynechat": {
+          "description": "Položky, které se vůbec neuloží: regulární výrazy hledané v titulku, bez ohledu na velikost písmen.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Vynechat",
+          "type": "array"
+        },
         "neukladat": {
           "description": "Atributy, které se nikdy neuloží (osobní údaje).",
           "items": {
