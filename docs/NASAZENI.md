@@ -278,6 +278,11 @@ návštěvníka zahodit a doplnit je až po přihlášení. Samotné `X-Auth-Use
 **Bez HTTPS** (jen zkouška na vlastním počítači): `docker compose up -d --build`, web je pak na
 <http://localhost:8080>.
 
+**Server, který ještě nemá doménu:** port 8080 zveřejněný Dockerem firewall `ufw` nezastaví a heslo do `/admin` by šlo
+po síti nešifrovaně. Do `.env` proto dejte `PORT=127.0.0.1:8080`, spusťte `docker compose up -d --build` a na svém
+počítači otevřete tunel `ssh -L 8080:localhost:8080 root@<IP serveru>`. Web je pak u vás na <http://localhost:8080>, dokud je
+tunel otevřený. S doménou se přejde na HTTPS sestavu výše, data zůstanou.
+
 ## 7. První naplnění daty
 
 Plánovač po startu začne sám, ale první běh je lepší spustit ručně a sledovat:
