@@ -88,6 +88,14 @@ def search(q: str = "", jen_jednotka: bool = True, active: bool = True, kind: st
         return with_related([_row(r) for r in rows], conn), total
 
 
+def od(den) -> list[dict]:
+    """Notices posted since `den` and still up, newest first (Co je nového, /novinky)."""
+    with db.pool().connection() as conn:
+        rows = conn.execute(f"""SELECT {COLUMNS} FROM notices n WHERE n.removed_at IS NULL AND {NOT_MEMBER}
+                                AND n.published >= %s ORDER BY n.published DESC, n.id DESC""", (den,)).fetchall()
+    return [_row(r) for r in rows]
+
+
 def notice(nid: str) -> dict | None:
     with db.pool().connection() as conn:
         r = conn.execute(f"SELECT {COLUMNS} FROM notices n WHERE n.id = %s", (nid,)).fetchone()

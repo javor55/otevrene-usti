@@ -561,6 +561,8 @@ body > footer { flex-shrink: 0; }
 .deska-kinds .muted { font-size: .85rem; }
 .notices .row { grid-template-columns: 6.5rem minmax(0, 1fr) 11rem; }
 .notices h3 { line-height: 1.3; }
+.news-town { margin: 2.5rem 0 0; border-top: 2px solid var(--ink); padding-top: 1rem; }
+.news-town summary { cursor: pointer; font-weight: 650; font-size: 1.1rem; padding: .4rem 0; }
 .notice-day { display: block; font-weight: 700; font-size: 1.05rem; font-stretch: 90%; white-space: nowrap; }
 .notice-year { display: block; font-size: .85rem; color: var(--muted); }
 .notice-board { display: block; margin-top: .35rem; font-size: .8rem; color: var(--ink-2); line-height: 1.25; }

@@ -1,6 +1,7 @@
 """API of configured sources and their records: /api/v1/zdroje, /api/v1/zaznamy (JSON, GeoJSON)."""
 
 import datetime as dt
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -11,6 +12,7 @@ from ..obvody import ObvodParam
 from ..spolecne import cas
 from . import queries
 
+log = logging.getLogger(__name__)
 api = APIRouter(prefix="/api/v1", tags=["Zdroje a záznamy"])
 
 
@@ -76,11 +78,52 @@ def zdroj_nazvy() -> dict[str, str]:
     return {z.id: z.nazev for z in config.get().zdroje}
 
 
-def novinky(obvod, dnes: dt.date | None = None) -> list[dict]:
+def _kdy(r: dict) -> dt.datetime:
+    return r["zverejneno"] or r["prvni"]
+
+
+def z_desky(obvod, od: dt.date) -> list[dict]:
+    """Notices of the úřední deska in the shape of records. The task `deska` keeps them in a table of
+    their own, so without this they'd be missing among the news. In plain words where there is a card;
+    a delivery without the addressee's name (as in the section's RSS)."""
+    from .. import obvody
+    from ..uredni_deska import queries as deska
+    from ..uredni_deska.source import BY_ID
+    out = []
+    for n in deska.od(od):
+        b = BY_ID.get(n["board"])
+        if b is None:                          # a board the configuration doesn't have any more
+            continue
+        if b.obvod:
+            units = [b.obvod.id]
+        else:                                  # the city's board: the web's own obvod when it names it
+            units = [obvody.DEFAULT.id] if n["vlastni"] and not obvody.DEFAULT.whole_town else []
+        if units and not obvod.matches(units):
+            continue
+        d = n["digest"]
+        if n["kind"] == "doruceni":
+            title, text = "Doručení písemnosti veřejnou vyhláškou", None
+        else:
+            title, text = (d["headline"], d["summary"]) if d else (n["title"], None)
+        out.append({"zdroj": n["board"], "klic": n["id"], "druh": "oznameni", "titulek": title, "text": text,
+                    "url": f"/radnice/uredni-deska/{n['id']}", "plati_od": None, "plati_do": n["valid_until"], "adresa": None,
+                    "zverejneno": dt.datetime.combine(n["published"], dt.time(), cas.pasmo()), "prvni": n["first_seen"],
+                    "jednotky": units})
+    return out
+
+
+def novinky(obvod, dnes: dt.date | None = None, deska: bool = True) -> list[dict]:
     """The records first seen or published in the last NOVINKY_DNY days, newest first, each with
-    the name of its source and the page of the own section that shows it (if any)."""
-    dnes = dnes or cas.dnes()
-    rows = queries.hledat("", None, None, obvod, True, dnes - dt.timedelta(days=NOVINKY_DNY), NOVINKY_MAX, 0, jen_nove=True)
+    the name of its source and the page of the own section that shows it (if any). `deska`: with the
+    notices of the úřední deska (the front page has a box of its own for them)."""
+    from ..sections import enabled
+    from ..uredni_deska.source import BY_ID
+    od = (dnes or cas.dnes()) - dt.timedelta(days=NOVINKY_DNY)
+    rows = queries.hledat("", None, None, obvod, True, od, NOVINKY_MAX, 0, jen_nove=True)
+    if enabled("uredni-deska"):
+        rows = [r for r in rows if r["zdroj"] not in BY_ID]      # a board downloaded by hand: not twice
+        if deska:
+            rows = sorted([*rows, *z_desky(obvod, od)], key=_kdy, reverse=True)[:NOVINKY_MAX]
     cfg = config.get()
     names = zdroj_nazvy()
     from ..nav import PATHS
@@ -93,20 +136,31 @@ def novinky(obvod, dnes: dt.date | None = None) -> list[dict]:
     return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"]), "sekce_url": shows.get(r["zdroj"])} for r in rows]
 
 
+def vypadky(obvod) -> list[str]:
+    """Names of the scheduled sources of these news whose last download failed or never ran: „nic
+    nového“ would not be true for them."""
+    runs = queries.behy()
+    return [z.nazev for z in config.get().zdroje if z.zapnuto and z.rozvrh and not runs.get(z.id, {}).get("ok")
+            and (obvod.whole_town or obvod.matches(z.jednotky))]
+
+
 @pages.get("/novinky", response_class=HTMLResponse)
 def novinky_page(request: Request, obvod: ObvodParam):
     from itertools import groupby
 
     from ..web.render import tpl
     try:
-        rows, chyba = novinky(obvod), None
+        rows, bez, chyba = novinky(obvod), vypadky(obvod), None
     except Exception:          # no database: say so instead of an error page
-        rows, chyba = [], "Novinky se teď nepodařilo načíst."
-    day = lambda r: (r["zverejneno"] or r["prvni"]).date() if hasattr(r["zverejneno"] or r["prvni"], "date") \
-        else (r["zverejneno"] or r["prvni"])
-    dny = [(d, list(g)) for d, g in groupby(rows, key=day)]
+        log.exception("novinky")
+        rows, bez, chyba = [], [], "Novinky se teď nepodařilo načíst."
+    po_dnech = lambda rr: [(d, list(g)) for d, g in groupby(rr, key=lambda r: cas.mistni(_kdy(r)).date())]
+    # an obvod's page shows its own news; those for the whole town apart, or every obvod looks the same
+    vlastni = rows if obvod.whole_town else [r for r in rows if r["jednotky"]]
+    mesto = [] if obvod.whole_town else [r for r in rows if not r["jednotky"]]
     return tpl.TemplateResponse(request, "zdroje/novinky.html", {
-        "dny": dny, "chyba": chyba, "obvod_filtr": obvod, "pocet": len(rows), "dni": NOVINKY_DNY,
+        "dny": po_dnech(vlastni), "dny_mesto": po_dnech(mesto), "pocet_mesto": len(mesto), "chyba": chyba,
+        "obvod_filtr": obvod, "pocet": len(vlastni), "dni": NOVINKY_DNY, "vypadky": bez,
         "zdroje": [z for z in config.get().zdroje if z.zapnuto]})
 
 
@@ -123,7 +177,7 @@ def novinky_rss(request: Request, obvod: ObvodParam):
         when = r["zverejneno"] or r["prvni"]
         if not isinstance(when, dt.datetime):
             when = dt.datetime.combine(when, dt.time(8), dt.UTC)
-        link = r["url"] or (base + r["sekce_url"] if r["sekce_url"] else base + "/novinky")
+        link = base + r["url"] if (r["url"] or "").startswith("/") else r["url"] or (base + r["sekce_url"] if r["sekce_url"] else base + "/novinky")
         items.append(f"""<item><title>{escape(r["titulek"] or "Bez názvu")}</title><link>{escape(link)}</link>"""
                      f"""<guid isPermaLink="false">{escape(base + "/zaznam/" + r["zdroj"] + "/" + r["klic"])}</guid>"""
                      f"""<description>{escape((r["text"] or "")[:500])}</description><category>{escape(r["zdroj_nazev"])}</category>"""

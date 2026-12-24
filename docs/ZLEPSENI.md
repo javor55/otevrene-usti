@@ -341,3 +341,16 @@ z něj. A přepínač na portálu bez jazykového modelu sliboval něco, co tam 
 oznámení by web do konce dávky neukázal nic, a po vyčerpání kreditu by se dál zkoušelo každé oznámení zvlášť.
 
 **Zatím ne:** Psát víc karet najednou. Zrychlilo by to první běh, ale naráželo by na limity služby a hůř se hlídá útrata.
+
+## 22. Novinky obvodu ukazují obvod
+
+**Co:** Do Novinek (i do RSS) patří oznámení z úředních desek, s lidským názvem tam, kde je karta. Po výběru obvodu jsou nahoře
+jen jeho vlastní novinky a zprávy pro celé město jsou pod nimi, sbalené s počtem. Když se zdroj naposledy nestáhl, stránka ho
+jmenuje.
+
+**Proč:** Oznámení stahuje úloha `deska` do vlastní tabulky a Novinky ji nečetly, i když slibovaly všechny zdroje. Obvody pak
+ukazovaly téměř totéž, zprávy města, a přepínač působil jako rozbitý. „Nic nového“ navíc nebyla pravda, když se web obvodu
+nepodařilo stáhnout.
+
+**Zatím ne:** Oznámení magistrátu se k obvodům nepřiřazují podle ulic, jsou u celého města. Totéž oznámení vyvěšené na dvou
+deskách se ukáže dvakrát.

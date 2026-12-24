@@ -73,6 +73,14 @@ try:
                          VALUES ('kalendar', %s, 'akce', %s, now() - %s * interval '1 day', 50.66, 14.03, %s, '{}',
                                  'aktivni', now(), now(), now())''',
                       (f"a{i}", f"Koncert číslo {i}", i, ["strekov"] if i % 2 else []))
+        # the boards' notices live in a table of their own (the task `deska`)
+        c.execute("DELETE FROM notices WHERE id LIKE 'nov-%'")
+        for board in ("deska-nestemice", "deska-vyhlasky"):
+            c.execute("INSERT INTO notice_boards (id, name, url, page) VALUES (%s, %s, '', '') ON CONFLICT DO NOTHING", (board, board))
+            for i, age in enumerate((1, 40)):
+                c.execute('''INSERT INTO notices (id, board, url, title, published, kind, vlastni)
+                             VALUES (%s, %s, 'https://example.org/x', %s, current_date - %s, 'ostatni', true)''',
+                          (f"nov-{board}-{i}", board, f"Vyvěšeno {board} {i}", age))
         c.commit()
 except Exception:
     ok = False
@@ -90,8 +98,12 @@ out = {
 if ok:
     out.update(page1=rows("/mesto/akce"), page2=rows("/mesto/akce?strana=2"), search=rows("/mesto/akce?q=koncert+12"),
                nestemice=rows("/mesto/akce?obvod=nestemice"), strekov=rows("/mesto/akce?obvod=strekov&strana=2"),
+               deska_nestemice=t.get("/novinky?obvod=nestemice").text, deska_strekov=t.get("/novinky?obvod=strekov").text,
                novinky=rows("/novinky"), novinky_nestemice=rows("/novinky?obvod=nestemice"),
                rss=t.get("/novinky.rss").text.count("<item>"), v_hlavicce='href="/novinky"' in t.get("/").text)
+    with db.connect() as c:
+        c.execute("DELETE FROM notices WHERE id LIKE 'nov-%'")
+        c.commit()
 print(json.dumps(out))
 """
 
@@ -115,5 +127,12 @@ def test_own_section_is_a_page_of_its_area(tmp_path):
     assert r["nestemice"] == 18          # the records for the whole town
     assert r["strekov"] == 5             # all 35 concern Střekov: 30 + 5
     # Co je nového: the last 14 days of every source (days 0…14), in the header, also as RSS
-    assert (r["novinky"], r["novinky_nestemice"], r["rss"]) == (15, 8, 15)
+    # and the two fresh notices of the boards
+    assert (r["novinky"], r["novinky_nestemice"], r["rss"]) == (17, 10, 17)
+    # an obvod's own news first, those for the whole town apart
+    own, town = r["deska_nestemice"].split("<details class=\"news-town\">")
+    assert "Vyvěšeno deska-nestemice 0" in own and "Koncert" not in own and "/radnice/uredni-deska/nov-deska-nestemice-0" in own
+    assert "Novinky pro celé město (9)" in town and "Vyvěšeno deska-vyhlasky 0" in town and "Koncert číslo 2" in town
+    assert "deska-nestemice 1" not in own + town and "Vyvěšeno deska-nestemice" not in r["deska_strekov"]
+    assert "Koncert číslo 1<" in r["deska_strekov"].split("<details class=\"news-town\">")[0]
     assert r["v_hlavicce"]

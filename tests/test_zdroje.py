@@ -466,12 +466,14 @@ def test_a_record_without_a_link_has_none_on_the_page(monkeypatch):
     from fastapi.testclient import TestClient
 
     from petka.web.app import app
-    from petka.zdroje import queries
+    from petka.zdroje import queries, web
     now = dt.datetime.now(dt.UTC)
     row = {"zdroj": "test", "klic": "1", "druh": "akce", "titulek": "Bez odkazu", "text": None, "url": None, "zverejneno": now,
            "plati_od": None, "plati_do": None, "lat": None, "lon": None, "adresa": None, "jednotky": [], "atributy": {},
            "odvozeno": {}, "stav": "aktivni", "prvni": now, "zmeneno": now}
     monkeypatch.setattr(queries, "hledat", lambda *a, **k: [row])
+    monkeypatch.setattr(web, "z_desky", lambda *a: [])
+    monkeypatch.setattr(web, "vypadky", lambda *a: [])
     assert "<h3>Bez odkazu</h3>" in TestClient(app).get("/novinky").text
 
 

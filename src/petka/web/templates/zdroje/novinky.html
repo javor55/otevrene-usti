@@ -2,22 +2,7 @@
     by day, newest first; the obvod filter and an RSS feed of the same list. -#}
 {% extends "base.html" %}
 {% from "_portal.html" import band %}
-{% block title %}Co je nového{% endblock %}
-{% block description %}Co je nového {{ TOWN.v }}: všechny zdroje portálu {{ SITE_NAME }} na jednom místě, po dnech, i jako RSS.{% endblock %}
-{% block head %}<link rel="alternate" type="application/rss+xml" title="{{ SITE_NAME }} – co je nového" href="/novinky.rss{% if not obvod_filtr.whole_town %}?obvod={{ obvod_filtr.ids|join(',') }}{% endif %}">{% endblock %}
-{% block hero %}{{ band('Co je nového', 'Všechno, co se za posledních ' ~ dni ~ ' dní objevilo ve zdrojích města, na jednom místě.') }}{% endblock %}
-{% block main %}
-<div class="prose wide">
-{% if TOWN_OBVODY|length > 1 %}
-<nav class="switch" aria-label="Obvod" style="margin:0 0 1.5rem">
-  <a href="/novinky"{% if obvod_filtr.whole_town %} aria-current="true"{% endif %}>Celé město</a>
-  {% for o in TOWN_OBVODY %}<a href="/novinky?obvod={{ o.id }}"{% if o.id in obvod_filtr.ids %} aria-current="true"{% endif %}>{{ o.abbr }}</a>{% endfor %}
-</nav>
-{% endif %}
-
-{% if chyba %}<p role="alert">{{ chyba }}</p>
-{% elif not dny %}<p>Za posledních {{ dni }} dní nic nového. Zdroje se kontrolují podle svého rozvrhu.</p>
-{% else %}
+{% macro seznam(dny) %}
 {% for d, rows in dny %}
 <h2>{{ d|d }}</h2>
 <ol class="rows notices">
@@ -36,6 +21,32 @@
   {% endfor %}
 </ol>
 {% endfor %}
+{% endmacro %}
+{% block title %}Co je nového{% endblock %}
+{% block description %}Co je nového {{ TOWN.v }}: všechny zdroje portálu {{ SITE_NAME }} na jednom místě, po dnech, i jako RSS.{% endblock %}
+{% block head %}<link rel="alternate" type="application/rss+xml" title="{{ SITE_NAME }} – co je nového" href="/novinky.rss{% if not obvod_filtr.whole_town %}?obvod={{ obvod_filtr.ids|join(',') }}{% endif %}">{% endblock %}
+{% block hero %}{{ band('Co je nového', 'Všechno, co se za posledních ' ~ dni ~ ' dní objevilo ve zdrojích města, na jednom místě.') }}{% endblock %}
+{% block main %}
+<div class="prose wide">
+{% if TOWN_OBVODY|length > 1 %}
+<nav class="switch" aria-label="Obvod" style="margin:0 0 1.5rem">
+  <a href="/novinky"{% if obvod_filtr.whole_town %} aria-current="true"{% endif %}>Celé město</a>
+  {% for o in TOWN_OBVODY %}<a href="/novinky?obvod={{ o.id }}"{% if o.id in obvod_filtr.ids %} aria-current="true"{% endif %}>{{ o.abbr }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+{% if vypadky %}<p class="note">Naposledy se nepodařilo stáhnout: {{ vypadky|join(', ') }}. Novinky odtud tu mohou chybět.</p>{% endif %}
+{% if chyba %}<p role="alert">{{ chyba }}</p>
+{% elif obvod_filtr.whole_town %}
+{% if dny %}{{ seznam(dny) }}{% else %}<p>Za posledních {{ dni }} dní nic nového. Zdroje se kontrolují podle svého rozvrhu.</p>{% endif %}
+{% else %}
+{% if dny %}{{ seznam(dny) }}{% else %}<p>Za posledních {{ dni }} dní nic nového, co by se týkalo jen tohoto obvodu.</p>{% endif %}
+{% if dny_mesto %}
+<details class="news-town">
+  <summary>Novinky pro celé město ({{ pocet_mesto }})</summary>
+  {{ seznam(dny_mesto) }}
+</details>
+{% endif %}
 {% endif %}
 
 <p class="row-meta">Odebírat: <a href="/novinky.rss{% if not obvod_filtr.whole_town %}?obvod={{ obvod_filtr.ids|join(',') }}{% endif %}">RSS</a>

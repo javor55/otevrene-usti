@@ -103,7 +103,7 @@ def _news(request: Request) -> list[dict]:
         return []
     from ..zdroje.web import novinky
     try:
-        return novinky(obvody.ObvodFilter.only(request.state.obvod.id))[:NEWS]
+        return novinky(obvody.ObvodFilter.only(request.state.obvod.id), deska=False)[:NEWS]
     except Exception:
         return []
 
