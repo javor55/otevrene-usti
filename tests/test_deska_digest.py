@@ -258,3 +258,22 @@ def test_an_unavailable_document_is_a_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(digest, "notices", lambda jen_jednotka: [LINKED])
     report = digest.auto(store=cards.CardStore(tmp_path / "data", work=tmp_path / "work"), reviewer=object())
     assert [r["state"] for r in report] == ["chyba"] and "502" in report[0]["error"]
+
+
+def test_cards_are_handed_over_one_by_one_and_a_dead_service_stops_the_run(tmp_path, monkeypatch):
+    """A first run over hundreds of notices takes hours: each card is shown when it is done, and a
+    service that is down or out of credit isn't asked hundreds of times."""
+    many = [LINKED | {"id": f"deska-ruzne-{i}", "title": f"Oznámení {i}"} for i in range(12)]
+    monkeypatch.setattr(digest, "notices", lambda jen_jednotka: many)
+    tried, shown = [], []
+
+    def settle(g, **kw):
+        tried.append(g[0]["id"])
+        if len(tried) in (1, 4):
+            return {"id": g[0]["id"], "state": "vydano"}
+        raise RuntimeError("gemini 429: out of credit")
+    monkeypatch.setattr(digest, "_settle", settle)
+    report = digest.auto(store=cards.CardStore(tmp_path / "data", work=tmp_path / "work"), writer=object(),
+                         reviewer=object(), done=lambda row: shown.append((row["id"], len(tried))))
+    assert shown == [(tried[0], 1), (tried[3], 4)]
+    assert len(tried) == 4 + digest.FAILS_IN_A_ROW == len(report)

@@ -331,3 +331,13 @@ nepíše a oznámení zůstane v úředním znění. Dokud portál žádnou kart
 z něj. A přepínač na portálu bez jazykového modelu sliboval něco, co tam nebylo.
 
 **Zatím ne:** Dokumenty ve Wordu se nečtou. Na živých dokumentech Ústí to ještě ověřit: 24. 12. 2026 web města neodpovídal.
+
+## 21. První přepis stovek oznámení je vidět průběžně
+
+**Co:** Každá hotová karta úřední desky jde na web hned, ne až po doběhnutí celé dávky. Výpis říká, kolikátá karta se píše,
+že se čeká na model a jak dlouho odpověď trvala. Po pěti chybách za sebou se dávka zastaví a zbytek zkusí příští běh.
+
+**Proč:** Na prvním ostrém serveru s Gemini trvala jedna odpověď přes pět minut a vypadalo to jako zaseknutí. Se stovkami
+oznámení by web do konce dávky neukázal nic, a po vyčerpání kreditu by se dál zkoušelo každé oznámení zvlášť.
+
+**Zatím ne:** Psát víc karet najednou. Zrychlilo by to první běh, ale naráželo by na limity služby a hůř se hlídá útrata.

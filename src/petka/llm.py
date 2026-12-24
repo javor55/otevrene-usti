@@ -372,14 +372,19 @@ class OpenAICompatible(LLM):
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         http = self._http or httpx.Client(timeout=900)
         for attempt in range(4):
+            # an answer takes minutes at times; without a word of it the job looks stuck
+            log.info("%s %s: dotaz odeslán, čekám na odpověď (může trvat i několik minut)", self.backend, body["model"])
+            start = time.monotonic()
             r = http.post(f"{self.base_url}/chat/completions", headers=headers,
                           json={**body, self._tokens_param: max_tokens})
+            log.info("%s: odpověď %s za %.0f s", self.backend, r.status_code, time.monotonic() - start)
             if r.status_code == 400 and self._tokens_param == "max_tokens" and "max_completion_tokens" in r.text:
                 self._tokens_param = "max_completion_tokens"     # OpenAI's newer models
                 continue
             if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
                 wait = _retry_after(r) or 2 ** (attempt + 2)
                 if wait <= MAX_WAIT:          # longer: a daily limit, the next run of the job tries again
+                    log.info("%s: služba je zaneprázdněná nebo na limitu, zkusím to znovu za %.0f s", self.backend, wait)
                     time.sleep(wait)
                     continue
             if r.status_code >= 400:
@@ -401,8 +406,7 @@ class OpenAICompatible(LLM):
             raise LLMError(f"refused: {msg['refusal']}")
         if choice.get("finish_reason") == "length":
             raise LLMError("output truncated at max_tokens")
-        log.info("llm %s model=%s in=%s out=%s", self.backend, res.get("model"), u.get("prompt_tokens"),
-                 u.get("completion_tokens"))
+        log.info("llm %s model=%s in=%s out=%s", self.backend, res.get("model"), u.get("prompt_tokens"), output)
         text = msg.get("content") or ""
         if isinstance(text, list):          # some services answer in parts
             text = "".join(c.get("text", "") for c in text if isinstance(c, dict))

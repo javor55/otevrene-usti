@@ -50,6 +50,17 @@ def bootstrap() -> None:
 PREVIEW = "{url}/admin/deska/{id}"
 
 
+def _show(row: dict) -> None:
+    """A finished card goes to the pages at once: a first run over hundreds of notices takes hours."""
+    from .. import db
+    from . import digest
+    try:
+        with db.connect() as conn, conn.transaction():
+            digest.load(conn)
+    except Exception:       # the card is saved; the load at the end of the run tries again
+        log.exception("%s: card not loaded yet", row.get("id"))
+
+
 def auto(a) -> int:
     """Write, check, publish or hold (digest.auto); tells the run (petka.beh) what came out and
     what waits for a person, and with a database at hand loads the cards right away."""
@@ -63,7 +74,7 @@ def auto(a) -> int:
         print(json.dumps({"skipped": "no model: ANTHROPIC_API_KEY, LLM_BACKEND=claude-cli or LLM_BACKEND+LLM_MODEL (docs/NASAZENI.md)", "failures": []}))
         return 0
     digest.Z_WEBU = getattr(a, "z_webu", False)
-    report = digest.auto(ids=a.ids or None)
+    report = digest.auto(ids=a.ids or None, done=_show if os.environ.get("DATABASE_URL") else None)
     print(json.dumps(report, ensure_ascii=False, indent=1))
     b = current()
     by = lambda s: [r for r in report if r.get("state") == s]      # noqa: E731

@@ -112,7 +112,8 @@ def test_other_errors_are_not_retried_into_silence(monkeypatch):
     assert len(seen) == 3
 
 
-def test_gemini_ways(monkeypatch):
+def test_gemini_ways(monkeypatch, caplog):
+    caplog.set_level("INFO", logger="petka.llm")
     """Gemini names the schema differently when it refuses it, says in the body how long to wait and
     counts its thinking only in the total."""
     slept, seen = [], []
@@ -125,6 +126,7 @@ def test_gemini_ways(monkeypatch):
     assert a.structured("Systém", "U", SCHEMA) == {"nazev": "x"}
     assert slept == [34.5] and seen[2]["body"]["response_format"] == {"type": "json_object"}
     assert (totals["input"], totals["output"]) == (120, 280)
+    assert "čekám na odpověď" in caplog.text and "zkusím to znovu za 34 s" in caplog.text and "out=280" in caplog.text
     # the daily limit: no hours of waiting, the job says what happened and tries again next time
     with pytest.raises(llm.LLMError, match="429"):
         _adapter([(429, busy.replace("34.5s", "40000s"))], []).structured("S", "U", SCHEMA)
