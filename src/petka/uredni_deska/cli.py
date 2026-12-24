@@ -68,8 +68,9 @@ def auto(a) -> int:
     b = current()
     by = lambda s: [r for r in report if r.get("state") == s]      # noqa: E731
     out, wait, err, joined = by("vydano"), by("ceka"), by("chyba"), by("pripojeno")
+    bare = by("bez_dokumentu")
     parts = [f"vydáno {len(out)}"] + ([f"čeká {len(wait)}"] if wait else []) + \
-        ([f"připojeno {len(joined)}"] if joined else []) + ([f"chyba {len(err)}"] if err else [])
+        ([f"připojeno {len(joined)}"] if joined else []) + ([f"bez čitelného dokumentu {len(bare)}"] if bare else []) + ([f"chyba {len(err)}"] if err else [])
     b.souhrn(("Nic nového. " if not report else "") + ", ".join(parts) +
              "".join(f"\n✓ {r['id']}: {r.get('headline', '')}" for r in out))
     url = os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")

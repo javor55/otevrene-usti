@@ -6,7 +6,7 @@
 {% block head %}<link rel="alternate" type="application/rss+xml" title="Úřední deska pro lidi – {{ obvod.abbr }}" href="/radnice/uredni-deska/rss.xml">{% endblock %}
 {% block description %}Co právě visí na úřední desce – {{ obvod.label }}{% if not obvod.whole_town %} a magistrát{% endif %}: vyhledávání, archiv sejmutých oznámení, otevřená data a API. Stahováno z oficiálních dat města.{% endblock %}
 {% block hero %}
-{% call band(S.question|jednotka, 'Co úřad vyvěsil a týká se ' ~ ('obvodu' if obvod.momc else 'města') ~ ', srozumitelně a s odkazem na úřední znění, které je vždy závazné.') %}
+{% call band(S.question|jednotka, 'Co úřad vyvěsil a týká se ' ~ ('obvodu' if obvod.momc else 'města') ~ (', srozumitelně a' if karty else ',') ~ ' s odkazem na úřední znění, které je vždy závazné.') %}
 {% call search_box("q", "/radnice/uredni-deska", "Hledat na úřední desce", "Hledat v oznámeních", q) %}
   {% if kde %}<input type="hidden" name="kde" value="{{ kde }}">{% endif %}
   {% if sejmute %}<input type="hidden" name="sejmute" value="1">{% endif %}
@@ -30,6 +30,7 @@
     <a href="{{ url(sejmute='', dlouhodobe='1') }}" {% if long_term %}aria-current="page"{% endif %}>Dlouhodobě</a>
     <a href="{{ url(sejmute='1', dlouhodobe='') }}" {% if not active %}aria-current="page"{% endif %}>Sejmutá</a>
   </nav>
+  {% if karty %}
   <nav class="switch" aria-label="Jak oznámení ukázat">
     <a href="{{ url(zneni='') }}" {% if not official %}aria-current="page"{% endif %}>Polidštěné</a>
     <a href="{{ url(zneni='uredni') }}" {% if official %}aria-current="page"{% endif %}>Úřední</a>
@@ -41,6 +42,7 @@
       <p><b>Úřední</b> je přesně to, co vyvěsil úřad. Úřední název, č. j. a původní PDF najdete i u každého polidštěného oznámení. Závazné je vždy úřední znění.</p>
     </div>
   </details>
+  {% endif %}
 </div>
 {% if kinds|length > 1 or druh %}
 <p class="deska-kinds"><span class="muted">Druh:</span>
@@ -57,7 +59,7 @@
                  else ('vyvěšené' if one else 'vyvěšená' if few else 'vyvěšených') if active else ('sejmuté' if one else 'sejmutá' if few else 'sejmutých') %}
   {%- set where = (', které se týká ' ~ obvod.gen if one else ', která se týkají ' ~ obvod.gen) if jen_jednotka else ' z desky obvodu a magistrátu' %}
   <h2 class="results-head">{% if q %}Hledání „{{ q }}“: {% endif %}{{ total }} {{ what }} oznámení{{ where }}</h2>
-  <p class="note">{% if stats.checked_local %}Staženo z {{ board_hosts }} {{ stats.checked_local|d }} v {{ stats.checked_local.strftime('%H:%M') }}. {% endif %}{% if long_term %}Visí na desce déle než {{ fresh_days }} dní a dál platí: rozpočty a závěrečné účty (musí viset do schválení dalších), směrnice a pravidla, na desce magistrátu i odpovědi na žádosti o informace, které tam město nechává deset i více let. Proto je neukazujeme mezi novými. {% elif active %}Vyvěšená v posledních {{ fresh_days }} dnech a dopravní opatření, která právě platí. {% endif %}{% if not active and stats.since %}Sejmutí zaznamenáváme od {{ stats.since|d }}. {% endif %}Druh oznámení odvozujeme z názvu.{% if not official %} Polidštěné znění připravuje jazykový model a kontroluje druhý běh modelu, sporné karty i člověk; kde ještě není, ukazujeme úřední.{% endif %}</p>
+  <p class="note">{% if stats.checked_local %}Staženo z {{ board_hosts }} {{ stats.checked_local|d }} v {{ stats.checked_local.strftime('%H:%M') }}. {% endif %}{% if long_term %}Visí na desce déle než {{ fresh_days }} dní a dál platí: rozpočty a závěrečné účty (musí viset do schválení dalších), směrnice a pravidla, na desce magistrátu i odpovědi na žádosti o informace, které tam město nechává deset i více let. Proto je neukazujeme mezi novými. {% elif active %}Vyvěšená v posledních {{ fresh_days }} dnech a dopravní opatření, která právě platí. {% endif %}{% if not active and stats.since %}Sejmutí zaznamenáváme od {{ stats.since|d }}. {% endif %}Druh oznámení odvozujeme z názvu.{% if not karty %} Oznámení ukazujeme v úředním znění; přepis do běžné řeči zatím žádné nemá.{% elif not official %} Polidštěné znění připravuje jazykový model a kontroluje druhý běh modelu, sporné karty i člověk; kde ještě není, ukazujeme úřední.{% endif %}</p>
   {% if rows %}
   <ol class="rows notices">
     {% for n in rows %}{% if n.digest and not official %}{{ card(n) }}{% else %}{{ notice(n, icon=True) }}{% endif %}{% endfor %}

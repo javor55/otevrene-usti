@@ -47,6 +47,7 @@ def home(request: Request, q: str = "", kde: str = "", sejmute: str = "", dlouho
 
     return tpl.TemplateResponse(request, "uredni_deska/home.html", {
         **state, "jen_jednotka": jen_jednotka, "active": active, "long_term": long_term, "official": official, "url": url,
+        "karty": queries.has_cards(),
         "more_long_term": more, "fresh_days": queries.FRESH_DAYS,
         "rows": rows, "total": total, "strana": strana, "pages": -(-total // PER_PAGE),
         "kinds": queries.kinds(jen_jednotka, active, split), "stats": queries.stats(), "boards": source.BOARDS, "board_hosts": source.hosts(),

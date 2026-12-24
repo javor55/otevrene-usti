@@ -117,7 +117,7 @@ out = {}
 page = t.get("/data").text
 links = sorted({u.split("#")[0] for u in re.findall(r'href="(/[^"]*)"', page)} - {""})
 out["empty"] = {"links": len(links), "bad": {u: r.status_code for u in links for r in [t.get(u)] if r.status_code >= 400}, "page": page,
-                "home": t.get("/radnice/usneseni").text, "uzavirky": t.get("/verejny-prostor/uzavirky").text, "prehled": t.get("/prehled").text}
+                "home": t.get("/radnice/usneseni").text, "uzavirky": t.get("/verejny-prostor/uzavirky").text, "prehled": t.get("/prehled").text, "deska": t.get("/radnice/uredni-deska").text}
 with db.connect() as c:
     for i, (organ, body, date) in enumerate([("zm", "zmo", "2015-03-02"), ("zmo-strekov", "zmo", "2022-11-01"), ("rmo-strekov", "rmo", "2026-05-04")]):
         c.execute("INSERT INTO meetings (id, body, organ, term, number, kind, date, source_url, source_title, status) "
@@ -169,6 +169,8 @@ def test_portal_of_a_town_without_data_and_after(portal):
     # data that never came are not „nothing goes on“
     assert "se ještě nestáhla" in e["uzavirky"] and "žádná uzavírka neplatí" not in e["uzavirky"]
     assert "První zápisy se teprve zpracovávají" in e["prehled"] and "0 usnesení" not in e["prehled"]
+    # no model, no cards: no view of them is offered
+    assert "Polidštěné" not in e["deska"] and "přepis do běžné řeči zatím žádné nemá" in e["deska"]
     # an export: only the files there are, with size; no votes, so no votes table although its file exists
     assert 'data/resolutions.csv">CSV</a> <span class="muted">2 kB</span>' in r["data"]
     assert "resolutions.json" not in r["data"] and "votes.csv" not in r["data"]

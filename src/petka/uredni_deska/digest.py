@@ -154,14 +154,41 @@ def existing(store: CardStore | None = None) -> set[str]:
 
 # --- attachments -------------------------------------------------------------------------------
 
+class NoDocument(LookupError):
+    """Nothing the model could read hangs with the notice: no card is written from a title alone."""
+
+
+_MAGIC = ((b"%PDF", ".pdf"), (b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"))
+
+
+def _linked_file(c: httpx.Client, n: dict, d: Path) -> Path | None:
+    """The document a notice without attachments links to. A board on a web page often links straight
+    to the file (Ústí: `priloha.php?did=…`), so the type is told by the content, not by the address;
+    a page or another format gives None."""
+    have = [p for _, ext in _MAGIC if (p := d / f"{n['id']}-1{ext}").exists()]
+    if have or not n.get("url"):
+        return have[0] if have else None
+    r = c.get(n["url"])
+    r.raise_for_status()
+    ext = next((e for magic, e in _MAGIC if r.content.lstrip()[:8].startswith(magic)), None)
+    if ext is None:
+        return None
+    p = d / f"{n['id']}-1{ext}"
+    p.write_bytes(r.content)
+    return p
+
+
 def download(group: list[dict], d: Path) -> list[Path]:
-    """The group's attachments (PDFs) into `d` (the leader's scratch directory); returns local
-    paths. A file already there is not fetched again."""
+    """The group's attachments (PDFs) into `d` (the leader's scratch directory), or the document the
+    notice itself links to; returns local paths. A file already there is not fetched again."""
     d.mkdir(parents=True, exist_ok=True)
     paths = []
     with httpx.Client(timeout=60, headers=source.HEADERS, follow_redirects=True) as c:
         for n in group:
-            for i, a in enumerate(n.get("attachments") or []):
+            if not n.get("attachments"):
+                paths += [p] if (p := _linked_file(c, n, d)) else []
+                continue
+            for i, a in enumerate(n["attachments"]):
                 url = a.get("url") or ""
                 ext = Path(url.split("?")[0]).suffix.lower() or ".pdf"
                 if ext not in (".pdf", ".png", ".jpg", ".jpeg"):
@@ -651,9 +678,11 @@ def draft(group: list[dict], fixes: list[str] | None = None, llm: llms.LLM | Non
     `fixes`: what the quality check wants changed in the previous version; `llm`: the writer."""
     llm, store = llm or writer_llm(), store or CardStore()
     leader = group[0]
-    out = store.new_draft(leader["id"])
     work = store.scratch(leader["id"])
     files = download(group, work)
+    if not files and leader["kind"] != "doruceni":
+        raise NoDocument(f"{leader['id']}: k oznámení není PDF ani obrázek, jen z názvu se karta nepíše")
+    out = store.new_draft(leader["id"])
     text = pdf_text(files)
     if leader["kind"] == "doruceni":
         d = delivery(group)
@@ -862,6 +891,9 @@ def auto(ids: list[str] | None = None, store: CardStore | None = None, writer=No
     for g in todo:
         try:
             report.append(_settle(g, store=store, writer=writer, reviewer=reviewer))
+        except NoDocument as e:          # a Word file, a page: stays in the official wording, not a failure
+            log.info("%s", e)
+            report.append({"id": g[0]["id"], "state": "bez_dokumentu"})
         except Exception as e:
             log.exception("auto %s failed", g[0]["id"])
             report.append({"id": g[0]["id"], "state": "chyba", "error": str(e)})

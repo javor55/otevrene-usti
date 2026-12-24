@@ -320,3 +320,14 @@ v konfiguraci. Kdo by po nich sáhl, dostal by jen část portálu. docker-compo
 
 **Zatím ne:** nasazení do Kubernetes. Kdo ho potřebuje, vystačí se třemi věcmi z `docker-compose.yml`: jednou `petka bootstrap`,
 trvale `petka serve` a právě jeden `petka scheduler`.
+
+## 20. Karty úřední desky i tam, kde oznámení vede rovnou na dokument
+
+**Co:** Přepis do běžné řeči a čtení platnosti dopravních opatření berou dokument i z odkazu samotného oznámení, když deska
+přílohy zvlášť neuvádí. Typ se pozná podle obsahu souboru, ne podle adresy. Když tam není PDF ani obrázek, karta se
+nepíše a oznámení zůstane v úředním znění. Dokud portál žádnou kartu nemá, stránka nenabízí přepínač „Polidštěné“ a řekne to.
+
+**Proč:** Desky Ústí odkazují přímo na `priloha.php?did=…` a přílohy neuvádějí. Model by dostal jen název oznámení a psal by
+z něj. A přepínač na portálu bez jazykového modelu sliboval něco, co tam nebylo.
+
+**Zatím ne:** Dokumenty ve Wordu se nečtou. Na živých dokumentech Ústí to ještě ověřit: 24. 12. 2026 web města neodpovídal.

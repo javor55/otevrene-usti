@@ -219,3 +219,42 @@ def test_a_copy_with_the_mmp_prefix_on_its_file_number_joins_the_magistrat_notic
     b = n("mo5-15913", "VV - OOP stanovení přechodné úpravy - Na Záboří")
     a["reference"], b["reference"] = "233742/2026", "MmP  233742/2026"
     assert [sorted(x["id"] for x in g) for g in digest.groups([a, b])] == [["mmp-15886", "mo5-15913"]]
+
+
+# --- a board that links straight to the document (Ústí: `priloha.php?did=…`) --------------------
+
+LINKED = NOTICE | {"id": "deska-ruzne-1", "attachments": [], "url": "https://deska/priloha.php?did=1&pid=0"}
+
+
+def _site(monkeypatch, content: bytes, status: int = 200) -> list[str]:
+    import httpx
+    asked, client = [], httpx.Client
+
+    def answer(request):
+        asked.append(str(request.url))
+        return httpx.Response(status, content=content)
+    monkeypatch.setattr(digest.httpx, "Client", lambda **kw: client(transport=httpx.MockTransport(answer), **kw))
+    return asked
+
+
+def test_a_notice_without_attachments_is_read_from_its_link(tmp_path, monkeypatch):
+    asked = _site(monkeypatch, _pdf("Uzavirka od 24. 11. 2026"))
+    files = digest.download([LINKED], tmp_path)
+    assert [p.name for p in files] == ["deska-ruzne-1-1.pdf"] and "24. 11. 2026" in digest.pdf_text(files)
+    assert digest.download([LINKED], tmp_path) == files and asked == [LINKED["url"]]      # fetched once
+
+
+def test_no_card_is_written_from_a_title_alone(tmp_path, monkeypatch):
+    """A page or a Word file behind the link: the notice stays in the official wording; not a failure."""
+    _site(monkeypatch, b"<!doctype html><p>Dokument")
+    monkeypatch.setattr(digest, "notices", lambda jen_jednotka: [LINKED])
+    store = cards.CardStore(tmp_path / "data", work=tmp_path / "work")
+    assert digest.auto(store=store, reviewer=object()) == [{"id": "deska-ruzne-1", "state": "bez_dokumentu"}]
+    assert store.ids() == set()                     # tried again next time
+
+
+def test_an_unavailable_document_is_a_failure(tmp_path, monkeypatch):
+    _site(monkeypatch, b"", status=502)
+    monkeypatch.setattr(digest, "notices", lambda jen_jednotka: [LINKED])
+    report = digest.auto(store=cards.CardStore(tmp_path / "data", work=tmp_path / "work"), reviewer=object())
+    assert [r["state"] for r in report] == ["chyba"] and "502" in report[0]["error"]

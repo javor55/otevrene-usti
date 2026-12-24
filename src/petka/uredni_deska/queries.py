@@ -172,6 +172,13 @@ def waiting() -> int:
         return conn.execute("SELECT count(*) AS n FROM notice_digests WHERE status = 'draft'").fetchone()["n"]
 
 
+def has_cards() -> bool:
+    """Is there any plain-language card? Without a language model there is none, and the page mustn't
+    offer a „Polidštěné“ view that shows the same as the official one."""
+    with db.pool().connection() as conn:
+        return conn.execute("SELECT EXISTS (SELECT 1 FROM notice_digests WHERE status = 'published') AS x").fetchone()["x"]
+
+
 def kinds(jen_jednotka: bool = True, active: bool = True, long_term: bool | None = None) -> list[dict]:
     """Kinds with counts for the filter, most common first."""
     w, p = _where(jen_jednotka, active, None, long_term)

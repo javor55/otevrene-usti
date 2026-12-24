@@ -135,9 +135,19 @@ Další nastavení (nepovinné):
 - Prompty jsou odladěné na Claude. Jiný model nejdřív porovnejte na vzorku (asi 20 usnesení a
   20 oznámení), než ho pustíte bez dohledu. Už hotové výsledky se výměnou modelu nepřepočítají.
 
+**Vyzkoušet přepis na pár oznámeních.** Klíč zapsaný v `.env` použije i plánovač: přepíše všechna vyvěšená oznámení a
+zpracuje všechna usnesení. Na zkoušku ho proto dejte jen jednomu příkazu (`deska-…` je konec adresy oznámení na webu):
+
+```sh
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY        # vložit klíč, Enter; nikam se nezapíše
+docker compose run --rm -e ANTHROPIC_API_KEY web petka deska-auto deska-ruzne-123 deska-ruzne-124
+```
+
+Karty, které prošly kontrolou, jsou hned na úřední desce, ostatní čekají v `/admin/deska`.
+
 **Kolik stojí model.** Platí se podle spotřebovaných tokenů. První běh zpracuje všechna
 usnesení od data `sekce.usneseni.od` (u Ústí od 1. 10. 2022 je to **512 jednání** města a
-obvodů, řádově miliony tokenů). Potom jde o pár jednání a desítky oznámení týdně. Náklady
+obvodů, řádově miliony tokenů) a napíše karty ke všem vyvěšeným oznámením (u Ústí jich 20. 12. 2026 viselo přes 350). Potom jde o pár jednání a desítky oznámení týdně. Náklady
 sníží levnější model (`LLM_MODEL`) nebo pozdější `od`. První dávku lze také pustit bez klíče
 a klíč doplnit později: usnesení se zobrazí hned a doplňky dostanou při příštím běhu.
 
