@@ -172,7 +172,7 @@ def street_notices(name: str, since: dt.date) -> list[dict]:
                                       COALESCE(d.data->>'headline', o.data->>'headline', m.what) AS card FROM notices n
                                LEFT JOIN notice_measures m ON m.notice_id = n.id
                                LEFT JOIN notice_digests d ON d.notice_id = n.id AND d.status = 'published'
-                               LEFT JOIN notice_digests o ON o.status = 'published' AND n.id = ANY(o.members)
+                               LEFT JOIN (SELECT m, x.notice_id, x.data FROM notice_digests x, unnest(x.members) m WHERE x.status = 'published') o ON o.m = n.id
                                WHERE n.vlastni AND n.published >= %s AND n.tsv @@ to_tsquery('simple', %s)""",
                             (since, tq)).fetchall()
 
@@ -317,5 +317,5 @@ def place_notices() -> list[dict]:
                       COALESCE(d.data->>'headline', o.data->>'headline') AS card, o.notice_id AS owner
                FROM notices n LEFT JOIN notice_measures m ON m.notice_id = n.id
                LEFT JOIN notice_digests d ON d.notice_id = n.id AND d.status = 'published'
-               LEFT JOIN notice_digests o ON o.status = 'published' AND n.id = ANY(o.members)
+               LEFT JOIN (SELECT m, x.notice_id, x.data FROM notice_digests x, unnest(x.members) m WHERE x.status = 'published') o ON o.m = n.id
                WHERE n.vlastni AND n.removed_at IS NULL AND n.kind = ANY(%s)""", (list(PLACE_KINDS),)).fetchall()

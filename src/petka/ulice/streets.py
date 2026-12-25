@@ -3,13 +3,16 @@ MIN_SHARE in the obvod (so a street on the border belongs to both), with its geo
 
 The answers come from the ruian_cache table (petka.spolecne.ruian); the
 command `petka ulice-update` fetches every street of the town into it, so a street without a
-cleaning gets its geometry too. The list is read once per process and kept for TTL seconds.
+cleaning gets its geometry too. The list is read once per process; after TTL seconds a thread reads
+it again and pages get the old one meanwhile, so nobody waits for it.
 
 Matching a search to a street and the streets around one are pure functions, testable without
 a database.
 """
 
+import logging
 import math
+import threading
 import time
 from dataclasses import dataclass
 
@@ -20,7 +23,10 @@ from ..spolecne.projekce import MIN_SHARE, centre
 from ..usneseni.geo import OBEC
 from ..usneseni.text import fold, slug
 
+log = logging.getLogger(__name__)
+
 TTL = 3600
+TTL_PRAZDNE = 60      # a new portal before its first `ulice-update`: look again soon
 
 
 @dataclass(frozen=True)
@@ -67,14 +73,35 @@ def in_town(names: list[list], geoms: dict[int, dict | None]) -> list[Street]:
 
 
 _cache: dict[str, tuple[float, dict[str, Street]]] = {}
+_prvni, _obnova = threading.Lock(), threading.Lock()
 
 
 def streets(obvod: str) -> dict[str, Street]:
     """{slug: Street} of the obvod, or of the whole town for the town's own unit (empty until
     RÚIAN has been fetched into the cache)."""
     hit = _cache.get(obvod)
-    if hit and time.monotonic() - hit[0] < TTL:
+    if hit and time.monotonic() - hit[0] < (TTL if hit[1] else TTL_PRAZDNE):
         return hit[1]
+    if hit and hit[1]:
+        if _obnova.acquire(blocking=False):          # released by the thread
+            threading.Thread(target=_obnov, args=(obvod,), name="ulice", daemon=True).start()
+        return hit[1]
+    with _prvni:                                     # visitors at once: one reads, the others wait for it
+        if _cache.get(obvod) is not hit:
+            return _cache[obvod][1]
+        return _nacti(obvod)
+
+
+def _obnov(obvod: str) -> None:
+    try:
+        _nacti(obvod)
+    except Exception as e:                           # the database is away: the old list stays, next page tries again
+        log.warning("seznam ulic se nepodařilo obnovit: %s", e)
+    finally:
+        _obnova.release()
+
+
+def _nacti(obvod: str) -> dict[str, Street]:
     with db.pool().connection() as conn:
         rows = {r["key"]: r["value"] for r in conn.execute(
             "SELECT key, value FROM ruian_cache WHERE key = ANY(%s) OR key LIKE 'street:%%'",

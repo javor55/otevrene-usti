@@ -517,3 +517,28 @@ do konfigurace, zbytek souboru se nezmění.
 
 **Zatím ne:** Stránky, které obsah dokreslují JavaScriptem, a zdroje s klíčem (ten patří do `.env`). Zařazení nové úřední desky do
 sekce se dopisuje ručně. Návrh je odhad, proto se bez náhledu nic neuloží.
+
+## 38. Rychlost stránek
+
+**Co:** Měřeno na kopii s 8 000 usneseními, 4 300 oznámeními, 2 150 kartami a 4 400 zprávami (medián opakovaných načtení na serveru):
+
+| Stránka | Dřív | Teď |
+|---|---|---|
+| Úvodní, první po startu | 3 972 ms | 177 ms |
+| Úvodní, další | 878 ms | 202 ms |
+| Zdroje | 2 253 ms | 11 ms |
+| Termíny | 454 ms | 137 ms |
+| Hledání „parkování“ | 506 ms | 67 ms |
+| Novinky | 269 ms | 39 ms |
+| Úřední deska | 143 ms | 26 ms |
+
+- Dotazy na úřední desku neporovnávají každé oznámení s každou kartou a slova karet pro hledání jsou připravená v databázi.
+- Nejdelší pauza rozvrhu (hlídač podle ní pozná vynechanou úlohu) se počítá po dnech, ne po jednotlivých bězích.
+- Seznam ulic se jednou za hodinu obnovuje na pozadí, návštěvník mezitím dostane předchozí.
+- Web si po startu sám otevře hlavní stránky, takže na přípravu šablon nečeká první návštěvník.
+
+**Proč:** Stránky byly občas pomalé a podruhé rychlé: jednou za hodinu a po každém startu někdo čekal na přípravu. Doba navíc rostla
+s každou vydanou kartou. Výpočet rozvrhů zabral 3 až 5 s procesoru při startu každé úlohy, takže několikrát za hodinu brzdil celý server.
+
+**Zatím ne:** Ukládání hotových stránek (cache) a víc procesů webu. Jeden proces zvládl na zkušebním počítači asi 11 stránek za sekundu, to je
+pro město dost; s mezipamětí by změna karty nebo oznámení nebyla vidět hned.

@@ -16,8 +16,9 @@ COLUMNS = """n.id, n.board, n.url, n.title, n.published, n.valid_until, n.agenda
                                         'signs', m.signs, 'what', m.what)
               FROM notice_measures m WHERE m.notice_id = n.id) AS measure"""
 
-# annexes shown inside a published card don't get a row of their own
-NOT_MEMBER = """NOT EXISTS (SELECT 1 FROM notice_digests x WHERE x.status = 'published' AND n.id = ANY(x.members))"""
+# annexes shown inside a published card don't get a row of their own; one list of them for the whole
+# query (comparing every notice with every card took most of a page's time)
+NOT_MEMBER = """n.id NOT IN (SELECT m FROM notice_digests x, unnest(x.members) m WHERE x.status = 'published' AND m IS NOT NULL)"""
 
 STOPWORDS = set("""a i o u v k s z ve ke se ze na do od po pro pri za nad pod mezi bez
     je jsou byl byla bylo by kdy kde jak co kdo ktery ktera ktere ten ta to tom tech
@@ -65,10 +66,9 @@ def _where(jen_jednotka: bool, active: bool, kind: str | None, long_term: bool |
 
 # a word is looked for in the office's title and in our plain-language card too: people search for
 # „parkování“, the office writes „stanovení místní úpravy provozu“
-MATCH = """(n.tsv @@ to_tsquery('simple', %s) OR EXISTS (
-             SELECT 1 FROM notice_digests d WHERE d.notice_id = n.id AND d.status = 'published' AND d.cluster <> 'doruceni'
-             AND to_tsvector('simple', f_unaccent(lower(concat_ws(' ', d.data->>'headline', d.data->>'summary', d.data->>'where'))))
-                 @@ to_tsquery('simple', %s)))"""
+MATCH = """(n.tsv @@ to_tsquery('simple', %s) OR n.id IN (
+             SELECT w.notice_id FROM notice_digests w WHERE w.status = 'published' AND w.cluster <> 'doruceni'
+             AND w.hledani @@ to_tsquery('simple', %s)))"""
 
 
 def search(q: str = "", jen_jednotka: bool = True, active: bool = True, kind: str | None = None,

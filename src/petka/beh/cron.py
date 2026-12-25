@@ -8,6 +8,7 @@ either one runs. Times are local (`portal.casove_pasmo`, Europe/Prague by defaul
 """
 
 import datetime as dt
+import functools
 from dataclasses import dataclass
 
 _NAMES = {
@@ -101,13 +102,23 @@ class Cron:
 
     def max_gap(self, start: dt.datetime | None = None) -> dt.timedelta:
         """The longest time between two runs over a year from `start` (for the watchdog)."""
-        t = self.next(start or dt.datetime(2026, 1, 1))
-        end, gap = t + dt.timedelta(days=366), dt.timedelta(0)
-        while t < end:
-            n = self.next(t)
-            gap = max(gap, n - t)
-            t = n
-        return gap
+        return _max_gap(self, start or dt.datetime(2026, 1, 1))
+
+
+@functools.lru_cache(maxsize=256)
+def _max_gap(c: Cron, start: dt.datetime) -> dt.timedelta:
+    """Every day that runs runs at the same times, so it is the longest gap within one day or between the
+    last run of a day and the first of the next. (Going run by run took seconds for „every 10 minutes“,
+    in every process of the portal and on every /zdroje.)"""
+    t = c.next(start)
+    end = t + dt.timedelta(days=366)
+    times = sorted(dt.timedelta(hours=h, minutes=m) for h in c.hours for m in c.minutes)
+    gap = max((b - a for a, b in zip(times, times[1:])), default=dt.timedelta(0))
+    while t < end:
+        last = t.replace(hour=0, minute=0) + times[-1]
+        t = c.next(last)
+        gap = max(gap, t - last)
+    return gap
 
 
 def parse(text: str) -> Cron:

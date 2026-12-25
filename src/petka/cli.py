@@ -32,11 +32,13 @@ def serve(a) -> None:
     import uvicorn
 
     from . import prevzeti
+    from .web import zahrati
     # no access log: it would keep visitors' IP addresses next to their searches; an MCP client's
     # open stream must not hold the end of the process
     server = prevzeti.server = uvicorn.Server(uvicorn.Config(
         "petka.web.app:app", host=a.host, port=a.port, proxy_headers=True,
         forwarded_allow_ips=trusted_proxies(), access_log=False, timeout_graceful_shutdown=8))
+    zahrati.spust(server, a.host, a.port)
     try:
         server.run()
     except KeyboardInterrupt:
