@@ -198,6 +198,19 @@ def drafts() -> list[dict]:
     return [_row(r) for r in rows]
 
 
+def issued(q: str = "", limit: int = 20) -> list[dict]:
+    """Issued cards for the administration, the newest notice first; with `q` those that have all its words."""
+    tq = tsquery(q) if q.strip() else None
+    if q.strip() and not tq:
+        return []
+    w, p = ("AND " + MATCH, [tq, tq]) if tq else ("", [])
+    with db.pool().connection() as conn:
+        rows = conn.execute(f"""SELECT {COLUMNS} FROM notices n JOIN notice_digests c ON c.notice_id = n.id
+                                WHERE c.status = 'published' AND c.cluster <> 'doruceni' {w}
+                                ORDER BY n.published DESC NULLS LAST, n.id DESC LIMIT %s""", [*p, limit]).fetchall()
+    return [_row(r) for r in rows]
+
+
 def waiting() -> int:
     """How many cards wait for a person (the link in the administration)."""
     with db.pool().connection() as conn:

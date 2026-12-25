@@ -106,6 +106,7 @@ def test_reviewers_pages_need_the_secret_of_the_proxy(monkeypatch):
     from fastapi.testclient import TestClient
     from petka.uredni_deska import web
     monkeypatch.setattr(web.queries, "drafts", lambda: [])
+    monkeypatch.setattr(web.queries, "issued", lambda q: [])
     monkeypatch.setattr(web.queries, "draft", lambda nid: None)
     app = FastAPI()
     app.include_router(web.pages)

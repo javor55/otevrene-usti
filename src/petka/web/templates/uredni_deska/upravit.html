@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Upravit kartu{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% macro pole(id, nazev, popis="", radku=0, typ="text", max=None, povinne=False) %}<div class="adm-pole">
+  <label for="u-{{ id }}">{{ nazev }}</label>
+  {% if radku %}<textarea id="u-{{ id }}" name="{{ id }}" rows="{{ radku }}"{% else %}<input id="u-{{ id }}" name="{{ id }}" type="{{ typ }}" value="{{ v[id] }}"{% endif %}{% if max %} maxlength="{{ max }}"{% endif %}{% if povinne %} required{% endif %}{% if chyby[id] %} aria-invalid="true"{% endif %} aria-describedby="u-{{ id }}-p">{% if radku %}{{ v[id] }}</textarea>{% endif %}
+  <small id="u-{{ id }}-p">{{ popis }}{% if chyby[id] %} <b class="adm-err">{{ chyby[id] }}</b>{% endif %}</small>
+</div>{% endmacro %}
+{% block main %}
+<section class="adm">
+  {% if base.startswith('/admin') %}{{ nav("deska") }}{% endif %}
+  <p><a href="{{ base if vydana else base ~ '/' ~ n.id }}">{{ 'Všechny karty' if vydana else 'Zpět na ukázku' }}</a></p>
+  <h1>Upravit kartu</h1>
+  <p class="adm-note">Úřední název: {{ n.title }}. <a href="/radnice/uredni-deska/{{ n.id }}">{{ 'Karta na webu' if vydana else 'Oznámení na webu' }}</a>{% if n.url %}, <a href="{{ n.url }}" rel="noopener">originál na desce úřadu</a>{% endif %}.</p>
+  {% if zmeneno %}<p class="adm-box adm-err" role="alert">Kartu mezitím změnil někdo jiný, vaše úpravy se neuložily. Níže je její nová podoba.</p>{% endif %}
+  {% if chyby %}<div class="adm-box adm-err" role="alert"><p><b>Neuloženo.</b></p><ul>{% for t in chyby.values() %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if d.quality and d.quality.issues and not vydana %}<div class="adm-box"><p><b>Proč karta čeká:</b> {{ d.quality.issues|join(' ') }}</p>{% if d.reviewer_notes %}<p><b>Ověřit:</b> {{ d.reviewer_notes }}</p>{% endif %}</div>{% endif %}
+  <form method="post" action="{{ base }}/{{ n.id }}/upravit" class="adm-uprava">
+    <input type="hidden" name="otisk" value="{{ otisk }}">
+    <div class="adm-form">
+      <h2>Text</h2>
+      {{ pole("headline", "Nadpis", "Jedna věta, co se děje. Nejlépe do 110 znaků.", 2, max=160, povinne=True) }}
+      {{ pole("summary", "Shrnutí", "Dvě až čtyři věty pro běžného čtenáře. Jména soukromých osob nepište.", 6, max=1500, povinne=True) }}
+      <div class="adm-pole-2">{{ pole("where", "Kde", max=300) }}{{ pole("affects", "Koho se to týká", max=500) }}</div>
+    </div>
+    <div class="adm-form">
+      <h2>Kdy to platí</h2>
+      <div class="adm-pole-2">{{ pole("period_from", "Platí od", typ="date") }}{{ pole("period_to", "Platí do", typ="date") }}</div>
+      {{ pole("period_text", "Kdy slovy", "Ukazuje se místo dat, třeba „každý čtvrtek od 8 do 12“. Když změníte data a tohle ne, smaže se.", max=200) }}
+    </div>
+    <div class="adm-form">
+      <h2>Co se dá udělat</h2>
+      <p class="adm-note">Lhůta odsud se ukazuje na stránce <a href="/radnice/terminy">Termíny</a> a v kalendáři. Když není co udělat, nechte prázdné.</p>
+      <div class="adm-pole-2">{{ pole("action_what", "Co", "Třeba „Podat připomínky“.", max=200) }}{{ pole("action_deadline", "Lhůta", typ="date") }}</div>
+      {{ pole("action_how", "Jak na to", "Kam a jakým způsobem.", 2, max=500) }}
+    </div>
+    <div class="adm-form" role="group" aria-labelledby="u-fakta"><h2 id="u-fakta">Další údaje</h2>
+      {% for a, b in v.facts + [('', '')] * [2, FAKTU - v.facts|length]|min %}<div class="adm-fakt">
+        <input name="fakt_nazev" value="{{ a }}" aria-label="Údaj {{ loop.index }}: název" maxlength="60" placeholder="Název">
+        <input name="fakt_hodnota" value="{{ b }}" aria-label="Údaj {{ loop.index }}: hodnota" maxlength="400" placeholder="Hodnota"></div>{% endfor %}
+      <small>Řádek smažete vyprázdněním obou polí.</small>
+    </div>
+    <div class="adm-bar">
+      {% if vydana %}<button type="submit">Uložit na web</button>
+      {% else %}<button type="submit" name="vydat" value="1">Uložit a vydat</button><button type="submit" class="adm-druhe">Uložit, ještě nevydávat</button>{% endif %}
+    </div>
+    <p class="adm-note">Čtenáři u karty uvidí, že ji zkontroloval a upravil člověk. Jazykový model ji už přepisovat nebude.</p>
+  </form>
+  {% if vydana %}<form method="post" action="{{ base }}/{{ n.id }}/stahnout" class="adm-stahnout">
+    <h2>Stáhnout kartu z webu</h2>
+    <p class="adm-note">Na desce zůstane oznámení v úředním znění. Karta se už sama nevytvoří znovu.</p>
+    <button type="submit" class="adm-druhe">Stáhnout z webu</button></form>{% endif %}
+</section>
+{% endblock %}

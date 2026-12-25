@@ -7,6 +7,7 @@
 {% set lead = 'Vyberte tu svou, nebo hledejte znovu.' if found else 'Pro každou ulici obvodu na jednom místě: co o ní rozhodla rada a zastupitelstvo, co o ní visí na úřední desce, uzavírky a co o ní město zveřejnilo.'|jednotka %}
 {% call band(title, lead) %}
   {{ street_search('ul', 'Napište ulici, třeba ' ~ PORTAL.priklad_ulice, 'Třeba ' ~ PORTAL.priklad_ulice, miss, 'Tahle ulice ' ~ obvod.v ~ ' není.' if miss else '') }}
+  {% if miss %}<p class="ul-jinde"><a href="/hledat?q={{ miss|urlencode }}">Hledat „{{ miss }}“ na celém portálu</a></p>{% endif %}
 {% endcall %}
 {% endblock %}
 {% block main %}

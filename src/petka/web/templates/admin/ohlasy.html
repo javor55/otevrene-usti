@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Ohlasy – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% macro hlaseni(h) %}<h3>{{ DRUHY.get(h.druh, h.druh) }}</h3>
+  {% if h.text %}<p class="adm-citat">{{ h.text }}</p>{% endif %}
+  <p><a href="{{ h.stranka }}">{{ h.nazev or h.stranka }}</a><br><small>{{ h.kdy }}{% if h.vyr %}, vyřízeno {{ h.vyr }}{% if h.vyridil %} ({{ h.vyridil }}){% endif %}{% endif %}</small></p>{% endmacro %}
+{% block main %}
+<section class="adm">
+  {{ nav("ohlasy") }}
+  <h1>Ohlasy čtenářů</h1>
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
+  <h2>Hlášení chyb</h2>
+  <p class="adm-note">Co lidé poslali přes „Něco je tu špatně“. Kdo to byl, portál neví, odpovědět tedy nejde. Vyřízená se po {{ DNU }} dnech smažou.</p>
+  {% if cekaji %}<ul class="adm-ceka">
+    {% for h in cekaji %}<li class="je-{{ 'chyba' if h.druh == 'osobni' else 'ukol' }}">
+      <div>{{ hlaseni(h) }}</div>
+      <div class="adm-akce">
+        {% if h.karta and SECTION_ON('uredni-deska') %}<a class="adm-btn" href="/admin/deska/{{ h.karta }}/upravit">Upravit kartu</a>{% endif %}
+        <form method="post" action="/admin/ohlasy/vyridit"><input type="hidden" name="hlaseni" value="{{ h.id }}"><button type="submit" class="adm-druhe">Vyřízeno<span class="sr">: {{ h.nazev or h.stranka }}</span></button></form>
+      </div>
+    </li>{% endfor %}
+  </ul>{% else %}<p class="adm-klid">Žádné hlášení nečeká.</p>{% endif %}
+  {% if vyrizene %}<details class="adm-vic"><summary>Vyřízená ({{ vyrizene|length }})</summary>{% for h in vyrizene %}<div class="adm-stare">{{ hlaseni(h) }}</div>{% endfor %}</details>{% endif %}
+
+  <h2>Co lidé hledali a nenašli</h2>
+  <p class="adm-note">Slova, na která hledání na celém portálu nic nevrátilo, za posledních {{ DNU }} dní. Ukládá se jen slovo, den a počet, nic o tom, kdo hledal. Uvidíte jen slova hledaná aspoň dvakrát.
+    Časté slovo napovídá, který zdroj na portálu chybí.</p>
+  {% if nenalezena %}<div class="adm-table"><table><thead><tr><th scope="col">Slovo</th><th scope="col">Kolikrát</th><th scope="col">Naposledy</th></tr></thead>
+    <tbody>{% for r in nenalezena %}<tr><th scope="row"><a href="/hledat?q={{ r.slovo|urlencode }}">{{ r.slovo }}</a></th><td>{{ r.pocet }}</td><td>{{ r.naposledy|d }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="adm-klid">Zatím nic.</p>{% endif %}
+</section>
+{% endblock %}

@@ -4,6 +4,9 @@ Zdroj se přidá do konfigurace (`zdroje:`), vyzkouší a pak stahuje podle rozv
 jsou hned v API (`/api/v1/zaznamy`, `/api/v1/zaznamy.geojson`), v MCP (`zaznamy_hledej`)
 a v přehledu zdrojů (`/api/v1/zdroje`). Rozhodnutí: [ADR 0004](adr/0004-univerzalni-zdroje-a-zaznamy.md).
 
+**Nejrychleji v prohlížeči:** `/admin/zdroj` (*Konfigurace → Přidat zdroj*). Vložíte adresu, portál pozná formát, navrhne nastavení
+a ukáže, co by stáhl. Zbytek návodu je pro zdroje, u kterých návrh nestačí.
+
 ## 1. Popsat zdroj
 
 ```yaml
@@ -70,7 +73,7 @@ i českého zápisu `1. 2. 2026 10:00`.
 ```
 
 Selektor najdete v prohlížeči (pravým tlačítkem „Prozkoumat“). Když se stránka změní a selektor
-položek nic nenajde, běh skončí chybou a nic se nesmaže; v `/admin` jde tlačítkem „Vyzkoušet“
+položek nic nenajde, běh skončí chybou a nic se nesmaže; v `/admin/konfigurace` jde tlačítkem „Vyzkoušet“
 hned ověřit opravu. Stránky, které obsah dokreslují JavaScriptem, tímhle formátem nepřečtete.
 
 ## 3. Vyzkoušet a stáhnout

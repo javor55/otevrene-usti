@@ -6,8 +6,7 @@
 <section class="adm">
   {{ nav("config") }}
   <h1>Konfigurace portálu</h1>
-  {% if cards is not none %}<p class="adm-cards"><a href="/admin/deska">Karty úřední desky ke kontrole</a>
-    {%- if cards %}: <b>{{ cards }}</b> {{ 'čeká' if cards == 1 or cards > 4 else 'čekají' }} na vydání nebo zahození{% else %}: žádná nečeká{% endif %}</p>{% endif %}
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
   {% if not writable %}<p class="adm-err" role="alert">Do složky s konfigurací nejde zapisovat: uložení selže. Připojte ji jako zapisovatelný svazek.</p>{% endif %}
 
   <div id="pouzit-box" class="adm-box" data-bezi="{{ bezi }}" data-jde="{{ 1 if jde_pouzit else 0 }}"{% if otisk == bezi %} hidden{% endif %}>
@@ -68,6 +67,7 @@
 
     <aside class="adm-side">
       <h2>Zdroje dat</h2>
+      <p><a class="adm-btn" href="/admin/zdroj">Přidat zdroj</a></p>
       {% if sources %}
       <ul class="adm-sources">
         {% for z in sources %}{% set b = runs.get(z.id) or {} %}

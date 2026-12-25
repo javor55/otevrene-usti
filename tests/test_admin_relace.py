@@ -180,7 +180,7 @@ def test_the_administrator_publishes_and_discards_cards(waiting, conn):
     assert "Lidský název" not in public.get(f"/radnice/uredni-deska/{a}").text
 
     c = signed(jmeno="Jana Nováková")
-    assert "<b>2</b> čekají" in c.get("/admin").text
+    assert "2 karty čekají na vydání" in c.get("/admin").text
     page = c.get("/admin/deska")
     assert "Lidský název 0" in page.text and f'href="/admin/deska/{a}"' in page.text and "/navrhy" not in page.text
     page = c.get(f"/admin/deska/{a}")
@@ -203,7 +203,7 @@ def test_the_administrator_publishes_and_discards_cards(waiting, conn):
     assert r.headers["location"] == "/admin/deska"
     assert waiting.read(b)["status"] == "rejected" and "Jana" in waiting.read(b)["review_note"]
     assert "Lidský název" not in public.get(f"/radnice/uredni-deska/{b}").text
-    assert "žádná nečeká" in c.get("/admin").text
+    assert "na vydání" not in c.get("/admin").text
     # the link of an older notification, and a second click
     r = c.get(f"/admin/deska/{a}")
     assert r.status_code == 200 and "už nečeká" in r.text

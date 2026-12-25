@@ -118,12 +118,14 @@ tpl.env.globals.update(USN_ZDROJ=_usn_zdroj())
 def _soukromi() -> dict:
     """What this deployment really does with data (petka.web.templates privacy.html): from the
     environment, so that the page can't promise something else."""
+    from ..ohlasy import DNU
     from .admin import token
-    return {"hlaseni": bool(os.environ.get("SENTRY_DSN")), "embed": bool(os.environ.get("EMBED_URL")),
+    return {"ohlasy_dnu": DNU, "hlaseni": bool(os.environ.get("SENTRY_DSN")), "embed": bool(os.environ.get("EMBED_URL")),
             "push": bool(os.environ.get("VAPID_PUBLIC_KEY")), "admin": bool(token())}
 
 
-tpl.env.globals.update(NASAZENI=_soukromi,
+from ..oznameni import aktualni as _oznameni   # noqa: E402
+tpl.env.globals.update(NASAZENI=_soukromi, OZNAMENI=_oznameni,
                        USN_V_GITU=(getattr(CFG.sekce.get("usneseni"), "model_extra", None) or {}).get("data"),
                        MCP_JMENO=(urlsplit(CFG.portal.url).hostname or "portal").removeprefix("www.").split(".")[0])
 tpl.env.globals.update(LOGO=_icon(CFG.portal.znacka.logo, True), FAVICON=_icon(CFG.portal.znacka.favicon, False),

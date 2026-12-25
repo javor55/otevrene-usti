@@ -347,13 +347,16 @@ dc logs --since 1h scheduler | grep -i error
 curl -s https://<doména>/healthz              # {"ok":true}; 503, když neodpovídá databáze
 ```
 
-**Administrace:** `https://<doména>/admin`, přihlášení tokenem z `ADMIN_TOKEN`. Editor hlídá
+**Administrace:** `https://<doména>/admin`, přihlášení tokenem z `ADMIN_TOKEN`. První stránka je **Přehled**:
+co čeká na vás, stav portálu a co udělal za týden. Dole na ní jde dát na web vlastní **oznámení** (třeba o výpadku), které po zvoleném
+dni samo zmizí. Editor je v části **Konfigurace** (`/admin/konfigurace`). Hlídá
 chyby při psaní (i duplicitní klíče), každé uložení je verze v `konfigurace/historie/` a dá se
 vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování.
 
 - **Základní nastavení:** formulář pro název, popis, kontakt, barvu a zapnuté sekce. V souboru změní jen upravené
   hodnoty, komentáře a pořadí zůstanou. Chybná hodnota se ukáže u svého pole a nic se neuloží.
 - **Celý soubor:** editor YAML pro všechno ostatní. Chyby jsou česky a s číslem řádku, klepnutí na ně skočí na místo.
+- **Přidat zdroj** (`/admin/zdroj`): vložíte adresu, portál navrhne nastavení, ukáže, co by stáhl, a na potvrzení zdroj zapíše.
 - **Použít změny:** po uložení tlačítko na stránce spustí web znovu s novou konfigurací (pár sekund není
   dostupný). Nejdřív ji vyzkouší; kdyby s ní web nenaběhl, běží dál se starou a řekne proč. Plánovač úloh si
   novou konfiguraci převezme sám do minuty a běžící úlohy nepřeruší. Restart na serveru není potřeba.
@@ -367,8 +370,9 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
 - **Jazykový model** (tamtéž nahoře): služba, modely, spotřeba za 30 dní a hláška, když služba nejede. Klíč se nastavuje jen v
   `.env`, na webu není vidět. *Na zkoušku* jsou úlohy, které se samy nespouštějí: dotaz na model, pár karet, dvě jednání.
 - **Zálohy** (`/admin/zalohy`): viz níže.
-- **Karty úřední desky** (`/admin/deska`, odkaz s počtem čekajících je nahoře v administraci): ukázka karty,
-  tlačítka **Vydat** a **Zahodit**. Změna je na webu hned, bez restartu. Upozornění na čekající kartu vede
+- **Ohlasy** (`/admin/ohlasy`): co čtenáři nahlásili přes „Něco je tu špatně“ a slova, která hledali a nenašli.
+- **Karty úřední desky** (`/admin/deska`, počet čekajících je v Přehledu): ukázka karty,
+  tlačítka **Vydat**, **Zahodit** a **Upravit text**. Vydané karty jsou níže, jdou najít, upravit i stáhnout z webu. Změna je na webu hned, bez restartu. Upozornění na čekající kartu vede
   přímo na ni. Jméno zadané při přihlášení se uloží ke kartě; web ani API ho neukazují.
 - **Přihlášení** platí 12 hodin a odhlášení ho ukončí i na serveru. Odhlásit všechny: změnit `ADMIN_TOKEN` a
   `dc up -d web`.
@@ -448,7 +452,7 @@ Portál Pardubic spuštěný před 23. 12. 2026 potřebuje tento argument a nov�
 | `bootstrap` skončí chybou | `dc logs bootstrap`; nejčastěji neplatná konfigurace: `dc run --rm web petka config validate` |
 | mapy píšou „Mapový podklad zatím není k dispozici“ | `dc run --rm web petka mapa stav` řekne, kde se soubor hledá a co mu je (krok 5) |
 | `web` nebo `scheduler` je `unhealthy` | web: neodpovídá databáze (`dc logs db`); po jejím návratu se vzpamatuje sám. Scheduler: hlídač se 20 minut neozval, `dc logs scheduler` |
-| úloha opakovaně selhává | důvod i celý záznam jsou v `/admin/ulohy` pod názvem úlohy; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
+| úloha opakovaně selhává | důvod i celý záznam jsou v `/admin/ulohy` pod názvem úlohy; zdroj z konfigurace se dá vyzkoušet v `/admin/konfigurace` („Vyzkoušet“) |
 | `update` hlásí, že jednání je potřeba zpracovat ručně | dokument dvakrát selhal a dál se nezkouší; důvod je v `/admin/ulohy`, tam je i **Zkusit znovu** |
 | usnesení bez názvů a shrnutí | chybí klíč k AI nebo služba nejede (řekne to `/admin/ulohy`); po doplnění `.env` `dc up -d`, doplní se při dalším `update` |
 

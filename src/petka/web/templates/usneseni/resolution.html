@@ -67,6 +67,7 @@
     </dl>
   </aside>
 </div>
+<p class="nh-odkaz"><a href="/nahlasit?stranka=/radnice/usneseni/{{ r.uid }}">Něco je tu špatně</a></p>
 {% call source(usn_updated()) %}Znění a hlasování jsou ze <a href="{{ r.source_url }}">{{ 'zápisu' if r.votes else 'dokumentu' }} na {{ r.source_url.split('/')[2]|replace('www.', '') if r.source_url.count('/') > 1 else 'webu úřadu' }}</a>, který si uchováváme i jako <a href="/radnice/usneseni/pdf/{{ r.meeting_id }}.pdf">archivní kopii</a>. Usnesení jako data: <a href="/api/v1/usneseni/resolutions/{{ r.uid }}">JSON</a>.{% endcall %}
 {% endblock %}
 {% block head %}{% if r.geo %}<link rel="stylesheet" href="{{ asset('map/maplibre-gl.css') }}">{% endif %}{% endblock %}

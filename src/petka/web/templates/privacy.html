@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_portal.html" import band %}
 {% block title %}Ochrana osobních údajů{% endblock %}
-{% block description %}Jak {{ SITE_NAME }} zachází s osobními údaji: bez cookies, bez analytiky, bez logování IP adres a hledaných dotazů.{% endblock %}
+{% block description %}Jak {{ SITE_NAME }} zachází s osobními údaji: bez cookies, bez analytiky, bez logování IP adres a bez záznamů o tom, kdo co hledal.{% endblock %}
 {% block hero %}{{ band('Ochrana osobních údajů', 'Žádné cookies, žádná analytika a žádné záznamy o tom, kdo co hledal.') }}{% endblock %}
 {% block main %}
 {% set nas = NASAZENI() %}{% set s = PORTAL.soukromi %}
@@ -13,7 +13,9 @@
 <ul>
 <li>Nepoužíváme cookies a neměříme návštěvnost. Pár voleb si pamatuje jen váš prohlížeč (vybrané ulice, naposledy otevřený panel). K nám se nedostanou.</li>
 {% if s.server %}<li>Server portálu běží {{ s.server }}.</li>
-{% endif %}<li>Neukládáme IP adresy ani to, co hledáte. Server nevede přístupový log.</li>
+{% endif %}<li>Neukládáme IP adresy ani to, kdo co hledá. Server nevede přístupový log.</li>
+<li>Když hledání na celém portálu nic nenajde, uložíme na {{ nas.ohlasy_dnu }} dní jen hledané slovo, den a počet, abychom věděli, co na portálu chybí. Dotazy, které vypadají jako kontakt nebo číslo, neukládáme.</li>
+<li>Když nahlásíte chybu, uložíme stránku a to, co napíšete. Kdo hlášení poslal, nezjišťujeme. Po vyřízení ho za {{ nas.ohlasy_dnu }} dní smažeme. IP adresa zůstane hodinu v paměti serveru, aby formulář nešel zahltit, a nikam se nezapisuje.</li>
 {% if nas.admin %}<li>Správce portálu se přihlašuje do administrace. Jen tam se používá jedna technická cookie a po pokusu o přihlášení se IP adresa drží 15 minut v paměti serveru, aby nešlo heslo hádat. Nikam se nezapisuje.</li>
 {% endif %}<li>Když se na serveru něco pokazí, zaznamenáme {% if nas.hlaseni %}adresu stránky a technický popis chyby, bez IP adresy. {% if s.chyby %}Záznamy jsou {{ s.chyby }}{% else %}Záznamy ukládá služba pro hlášení chyb, kterou provozovatel používá{% endif %}{% if s.chyby_dny %} a mažou se po {{ s.chyby_dny }} dnech{% endif %}.{% else %}jen technický popis chyby do logu serveru, bez IP adresy.{% endif %}</li>
 <li>Stránky nenačítají nic od třetích stran, písma, ikony i mapy jsou z našeho serveru.</li>

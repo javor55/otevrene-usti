@@ -66,7 +66,7 @@ def test_sign_in(cfg_file):
     c = client()
     cookie = next(h for h in c.cookies.jar)
     assert cookie.path == "/admin" and TOKEN not in cookie.value       # the token itself never goes out
-    page = c.get("/admin")
+    page = c.get("/admin/konfigurace")
     assert page.status_code == 200 and "Otevřená Pětka" in page.text and "deska-magistrat" in page.text
     assert page.headers["cache-control"] == "no-store"
 
@@ -148,7 +148,7 @@ def test_a_change_of_somebody_else_is_not_overwritten(cfg_file):
     c = client()
     old = cfg_file.read_text(encoding="utf-8")
     opened = config.otisk()
-    assert f'data-otisk="{opened}"' in c.get("/admin").text
+    assert f'data-otisk="{opened}"' in c.get("/admin/konfigurace").text
     theirs, mine = old.replace("zkratka: Pětka", "zkratka: Jejich"), old.replace("zkratka: Pětka", "zkratka: Moje")
     cfg_file.write_text(theirs, encoding="utf-8")
     for stale in (opened, None):                            # None: a client that doesn't say what it has read
@@ -165,9 +165,9 @@ def test_a_change_of_somebody_else_is_not_overwritten(cfg_file):
 def test_the_page_says_that_an_older_configuration_runs(cfg_file, monkeypatch):
     c = client()
     monkeypatch.setattr(config, "otisk_behu", config.otisk)
-    assert 'id="pouzit-box" class="adm-box"' in (page := c.get("/admin").text) and "hidden>" in page.split("pouzit-box")[1][:200]
+    assert 'id="pouzit-box" class="adm-box"' in (page := c.get("/admin/konfigurace").text) and "hidden>" in page.split("pouzit-box")[1][:200]
     monkeypatch.setattr(config, "otisk_behu", lambda: "jina")
-    page = c.get("/admin").text
+    page = c.get("/admin/konfigurace").text
     assert "hidden>" not in page.split("pouzit-box")[1][:200] and "docker compose restart web" in page
     assert c.get("/admin/api/stav").json() == {"bezi": "jina", "soubor": config.otisk()}
     assert c.post("/admin/api/pouzit").status_code == 409           # not under `petka serve`: nobody would start it again

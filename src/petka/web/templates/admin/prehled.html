@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Přehled – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block main %}
+<section class="adm">
+  {{ nav("prehled") }}
+  <h1>Přehled</h1>
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
+
+  <h2>Co čeká na vás</h2>
+  {% if ceka %}
+  <ul class="adm-ceka">
+    {% for c in ceka %}<li class="je-{{ c.uroven }}">
+      <div><h3>{% if c.uroven == 'chyba' %}<span class="sr">Problém: </span>{% endif %}{{ c.nadpis }}</h3>{% if c.text %}<p>{{ c.text }}</p>{% endif %}</div>
+      <a class="adm-btn" href="{{ c.kam }}">{{ c.tlacitko }}</a>
+    </li>{% endfor %}
+  </ul>
+  {% else %}<p class="adm-klid">Nic. Všechno běží a žádná karta ani hlášení nečeká.</p>{% endif %}
+
+  <div class="adm-dva">
+    <div>
+      <h2>Stav portálu</h2>
+      <dl class="adm-dl">{% for nazev, v, kam in stav %}<div><dt>{{ nazev }}</dt><dd>{% if kam %}<a href="{{ kam }}">{{ v }}</a>{% else %}{{ v }}{% endif %}</dd></div>{% endfor %}</dl>
+    </div>
+    {% if tyden %}<div>
+      <h2>Za posledních 7 dní</h2>
+      <dl class="adm-dl">{% for nazev, v in tyden %}<div><dt>{{ nazev }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+    </div>{% endif %}
+  </div>
+
+  <h2 id="oznameni">Oznámení na webu</h2>
+  <p class="adm-note">Krátká zpráva nahoře na každé stránce, třeba o výpadku webu města. Objeví se hned a po zvoleném dni sama zmizí.
+    {% if oznameni %}<b>Teď na webu je, naposledy {{ oznameni.do|d }}.</b>{% endif %}</p>
+  <form method="post" action="/admin/oznameni" class="adm-form adm-ozn">
+    <div class="adm-pole"><label for="o-text">Text</label><textarea id="o-text" name="text" rows="2" maxlength="{{ ozn_delka }}" required{% if ozn_chyba %} aria-describedby="o-chyba"{% endif %}>{{ ozn.text }}</textarea></div>
+    <div class="adm-pole-2">
+      <div class="adm-pole"><label for="o-odkaz">Odkaz (nemusí být)</label><input id="o-odkaz" name="odkaz" value="{{ ozn.odkaz }}" placeholder="https://" inputmode="url"></div>
+      <div class="adm-pole"><label for="o-do">Naposledy ukázat</label><input id="o-do" type="date" name="do" value="{{ ozn.do }}" min="{{ dnes }}" max="{{ nejdele }}" required></div>
+    </div>
+    {% if ozn_chyba %}<p class="adm-err" id="o-chyba" role="alert">{{ ozn_chyba }}</p>{% endif %}
+    <div class="adm-bar"><button type="submit">{{ 'Změnit oznámení' if oznameni else 'Dát na web' }}</button>
+      {% if oznameni %}<button type="submit" name="akce" value="smazat" class="adm-druhe" formnovalidate>Odstranit z webu</button>{% endif %}</div>
+  </form>
+</section>
+{% endblock %}

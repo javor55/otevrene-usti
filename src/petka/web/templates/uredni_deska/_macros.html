@@ -36,7 +36,7 @@
 {# a published card that rates red went through a person before the check existed: the finding goes to the editor, not on the page #}
 {% if q and q.level and not (q.level == 'spatne' and d.status == 'published') %}
 <span class="q-light q-{{ q.level }}{{ ' q-open' if open }}" tabindex="0"><i aria-hidden="true"></i>{{ QUALITY_LEVELS[q.level] }}<span class="q-tip" role="tooltip">
-  {% if q.approved_by_person %}<span class="q-lead">Tento text přepsala z úředního oznámení do běžné řeči umělá inteligence. Člověk ho po kontrole schválil.</span>
+  {% if q.approved_by_person %}<span class="q-lead">Tento text přepsala z úředního oznámení do běžné řeči umělá inteligence. {{ 'Člověk ho zkontroloval a upravil.' if q.edited_by_person else 'Člověk ho po kontrole schválil.' }}</span>
   {% else %}{% set b = quality_breakdown(q) %}
   <span class="q-lead">Tento text přepsala z úředního oznámení do běžné řeči umělá inteligence. Jiná AI ho pak porovnala s originálem: {{ QUALITY_LEADS[q.level] }}</span>
   {% for w in b.main %}<span class="q-main">{{ w }}</span>{% endfor %}

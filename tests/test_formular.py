@@ -68,7 +68,7 @@ def test_an_error_knows_its_line():
 def test_the_form_in_the_administration(cfg_file):  # noqa: F811
     c = client()
     text = cfg_file.read_text(encoding="utf-8")
-    h = c.get("/admin").text
+    h = c.get("/admin/konfigurace").text
     assert 'name="portal.kontakt"' in h and 'name="sekce.uzavirky.zapnuto"' in h and 'name="sekce.zdroje.zapnuto"' not in h
     r = c.post("/admin/api/formular", json={"text": text, "zmeny": {"portal.kontakt": "nesmysl", "portal.znacka.barva": "modrá"}}).json()
     bad = {e["kde"]: e["chyba"] for e in r["chyby"]}

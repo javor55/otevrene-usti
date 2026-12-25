@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Přidat zdroj – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block main %}
+<section class="adm">
+  {{ nav("config") }}
+  <p><a href="/admin/konfigurace">Zpět na konfiguraci</a></p>
+  <h1>Přidat zdroj</h1>
+  <p class="adm-note">Vložte adresu stránky se zprávami, kanálu RSS nebo souboru s daty (JSON, CSV, Excel). Portál ji stáhne, navrhne nastavení a ukáže, co by z ní vzal. Nic se neuloží, dokud to nepotvrdíte.</p>
+  <form method="post" action="/admin/zdroj" class="adm-hledej">
+    <label for="z-url">Adresa</label> <input id="z-url" name="url" type="text" inputmode="url" value="{{ url }}" placeholder="https://www.mesto.cz/aktuality" required class="adm-url">
+    <button type="submit" name="akce" value="najit">Prozkoumat</button>
+  </form>
+  {% if chyba %}<p class="adm-box adm-err" role="alert">{{ chyba }}</p>{% endif %}
+
+  {% if z %}
+  {% if co %}<p class="adm-box" role="status">{{ co }}</p>{% endif %}
+  <form method="post" action="/admin/zdroj">
+    <input type="hidden" name="url" value="{{ url }}"><input type="hidden" name="zdroj" value="{{ json }}">
+    <h2>Co by portál stáhl</h2>
+    {% if v.chyba %}<p class="adm-box adm-err" role="alert">{{ v.chyba }}</p>
+    {% elif not v.pocet %}<p class="adm-box adm-err" role="alert">Nic. Zkuste jinou adresu nebo upravte podrobné nastavení níže.</p>
+    {% else %}
+    <p>Položek: <b>{{ v.pocet }}</b>{% if v.pocet > v.zaznamy|length %}, ukazujeme prvních {{ v.zaznamy|length }}{% endif %}.</p>
+    {% if varovani %}<ul class="adm-warnings">{% for w in varovani %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+    <div class="adm-table"><table><thead><tr><th scope="col">Název</th><th scope="col">Datum</th><th scope="col">Odkaz</th></tr></thead><tbody>
+      {% for r in v.zaznamy %}<tr><td>{{ r.titulek|truncate(110) }}{% if r.text and r.text != r.titulek %}<br><small>{{ r.text|striptags|truncate(120) }}</small>{% endif %}</td>
+        <td>{% set d = r.zverejneno or r.plati_od %}{{ (d[8:10]|int ~ '. ' ~ d[5:7]|int ~ '. ' ~ d[:4]) if d else 'chybí' }}</td>
+        <td>{% if r.url %}<a href="{{ r.url }}" rel="noopener">otevřít<span class="sr">: {{ r.titulek }}</span></a>{% else %}chybí{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% endif %}
+
+    <div class="adm-form">
+      <h2>Jak ho pojmenovat a kdy stahovat</h2>
+      <div class="adm-pole-2">
+        <div class="adm-pole"><label for="z-nazev">Název pro čtenáře</label><input id="z-nazev" name="nazev" value="{{ z.nazev }}" maxlength="80" required></div>
+        <div class="adm-pole"><label for="z-druh">Co to je</label><select id="z-druh" name="druh">{% for k, n in DRUHY %}<option value="{{ k }}"{{ ' selected' if k == z.druh }}>{{ n }}</option>{% endfor %}</select></div>
+        <div class="adm-pole"><label for="z-rozvrh">Jak často stahovat</label><select id="z-rozvrh" name="rozvrh">{% for k, n in rozvrhy %}<option value="{{ k }}"{{ ' selected' if k == z.rozvrh }}>{{ n }}</option>{% endfor %}</select></div>
+        {% if TOWN_OBVODY|length > 1 %}<div class="adm-pole"><label for="z-jednotka">Koho se týká</label><select id="z-jednotka" name="jednotka"><option value="">Celé město</option>{% for o in TOWN_OBVODY %}<option value="{{ o.id }}"{{ ' selected' if z.jednotky and o.id in z.jednotky }}>{{ o.abbr }}</option>{% endfor %}</select></div>{% endif %}
+      </div>
+      <p class="adm-note">Zprávy se ukážou v Novinkách. Novou úřední desku je po přidání potřeba ještě zapsat do sekce úřední desky, viz <a href="{{ PORTAL.repozitar }}/blob/main/docs/ZDROJE.md">návod</a>.</p>
+    </div>
+
+    <details class="adm-form adm-vic"{% if v.chyba or not v.pocet %} open{% endif %}><summary>Podrobné nastavení</summary>
+      <p class="adm-note">Kde v {{ 'stránce (CSS selektory)' if z.stahovani.format == 'html' else 'datech' }} jsou jednotlivé údaje. Měňte jen tehdy, když je v ukázce něco špatně, a pak dejte Vyzkoušet znovu.</p>
+      <div class="adm-pole-2">{% for k, n in POLE %}<div class="adm-pole"><label for="z-m-{{ k }}">{{ n }}</label><input id="z-m-{{ k }}" name="m-{{ k }}" value="{{ z.mapovani[k] or '' }}" spellcheck="false" autocapitalize="off"></div>{% endfor %}</div>
+    </details>
+    <div class="adm-bar"><button type="submit" name="akce" value="pridat"{% if v.chyba or not v.pocet %} disabled{% endif %}>Přidat do portálu</button>
+      <button type="submit" name="akce" value="zkusit" class="adm-druhe">Vyzkoušet znovu</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

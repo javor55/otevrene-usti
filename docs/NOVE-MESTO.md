@@ -6,7 +6,7 @@ nemění, celé město popisuje jeden soubor `konfigurace/portal.yaml`. Hotová 
 [`usti.yaml`](../config/priklady/usti.yaml) (město s obvody, deset zdrojů ověřených na živých
 stránkách), [`mesto-bez-obvodu.yaml`](../config/priklady/mesto-bez-obvodu.yaml) (nejmenší možná
 konfigurace) a [`pardubice-mo5.yaml`](../config/priklady/pardubice-mo5.yaml) (původní portál
-jednoho obvodu). Popis všech polí: `petka config schema`. V `/admin` je formulář základního nastavení a editor celého souboru s kontrolou.
+jednoho obvodu). Popis všech polí: `petka config schema`. V `/admin/konfigurace` je formulář základního nastavení, editor celého souboru s kontrolou a **Přidat zdroj**: ze samotné adresy navrhne nastavení.
 
 Postup: kroky 1–3 dají běžící portál s mapou ulic a dopravou, další kroky přidávají data města.
 Po každém kroku spusťte `petka config validate konfigurace/portal.yaml`.

@@ -10,6 +10,7 @@
   <button type="button" data-copy="{{ copy }}">Kopírovat název</button>
   <form method="post" action="{{ preview }}/{{ n.id }}/vydat" class="review-act"><button type="submit">Vydat</button></form>
   <form method="post" action="{{ preview }}/{{ n.id }}/zahodit" class="review-act"><button type="submit">Zahodit</button></form>
+  <a class="review-edit" href="{{ preview }}/{{ n.id }}/upravit">Upravit text</a>
   <nav aria-label="Další návrhy">{% if prev_id %}<a href="{{ preview }}/{{ prev_id }}">Předchozí</a>{% endif %}<a href="{{ preview }}">Všechny návrhy</a>{% if next_id %}<a href="{{ preview }}/{{ next_id }}">Další</a>{% endif %}</nav>
 </div></div>
 {% endif %}{% endblock %}
@@ -39,6 +40,7 @@
 <p class="lead-text">K tomuto oznámení zatím nemáme vysvětlení pro běžné čtenáře. Takhle ho vyvěsil úřad:</p>
 <ol class="rows notices">{{ notice(n) }}</ol>
 {% endif %}
+{% if not preview %}<p class="nh-odkaz"><a href="/nahlasit?stranka=/radnice/uredni-deska/{{ n.id }}">Něco je tu špatně</a></p>{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}{% if preview %}<script src="{{ asset('copy.js') }}" defer></script><script src="{{ asset('flip.js') }}" defer></script>{% endif %}{% if d and d.visual.map and not d.visual.ortho %}<script src="{{ asset('map/maplibre-gl.js') }}" defer></script><script src="{{ asset('map/pmtiles.js') }}" defer></script><script src="{{ asset('map/map.js') }}" defer></script>{% endif %}{% endblock %}

@@ -53,6 +53,8 @@ def check(conn, now: dt.datetime | None = None, notify=post, heartbeat=None) -> 
                  (NAME, now, not gone, f"neproběhlo: {', '.join(gone)}" if gone else "vše běží",
                   json.dumps([{"uloha": n, "text": f"{n} neproběhlo"} for n in gone], ensure_ascii=False)))
     conn.execute("DELETE FROM beh WHERE uloha = %s AND zacatek < %s", (NAME, now - dt.timedelta(days=7)))
+    from ..ohlasy import uklid
+    uklid(conn)
     conn.commit()
     (heartbeat or kuma)(not gone, f"neproběhlo: {', '.join(gone)}" if gone else "OK")
     return {"missing": gone, "new": new, "back": back}

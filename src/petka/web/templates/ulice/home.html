@@ -27,6 +27,7 @@
 <section class="find" id="hledat" aria-labelledby="find-h">
   <h2 id="find-h">Podívejte se na svou ulici</h2>
   {{ street_search('ul', 'Napište ulici, třeba ' ~ PORTAL.priklad_ulice, 'Třeba ' ~ PORTAL.priklad_ulice, miss, 'Tahle ulice ' ~ obvod.v ~ ' není.' if miss else '', 'uvod') }}
+  {% if miss %}<p class="ul-jinde"><a href="/hledat?q={{ miss|urlencode }}">Hledat „{{ miss }}“ na celém portálu</a></p>{% endif %}
 </section>
 
 {% if terminy %}

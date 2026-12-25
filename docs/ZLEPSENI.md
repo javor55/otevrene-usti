@@ -444,3 +444,76 @@ Dopravu ukazoval u 2 oznámení, ve skutečnosti jich viselo 54. Přepočet nevo
 **Zatím ne:** Oznámení, z jejichž názvu druh poznat nejde (*Veřejná vyhláška č.j. …*, *Odbor dopravy a majetku*). Zůstávají
 v *Ostatní*, hádat by bylo horší. Ani vlastní pravidla v konfiguraci: zkratky jsou v Česku společné, přidáme je, až bude město,
 kterému nestačí.
+
+## 31. Termíny: co se dá ještě stihnout
+
+**Co:** Stránka `/radnice/terminy` má dva seznamy: do kdy jde něco připomínkovat nebo podat a co v nejbližších 60 dnech začíná
+a končí (uzavírky, odstávky, akce). Každý termín jde přidat do kalendáře, celý seznam lhůt i odebírat (`/radnice/terminy.ics`),
+tři dny předem připomene. Tři nejbližší lhůty jsou na úvodní stránce.
+
+**Proč:** Lhůta byla schovaná uvnitř každé karty zvlášť a kdo desku nečte denně, zjistil ji pozdě. Připomínky k dopravnímu
+značení se navíc podávají ještě po sejmutí oznámení, a to už na desce není vidět. Data jsou ta samá, model se na nic neptá.
+
+**Zatím ne:** Lhůty dopočítané podle zákona, když je oznámení nejmenuje. Špatně spočtená lhůta je horší než žádná.
+
+## 32. Jedno hledání přes celý portál
+
+**Co:** Lupa v hlavičce vede na `/hledat`, které prohledá úřední desku, usnesení, zprávy a ulice najednou. Hledání na desce
+nově čte i text karet v běžné řeči. Když se na úvodní stránce nenajde ulice, nabídne se hledání všude.
+
+**Proč:** Čtenář neví, jestli je odpověď na desce, nebo v usnesení. Úřad navíc píše „stanovení místní úpravy provozu“, lidé
+hledají „parkování“.
+
+**Zatím ne:** Hledání podle významu. Vždycky by něco „našlo“, i když na portálu nic takového není. V usneseních zůstává.
+
+Při té příležitosti se zrychlila úvodní stránka: vzory názvů ulic se dřív připravovaly při každé návštěvě znovu (na zkušebních
+datech Ústí 3,7 s, teď pod 0,1 s).
+
+## 33. Administrace začíná přehledem a karta jde opravit
+
+**Co:** `/admin` ukazuje, co čeká na správce (nevydané karty, selhané úlohy a zdroje, výpadek modelu, stará záloha, málo místa,
+nepoužitá konfigurace), stav portálu a co udělal za týden. Editor konfigurace je na `/admin/konfigurace`. Text každé karty, čekající
+i vydané, jde upravit ve formuláři nebo kartu stáhnout z webu.
+
+**Proč:** Správce musel projít čtyři stránky, aby zjistil, že nic nehoří. S kartou, ve které bylo jedno špatné datum, šlo dělat jen
+dvě věci: vydat ji s chybou, nebo celou zahodit. Upravenou kartu už model nepřepíše a čtenář vidí, že ji upravil člověk.
+
+**Zatím ne:** Úprava mapy, značek a obrázků karty. A karty o doručení písemnosti, ty mají pevný text kvůli jménům adresátů.
+
+## 34. „Něco je tu špatně“
+
+**Co:** Pod každým oznámením a usnesením a v patičce je odkaz na krátký formulář. Hlášení uvidí správce v přehledu a v *Ohlasech*,
+u karty rovnou s tlačítkem *Upravit kartu*. Hlášení osobních údajů je první a červeně.
+
+**Proč:** Kartu píše jazykový model a chybu nejspíš najde čtenář. Dosud ji mohl nahlásit jen na GitHubu, kde většina lidí nemá účet.
+
+**Zatím ne:** Odpověď čtenáři. Potřebovala by jeho e-mail a s ním další osobní údaje. IP adresa se drží hodinu jen v paměti
+(nejvýš 5 hlášení za hodinu), vyřízená hlášení se po 90 dnech mažou.
+
+## 35. Co lidé hledali a nenašli
+
+**Co:** Když hledání na celém portálu nic nenajde, uloží se slovo, den a počet. *Ohlasy* ukazují slova hledaná aspoň dvakrát.
+
+**Proč:** Nejlevnější způsob, jak zjistit, který zdroj na portálu chybí, bez měření návštěvnosti a bez cookies.
+
+**Zatím ne:** Všechna hledání. Ukládají se jen neúspěšná; co vypadá jako kontakt, delší číslo nebo celá věta, vůbec. Po 90 dnech se
+mažou. Slovo hledané jednou správce nevidí, mohlo by to být něčí jméno.
+
+## 36. Vlastní oznámení na webu
+
+**Co:** Správce napíše v přehledu krátkou zprávu a poslední den, kdy má být vidět. Hned se ukáže nahoře na každé stránce a pak sama zmizí.
+
+**Proč:** Při výpadku webu města 25. 12. 2026 nešlo čtenářům říct, proč chybí novinky. Změna konfigurace by potřebovala restart webu.
+
+**Zatím ne:** Víc oznámení najednou a formátování. Zpráva bez konce není možná schválně (nejvýš 60 dní).
+
+## 37. Průvodce přidáním zdroje
+
+**Co:** *Konfigurace → Přidat zdroj*: správce vloží adresu, portál pozná RSS, stránku se seznamem, JSON, GeoJSON, CSV, Excel nebo úřední
+desku jako otevřená data, navrhne nastavení a ukáže prvních deset položek. Když stránka nabízí RSS, použije ho. Tlačítko zdroj zapíše
+do konfigurace, zbytek souboru se nezmění.
+
+**Proč:** Přidat zdroj znamenalo znát YAML a CSS selektory. Pro nové město je to nejčastější práce.
+
+**Zatím ne:** Stránky, které obsah dokreslují JavaScriptem, a zdroje s klíčem (ten patří do `.env`). Zařazení nové úřední desky do
+sekce se dopisuje ručně. Návrh je odhad, proto se bez náhledu nic neuloží.

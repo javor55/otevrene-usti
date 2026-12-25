@@ -66,3 +66,38 @@
 .adm-bar .adm-link { align-self: center; }
 .adm-log { max-height: 55vh; min-height: 4rem; overflow: auto; background: #f5f6f7; color: #191c1f; border: 1px solid #c8ccd0; border-radius: 6px; padding: .75rem; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .adm select { font: inherit; padding: .4rem .5rem; border: 1px solid #7a8087; border-radius: 6px; background: #fff; }
+/* Přehled */
+.adm-ceka { list-style: none; margin: 1rem 0 2.5rem; padding: 0; display: grid; gap: .6rem; }
+.adm-ceka li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1.5rem; align-items: center; padding: .9rem 1.1rem; border: 1px solid #c8ccd0; border-left: 5px solid #191c1f; border-radius: 6px; }
+.adm-ceka .je-chyba { border-left-color: #b00020; }
+.adm-ceka h3 { margin: 0; font-size: 1.05rem; }
+.adm-ceka .je-chyba h3 { color: #b00020; }
+.adm-ceka p { margin: .25rem 0 0; max-width: 75ch; overflow-wrap: anywhere; }
+.adm-ceka .adm-akce { display: grid; gap: .4rem; }
+.adm-ceka .adm-akce > * { margin: 0; }
+.adm-ceka .adm-akce button { width: 100%; }
+.adm-btn { display: inline-block; padding: .45rem .9rem; border: 1px solid #191c1f; border-radius: 6px; background: #191c1f; color: #fff; text-align: center; text-decoration: none; white-space: nowrap; }
+.adm-klid { padding: .9rem 1.1rem; border: 1px solid #c8ccd0; border-left: 5px solid #1b6e3c; border-radius: 6px; margin: 1rem 0 2.5rem; }
+.adm-dva { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 3rem; margin-bottom: 2.5rem; }
+.adm-dl { margin: .5rem 0 0; }
+.adm-dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #e3e6e8; }
+.adm-dl dd { margin: 0; font-weight: 650; text-align: right; }
+.adm-form > .adm-pole + .adm-pole, .adm-form > .adm-pole-2 + .adm-pole, .adm-form > .adm-pole + .adm-pole-2 { margin-top: 1.1rem; }
+.adm-ozn { max-width: 46rem; }
+.adm-citat { border-left: 3px solid #c8ccd0; padding-left: .8rem; white-space: pre-line; }
+.adm-vic summary { cursor: pointer; font-weight: 650; }
+.adm-stare { padding: .8rem 0; border-bottom: 1px solid #e3e6e8; }
+.adm-stare h3 { font-size: 1rem; margin: 0; }
+/* a card's text */
+.adm-uprava { max-width: 52rem; }
+.adm-uprava .adm-form { margin: 1.2rem 0; }
+.adm-fakt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem; margin-bottom: .5rem; }
+.adm-fakt input, .adm-hledej input { font: inherit; min-width: 0; padding: .5rem .6rem; border: 1px solid #7a8087; border-radius: 6px; background: #fff; color: inherit; }
+.adm-stahnout { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #c8ccd0; }
+.adm-hledej { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 1rem; }
+.adm-hledej input[type=search] { flex: 0 1 22rem; }
+.adm-hledej .adm-url { flex: 1 1 18rem; max-width: 40rem; }
+.adm-pole select { display: block; width: 100%; margin-top: .25rem; padding: .5rem .6rem; }
+.adm-form.adm-vic { padding-bottom: 1.2rem; }
+.adm-hledej button { font: inherit; cursor: pointer; padding: .5rem .9rem; border-radius: 6px; border: 1px solid #191c1f; background: #191c1f; color: #fff; }
+@media (max-width: 600px) { .adm-ceka li { grid-template-columns: minmax(0, 1fr); } .adm-ceka li > .adm-btn { justify-self: start; } .adm-fakt { grid-template-columns: minmax(0, 1fr); padding-bottom: .6rem; } }

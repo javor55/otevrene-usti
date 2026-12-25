@@ -12,7 +12,7 @@ import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from . import config
+from . import config, ohlasy
 from .sections import enabled
 
 log = logging.getLogger(__name__)
@@ -115,5 +115,7 @@ def hledat_page(request: Request, q: str = "", kde: str = "", strana: str = "1")
         ctx |= {"zpravy": g, "strana": n, "stran": -(-g["pocet"] // NA_STRANU)}
     elif q:
         u, s, volne, chyby = hledej(q, request.state.obvod.id)
+        if not u and not s and not chyby and strana == "1":
+            ohlasy.nenaslo(q)
         ctx |= {"ulice": u, "skupiny": s, "volne": volne, "chyby": chyby}
     return tpl.TemplateResponse(request, "hledat.html", ctx, headers={"X-Robots-Tag": "noindex"})

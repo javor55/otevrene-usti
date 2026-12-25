@@ -8,11 +8,11 @@ import json
 import os
 from urllib.parse import urlencode, urlparse
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from ..web.render import tpl
-from . import digest as digests, queries, source
+from . import digest as digests, queries, source, uprava
 from .cards import CardStore
 
 pages = APIRouter(prefix="/radnice/uredni-deska", include_in_schema=False)
@@ -197,17 +197,26 @@ def _same_site(request: Request) -> None:
         raise HTTPException(403)
 
 
+ZPRAVY = {"ulozeno": "Karta je upravená a na webu.", "stazeno": "Karta je z webu pryč.",
+          "neni": "Tuhle kartu upravit nejde: buď žádná není, nebo jde o doručení písemnosti."}
+
+
+async def _form(request: Request):
+    return await request.form()
+
+
 def _reviewers_pages(prefix: str, base: str, who) -> APIRouter:
     """The redakce of waiting cards: list, preview, images, Vydat / Zahodit. The same pages for both
     ways in; `base` is their address and `who(request)` names the reviewer or refuses the request."""
     r = APIRouter(prefix=prefix, include_in_schema=False)
 
     @r.get("", response_class=HTMLResponse)
-    def drafts_page(request: Request, stav: str = ""):
+    def drafts_page(request: Request, stav: str = "", q: str = ""):
         """Proposed cards for a person to review (signed in, not indexed)."""
         who(request)
         return tpl.TemplateResponse(request, "uredni_deska/navrhy.html",
-                                    {"rows": queries.drafts(), "base": base, "done": stav == "vyrizeno"},
+                                    {"rows": queries.drafts(), "base": base, "done": stav == "vyrizeno", "q": q.strip()[:100],
+                                     "vydane": queries.issued(q[:100]), "zprava": ZPRAVY.get(stav)},
                                     headers=NO_INDEX)
 
     @r.get("/obrazky/{nid}/{name}")
@@ -235,6 +244,46 @@ def _reviewers_pages(prefix: str, base: str, who) -> APIRouter:
             "prev_id": order[i - 1] if i else None,
             "next_id": order[i + 1] if i is not None and i + 1 < len(order) else None,
         }, headers=NO_INDEX)
+
+    def _formular(request, nid, v=None, chyby=None, zmeneno=False, status=200):
+        d, n = uprava.najdi(nid), queries.notice(nid)
+        if d is None or n is None:
+            return RedirectResponse(f"{base}?stav=neni", status_code=303)
+        return tpl.TemplateResponse(request, "uredni_deska/upravit.html", {
+            "d": d, "n": n, "base": base, "v": v or uprava.hodnoty(d), "otisk": uprava.otisk(d), "vydana": d["status"] == "published",
+            "FAKTU": uprava.FAKTU, "chyby": chyby or {}, "zmeneno": zmeneno}, status_code=status, headers=NO_INDEX)
+
+    @r.get("/{nid}/upravit", response_class=HTMLResponse)
+    def edit_page(request: Request, nid: str):
+        """The text of a card, waiting or issued, in a form (petka.uredni_deska.uprava)."""
+        who(request)
+        return _formular(request, nid)
+
+    @r.post("/{nid}/upravit")
+    def edit_save(request: Request, nid: str, form=Depends(_form)):
+        name = who(request)
+        _same_site(request)
+        v = uprava.z_formulare(form)
+        try:
+            stav = uprava.uloz(nid, v, str(form.get("otisk") or ""), name, vydat=bool(form.get("vydat")))
+        except uprava.Chyba as e:
+            return _formular(request, nid, v, dict(e.chyby), status=422)
+        except uprava.Zmeneno:
+            return _formular(request, nid, zmeneno=True, status=409)
+        uprava.nacti()
+        return RedirectResponse(f"{base}?stav=ulozeno" if stav == "published" else f"{base}/{nid}", status_code=303)
+
+    @r.post("/{nid}/stahnout")
+    def take_down(request: Request, nid: str):
+        """An issued card goes off the web; the notice stays in the office's words."""
+        name = who(request)
+        _same_site(request)
+        d = uprava.najdi(nid)
+        if d is None or d["status"] != "published":
+            return RedirectResponse(f"{base}?stav=neni", status_code=303)
+        digests.reject([nid], note=f"stáhl(a) {name}")
+        uprava.nacti()
+        return RedirectResponse(f"{base}?stav=stazeno", status_code=303)
 
     @r.post("/{nid}/{akce}")
     def draft_action(request: Request, nid: str, akce: str):

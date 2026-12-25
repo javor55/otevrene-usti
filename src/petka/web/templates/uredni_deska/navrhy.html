@@ -6,6 +6,7 @@
 {% block hero %}{{ band("Návrhy ke kontrole", 'Karty, které automatická kontrola nepustila ven, nebo které na ni teprve čekají. Veřejnost je nevidí. Otevřete ukázku a kartu vydejte, nebo zahoďte.' ) }}{% endblock %}
 {% block main %}
 {% if base.startswith('/admin') %}{{ nav("deska") }}{% endif %}
+{% if zprava %}<p class="draft-flag" role="status">{{ zprava }}</p>{% endif %}
 {% if done %}<p class="draft-flag" role="status">Tahle karta už nečeká, někdo ji mezitím vyřídil.</p>{% endif %}
 {% if not rows %}<div class="empty"><p>Žádné návrhy nečekají na kontrolu.</p></div>{% endif %}
 <ol class="rows draft-list">
@@ -20,10 +21,24 @@
   </div>
   <div class="draft-actions">
     <a class="btn" href="{{ base }}/{{ r.id }}">Ukázka</a>
+    <a class="btn btn-2" href="{{ base }}/{{ r.id }}/upravit">Upravit</a>
     <button type="button" data-copy="{{ r.id }} – {{ d.headline }}">Kopírovat název</button>
   </div>
 </li>
 {% endfor %}
 </ol>
+<section aria-labelledby="vydane-h">
+<h2 id="vydane-h">Vydané karty</h2>
+<form method="get" action="{{ base }}#vydane-h" class="adm-hledej" role="search"><label for="vydane-q">Najít kartu</label> <input id="vydane-q" name="q" type="search" value="{{ q }}" placeholder="slovo z karty nebo z názvu"> <button type="submit">Hledat</button></form>
+{% if vydane %}<ol class="rows draft-list">
+{% for r in vydane %}<li class="row">
+  <div class="row-no"></div>
+  <div class="row-body"><h3><a href="/radnice/uredni-deska/{{ r.id }}">{{ r.digest.headline }}</a></h3>
+    <p class="row-meta">{{ CLUSTERS.get(r.digest.cluster, r.digest.cluster) }}, vyvěšeno {{ r.published|d }}{% if r.removed_on %}, sejmuto {{ r.removed_on|d }}{% endif %}{% if r.digest.quality and r.digest.quality.edited_by_person %}, upravil člověk{% endif %}</p></div>
+  <div class="draft-actions"><a class="btn btn-2" href="{{ base }}/{{ r.id }}/upravit">Upravit<span class="sr">: {{ r.digest.headline }}</span></a></div>
+</li>{% endfor %}</ol>
+{% if vydane|length >= 20 %}<p class="note">Ukazujeme 20 nejnovějších, ostatní najdete hledáním.</p>{% endif %}
+{% else %}<div class="empty"><p>{{ 'Tomu žádná vydaná karta neodpovídá.' if q else 'Zatím žádná.' }}</p></div>{% endif %}
+</section>
 {% endblock %}
 {% block scripts %}<script src="{{ asset('copy.js') }}" defer></script>{% endblock %}

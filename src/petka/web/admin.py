@@ -1,4 +1,5 @@
-"""Administration: the configuration as a text file edited in the browser (like Frigate).
+"""Administration: the configuration as a text file edited in the browser (like Frigate). The sign-in
+leads to /admin, the overview of what waits (petka.web.prehled); the editor is /admin/konfigurace.
 
 - `ADMIN_TOKEN` in the environment turns it on; without it (or with one shorter than
   `MIN_TOKEN`) every /admin URL is 404.
@@ -58,7 +59,7 @@ _VERSION = re.compile(r"^\d{8}-\d{6}(-\d+)?\.yaml$")
 
 
 MIN_TOKEN = 16
-_KAM = re.compile(r"^/admin(/ulohy(/[a-z0-9][a-z0-9_-]*)?|/zalohy|/deska(/[a-z0-9][a-z0-9_-]*)?)?$")     # where a sign-in may lead
+_KAM = re.compile(r"^/admin(/ulohy(/[a-z0-9][a-z0-9_-]*)?|/zalohy|/ohlasy|/konfigurace|/zdroj|/deska(/[a-z0-9][a-z0-9_-]*(/upravit)?)?)?$")     # where a sign-in may lead
 
 
 def token() -> str | None:
@@ -253,12 +254,9 @@ def _cekajici_karty() -> int | None:
     return queries.waiting()
 
 
-@router.get("", response_class=HTMLResponse)
-def home(request: Request):
-    if not token():
-        raise HTTPException(404)
-    if not signed_in(request):
-        return RedirectResponse("/admin/prihlaseni", status_code=303)
+@router.get("/konfigurace", response_class=HTMLResponse)
+def editor(request: Request, stav: str = ""):
+    prihlaseny(request)
     p = config.path()
     data = p.read_bytes() if p.exists() else None
     text = data.decode("utf-8") if data else ""
@@ -267,16 +265,12 @@ def home(request: Request):
         runs = queries.behy()
     except Exception:
         runs = {}
-    try:
-        cards = _cekajici_karty()
-    except Exception:
-        log.exception("administrace: počet čekajících karet")
-        cards = None
     return tpl.TemplateResponse(request, "admin/config.html", {
         "otisk": config.otisk_dat(data) if data is not None else "", "bezi": config.otisk_behu(),
         "jde_pouzit": prevzeti.server is not None, "text": text, "path": p, "writable": os.access(p.parent, os.W_OK), "versions": versions()[:30],
         "errors": _errors(text) if text else [], "pole": formular.pole(), "sekce_pole": formular.sekce_pole(),
-        "hodnoty": formular.hodnoty(text), "runs": runs, "sources": config.get().zdroje, "cards": cards,
+        "hodnoty": formular.hodnoty(text), "runs": runs, "sources": config.get().zdroje,
+        "zprava": "Zdroj je v konfiguraci. Začne se stahovat sám, na webu se objeví po tlačítku Použít změny." if stav == "zdroj" else None,
     }, headers={"Cache-Control": "no-store"})
 
 

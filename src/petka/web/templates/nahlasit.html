@@ -1,0 +1,29 @@
+{#- „Něco je tu špatně“ (petka.ohlasy): a report without a name, works without JavaScript. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% block title %}Něco je tu špatně{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block hero %}{{ band('Něco je tu špatně?', 'Dejte vědět správci portálu, opraví to.') }}{% endblock %}
+{% block main %}
+<div class="prose">
+{% if hotovo %}
+<p class="nh-ok" role="status"><b>Děkujeme, správce portálu to uvidí.</b> Odpověď nečekejte, nevíme, kdo hlášení poslal.</p>
+<p><a class="more" href="{{ stranka }}">{{ 'Zpět na: ' ~ nazev if nazev else 'Zpět' if stranka != '/' else 'Úvodní stránka' }}</a></p>
+{% else %}
+{% if stranka != '/' %}<p>Hlášení k: <a href="{{ stranka }}">{{ nazev or stranka }}</a></p>{% endif %}
+<form method="post" action="/nahlasit" class="nh">
+  <input type="hidden" name="stranka" value="{{ stranka }}">
+  <fieldset><legend>Co je špatně?</legend>
+    {% for k, v in DRUHY.items() %}<label><input type="radio" name="druh" value="{{ k }}"{{ ' checked' if k == druh }}> {{ v }}</label>{% endfor %}
+  </fieldset>
+  <label for="nh-text">Jak je to správně? (nemusíte vyplnit)</label>
+  <textarea id="nh-text" name="text" rows="4" maxlength="{{ DELKA }}" aria-describedby="nh-pozn">{{ text }}</textarea>
+  <p class="note" id="nh-pozn">Nepište sem jména, telefony ani jiné osobní údaje.</p>
+  <p class="nh-web" aria-hidden="true"><label>Nevyplňujte <input name="web" tabindex="-1" autocomplete="off"></label></p>
+  {% if chyba %}<p class="nh-chyba" role="alert">{{ chyba }}</p>{% endif %}
+  <button type="submit" class="btn">Odeslat</button>
+</form>
+<p class="note">Rozbitý chodník nebo lampu sem nehlaste, úřad se to odsud nedozví. Portál je nezávislý na městě.</p>
+{% endif %}
+</div>
+{% endblock %}

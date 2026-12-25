@@ -1695,3 +1695,28 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 .hl-kam span { color: var(--ink-2); font-weight: 500; }
 .hl-ulice { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 0; }
 @media (pointer: coarse) { .hl-kam a, .hl-ulice a { min-height: 2.75rem; } }
+
+/* the administrator's message, a report of a mistake (petka.oznameni, petka.ohlasy) */
+.site-note { background: #fff4e5; border-bottom: 3px solid var(--abst-tile); }
+.site-note p { margin: 0; padding: .75rem 0; font-weight: 600; max-width: none; }
+.uv-term .link-list { margin-top: 0; }
+@media (max-width: 600px) { .uv-term .link-list li { display: block; } .uv-term .link-list .ak-n { display: block; margin-top: .15rem; white-space: normal; font-size: .88rem; } }
+.nh-odkaz { margin: 2.4rem 0 0; font-size: .95rem; }
+.nh fieldset { border: 0; margin: 0 0 1.4rem; padding: 0; }
+.nh legend, .nh > label { font-weight: 700; padding: 0; margin-bottom: .4rem; }
+.nh fieldset label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+.nh input[type=radio] { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--ink); flex: none; }
+.nh textarea { display: block; width: 100%; box-sizing: border-box; margin-top: .4rem; padding: .6rem .7rem; font: inherit; color: inherit; background: #fff; border: 1.5px solid var(--field); border-radius: 3px; }
+.nh .btn { font: inherit; font-weight: 700; padding: .7rem 1.4rem; color: #fff; background: var(--ink); border: 0; border-radius: 3px; cursor: pointer; }
+.nh-web { position: absolute; left: -9999px; }
+.nh-chyba { color: var(--red-ink); font-weight: 650; }
+.draft-actions .btn { text-align: center; text-decoration: none; }
+.draft-actions .btn-2 { background: #fff; color: var(--ink); }
+.review-edit { color: var(--ink); font-weight: 650; }
+.ul-jinde { margin: .6rem 0 0; }
+@media (max-width: 600px) {
+  .draft-list .row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .draft-list .row-no:empty { display: none; }
+  .draft-list .row-meta { overflow-wrap: anywhere; }
+  .draft-actions { flex-wrap: wrap; }
+}

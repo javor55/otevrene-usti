@@ -77,6 +77,12 @@ app.router.routes.extend(mcp.streamable_http_app().routes)  # POST /mcp
 from .admin import router as _admin, zkontroluj as _admin_check   # noqa: E402  (administration, ADMIN_TOKEN)
 app.include_router(_admin)
 
+from .prehled import router as _prehled       # noqa: E402
+app.include_router(_prehled)
+from .zdroj import router as _zdroj           # noqa: E402
+app.include_router(_zdroj)
+from ..ohlasy import pages as _ohlasy         # noqa: E402  („Něco je tu špatně“)
+app.include_router(_ohlasy)
 from ..hledani import pages as _hledani       # noqa: E402  (one search over every section)
 app.include_router(_hledani)
 
@@ -354,7 +360,7 @@ def robots():
     if not config.get().portal.indexovat:          # a closed pilot: nothing for search engines
         return PlainTextResponse("User-agent: *\nDisallow: /\n")
     # The API and MCP are for programs; the bulk files are linked from /data
-    return PlainTextResponse(f"User-agent: *\nDisallow: /api/\nDisallow: /mcp\n\nSitemap: {PUBLIC_URL}/sitemap.xml\n")
+    return PlainTextResponse(f"User-agent: *\nDisallow: /api/\nDisallow: /mcp\nDisallow: /hledat\nDisallow: /nahlasit\n\nSitemap: {PUBLIC_URL}/sitemap.xml\n")
 
 
 @app.get("/sitemap.xml", include_in_schema=False)
