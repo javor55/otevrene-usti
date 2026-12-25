@@ -17,6 +17,7 @@ job's unit that downloads and reads what is new.
 """
 
 import datetime as dt
+import functools
 import logging
 import re
 import tempfile
@@ -234,16 +235,21 @@ def permanent(title: str) -> bool:
     return bool(_PERMANENT.search(t)) and "prechodn" not in t
 
 
+@functools.lru_cache(maxsize=8)
+def _patterns(names: tuple[str, ...]) -> list[tuple[str, str, re.Pattern]]:
+    """(name, the name folded, its pattern), longer names first. The front page asks about every
+    posted notice with every street of the town: hundreds of thousands of patterns a visit."""
+    return [(n, fold(n), re.compile(r"(?<![\w])" + re.escape(fold(n)) + r"(?![\w])")) for n in sorted(names, key=len, reverse=True)]
+
+
 def streets_in(title: str, names: list[str]) -> list[str]:
     """The obvod's streets named in the title's place part, in the order they appear:
     '… - V Ráji a Gorkého' -> ['V Ráji', 'Gorkého']. Longer names first, so 'náměstí Dukelských
     hrdinů' is not also 'Dukelských hrdinů'."""
     hay = fold(place_part(title))
     hits = []
-    for name in sorted(names, key=len, reverse=True):
-        pat = r"(?<![\w])" + re.escape(fold(name)) + r"(?![\w])"
-        m = re.search(pat, hay)
-        if m:
+    for name, folded, pat in _patterns(tuple(names)):
+        if folded in hay and (m := pat.search(hay)):
             hits.append((m.start(), name))
             hay = hay[:m.start()] + " " * (m.end() - m.start()) + hay[m.end():]
     return [n for _, n in sorted(hits)]

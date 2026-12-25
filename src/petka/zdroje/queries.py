@@ -25,14 +25,18 @@ def ma_zaznamy(zdroje: list[str]) -> set[str]:
 
 def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None = None,
            obvod: ObvodFilter = WHOLE_TOWN, aktivni: bool = True, od: dt.date | None = None,
-           limit: int = 50, offset: int = 0, jen_nove: bool = False) -> list[dict]:
+           limit: int = 50, offset: int = 0, jen_nove: bool = False, krome: list[str] | None = None,
+           celkem: bool = False) -> list[dict]:
     """Records matching the filters, newest first (by relevance when there is `q`). `jen_nove`: without
     the undated ones that came with their source's first download – a list of the town's playgrounds
-    is not news on the day the portal starts to follow it, a playground added later is."""
+    is not news on the day the portal starts to follow it, a playground added later is. `krome`: not these
+    sources; `celkem`: every row says how many match in all."""
     from ..usneseni.search import tsquery
     where, args = ["TRUE"], []
     if zdroj:
         where.append("zdroj = ANY(%s)"); args.append(zdroj)
+    if krome:
+        where.append("NOT zdroj = ANY(%s)"); args.append(krome)
     if druh:
         where.append("druh = ANY(%s)"); args.append(druh)
     if aktivni:
@@ -50,7 +54,8 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
         where.append("hledani @@ to_tsquery('simple', %s)"); args.append(tq)
         order = f"ts_rank_cd(hledani, to_tsquery('simple', %s), 32) DESC, {order}"
         args.append(tq)
-    sql = f"SELECT {COLUMNS} FROM zaznamy WHERE {' AND '.join(where)} ORDER BY {order} LIMIT %s OFFSET %s"
+    pocet = ", count(*) OVER () AS celkem" if celkem else ""
+    sql = f"SELECT {COLUMNS}{pocet} FROM zaznamy WHERE {' AND '.join(where)} ORDER BY {order} LIMIT %s OFFSET %s"
     with db.pool().connection() as conn:
         return conn.execute(sql, [*args, limit, offset]).fetchall()
 

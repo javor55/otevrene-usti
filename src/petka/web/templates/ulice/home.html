@@ -29,6 +29,16 @@
   {{ street_search('ul', 'Napište ulici, třeba ' ~ PORTAL.priklad_ulice, 'Třeba ' ~ PORTAL.priklad_ulice, miss, 'Tahle ulice ' ~ obvod.v ~ ' není.' if miss else '', 'uvod') }}
 </section>
 
+{% if terminy %}
+<section class="uv-term" aria-labelledby="term-h">
+  <h2 id="term-h" class="dash-h">Co se dá ještě stihnout</h2>
+  <ul class="link-list">
+    {% for t in terminy %}<li><a href="{{ t.url }}">{{ t.co }}: {{ t.nazev|truncate(110) }}</a><span class="ak-n"><b>do {{ t.den.day }}. {{ t.den.month }}.</b> {{ t.za }}</span></li>{% endfor %}
+  </ul>
+  <p><a class="more" href="/radnice/terminy">Všechny termíny</a></p>
+</section>
+{% endif %}
+
 <section class="dash" aria-labelledby="dash-h">
   <h2 id="dash-h" class="dash-h">Aktuálně</h2>
   <div class="ak">

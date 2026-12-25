@@ -19,6 +19,7 @@ from ..spolecne import slova as cw
 from ..usneseni import queries as uq
 from ..uredni_deska import queries as dq
 from ..web.render import tpl
+from ..terminy import nejblizsi
 from . import feed, push, queries as q, streets as st
 
 pages = APIRouter(include_in_schema=False)
@@ -168,6 +169,7 @@ def home(request: Request):
         "today": today, "names": names, "miss": request.query_params.get("ulice", "").strip()[:80],
         "areas": areas, "info": _info(obvod, names, closures), "sources": _source_links(),
         "traffic": traffic, "board": board, "has_other": bool(board), "news": _news(request),
+        "terminy": nejblizsi(obvody.ObvodFilter.only(obvod)) if SECTION_ON("uredni-deska") else [],
         "akt": data,
     })
 

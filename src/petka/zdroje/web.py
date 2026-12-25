@@ -86,20 +86,13 @@ def z_desky(obvod, od: dt.date) -> list[dict]:
     """Notices of the úřední deska in the shape of records. The task `deska` keeps them in a table of
     their own, so without this they'd be missing among the news. In plain words where there is a card;
     a delivery without the addressee's name (as in the section's RSS)."""
-    from .. import obvody
     from ..uredni_deska import queries as deska
     from ..uredni_deska.source import BY_ID
     out = []
     for n in deska.od(od):
-        b = BY_ID.get(n["board"])
-        if b is None:                          # a board the configuration doesn't have any more
+        if n["board"] not in BY_ID or not deska.tyka_se(n, obvod):     # not a board the configuration has any more
             continue
-        if b.obvod:
-            units = [b.obvod.id]
-        else:                                  # the city's board: the web's own obvod when it names it
-            units = [obvody.DEFAULT.id] if n["vlastni"] and not obvody.DEFAULT.whole_town else []
-        if units and not obvod.matches(units):
-            continue
+        units = deska.jednotky(n)
         d = n["digest"]
         if n["kind"] == "doruceni":
             title, text = "Doručení písemnosti veřejnou vyhláškou", None

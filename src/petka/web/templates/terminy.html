@@ -1,0 +1,62 @@
+{#- Termíny (petka.terminy): what can still be done until when, then what starts and ends soon;
+    every row and the whole list also as a calendar. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, source %}
+{% set f = ('?obvod=' ~ obvod_filtr.ids|join(',')) if not obvod_filtr.whole_town else '' %}
+{% block title %}Co se dá ještě stihnout?{% endblock %}
+{% block description %}Lhůty na připomínky, nabídky a žádosti {{ TOWN.v or TOWN.nazev }}, začátky a konce uzavírek a výpadků. Každý termín jde přidat do kalendáře.{% endblock %}
+{% block hero %}{{ band('Co se dá ještě stihnout?', 'Do kdy můžete něco připomínkovat, podat nebo si vyřídit, a co se v nejbližších dnech změní.') }}{% endblock %}
+
+{% macro kalendar(r) %}<a class="tm-ics" href="/radnice/terminy/{{ r.id }}.ics" aria-label="Přidat do kalendáře: {{ r.nazev }}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v10.5H2zM2 6.8h12M5 1.5v3M11 1.5v3M8 8.6v3.8M6.1 10.5h3.8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Do kalendáře</a>{% endmacro %}
+{% macro datum(r) %}<p class="tm-den"><b>{{ r.den.day }}. {{ r.den.month }}.</b> <span class="{{ 'tm-brzy' if r.brzy }}">{{ r.za }}</span></p>{% endmacro %}
+{% macro zdroj(r) %}{{ r.zdroj }}{% if r.kde %}, {{ r.kde|truncate(90) }}{% endif %}{% endmacro %}
+
+{% block main %}
+{% if TOWN_OBVODY|length > 1 and obvod.whole_town %}
+<nav class="switch" aria-label="Obvod" style="margin:0 0 1.5rem">
+  <a href="/radnice/terminy"{% if obvod_filtr.whole_town %} aria-current="true"{% endif %}>Celé město</a>
+  {% for o in TOWN_OBVODY %}<a href="/radnice/terminy?obvod={{ o.id }}"{% if o.id in obvod_filtr.ids %} aria-current="true"{% endif %}>{{ o.abbr }}</a>{% endfor %}
+</nav>
+{% endif %}
+{% if chyba %}<p role="alert">Termíny se teď nepodařilo načíst. Zkuste to za chvíli.</p>{% else %}
+<section aria-labelledby="tm-1">
+  <h2 id="tm-1" class="results-head">Do kdy něco stihnout</h2>
+  {% if stihnout %}
+  <ol class="tm">
+    {% for r in stihnout %}<li>
+      {{ datum(r) }}
+      <div class="tm-text">
+        <h3>{{ r.co }}</h3>
+        <p><a href="{{ r.url }}">{{ r.nazev }}</a></p>
+        {% if r.jak %}<p class="tm-jak">{{ r.jak }}</p>{% endif %}
+        <p class="row-meta">{{ zdroj(r) }}</p>
+      </div>
+      {{ kalendar(r) }}
+    </li>{% endfor %}
+  </ol>
+  <p class="note">Chcete mít nové lhůty v kalendáři samy? Přidejte si do něj adresu <a href="/radnice/terminy.ics{{ f }}">{{ PUBLIC_URL }}/radnice/terminy.ics{{ f }}</a>. Tři dny předem připomene.</p>
+  {% else %}
+  <div class="empty"><p>{% if karty %}Teď o žádné lhůtě nevíme.{% else %}Lhůty čteme z oznámení přepsaných do běžné řeči a ta tu zatím nejsou.{% endif %} Všechna oznámení najdete na <a href="/radnice/uredni-deska">úřední desce</a>.</p></div>
+  {% endif %}
+</section>
+
+{% if deje %}
+<section aria-labelledby="tm-2">
+  <h2 id="tm-2" class="results-head">Co začíná a končí</h2>
+  <ol class="tm">
+    {% for r in deje %}<li>
+      {{ datum(r) }}
+      <div class="tm-text">
+        <h3><a href="{{ r.url }}">{{ r.nazev }}</a></h3>
+        <p>{{ r.co|capitalize }}{% if r.od and r.do and r.od != r.do %}, platí {{ r.od|d }} – {{ r.do|d }}{% endif %}</p>
+        <p class="row-meta">{{ zdroj(r) }}</p>
+      </div>
+      {{ kalendar(r) }}
+    </li>{% endfor %}
+  </ol>
+  <p class="note">Ukazujeme nejbližších {{ vyhled }} dní.</p>
+</section>
+{% endif %}
+{% endif %}
+{% call source() %}Termíny vybíráme z oznámení <a href="/radnice/uredni-deska">úřední desky</a> přepsaných do běžné řeči a ze <a href="/zdroje">zdrojů města</a>, které datum uvádějí. Přepis dělá jazykový model, proto si lhůtu před podáním ověřte v úředním znění. Lhůtu, kterou oznámení nejmenuje, tu nenajdete.{% endcall %}
+{% endblock %}

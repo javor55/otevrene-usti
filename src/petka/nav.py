@@ -60,6 +60,7 @@ GROUPS = [
     Group("Radnice", "/radnice", [
         Item("Úřední deska", "/radnice/uredni-deska", "Co úřad právě vyvěsil?", "uredni-deska",
              was="/uredni-deska"),
+        Item("Termíny", "/radnice/terminy", "Co se dá ještě stihnout a co se chystá?", needs="uredni-deska"),
         Item("Usnesení", "/radnice/usneseni", ALL_BY_SLUG["usneseni"].question, "usneseni",
              was="/usneseni"),
         Item("Zastupitelé", "/radnice/zastupitele", "Kdo obvod vede a jak hlasuje?",

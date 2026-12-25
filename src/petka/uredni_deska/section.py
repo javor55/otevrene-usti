@@ -10,8 +10,9 @@ def _sources() -> list[tuple[str, str]]:
 
 
 def _routers() -> list:
+    from .. import terminy
     from . import web
-    return [web.pages, web.redakce, web.api]
+    return [terminy.pages, web.pages, web.redakce, web.api]
 
 
 def _front():
@@ -35,7 +36,7 @@ def _template():
 
 
 def _sitemap(conn) -> list:
-    return [("/radnice/uredni-deska", None)]
+    return [("/radnice/uredni-deska", None), ("/radnice/terminy", None)]
 
 
 def _home() -> dict:

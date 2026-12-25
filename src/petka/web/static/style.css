@@ -479,10 +479,15 @@ body > footer { flex-shrink: 0; }
 .l2 a[aria-current] { font-weight: 700; box-shadow: inset 0 -3px 0 #fff; }
 .l2 a.soon > span:first-child { text-decoration: underline dashed 1px rgba(255,255,255,.65); text-underline-offset: .3em; }
 .l2 :focus-visible, .mm-top :focus-visible { outline-color: #fff; }
+.hledat { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: 2.75rem; margin-left: -1.4rem; color: #fff; }
+.hledat:hover { background: rgba(0,0,0,.12); }
+.hledat[aria-current] { background: var(--red-ink); }
 .mb, .mm { display: none; }
 @media (max-width: 900px) {
   .top-inner { min-height: 3.5rem; gap: 1rem; }
   .l1, .l2 { display: none; }
+  .hledat { margin-left: auto; min-height: 2.75rem; align-self: center; }
+  .hledat + .mb { margin-left: 0; }
   .mb { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-left: auto; padding: .4rem .2rem .4rem .6rem;
     color: #fff; font-weight: 650; text-decoration: none; }
   html:not(.js-menu) .mm:target, .mm.open { display: block; position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: #fff; }
@@ -1657,3 +1662,36 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 .zdr li > span { display: block; font-size: .92rem; color: var(--ink-2); }
 .zdr .zdr-url { overflow-wrap: anywhere; font-size: .88rem; }
 .zdr li > .zdr-pozde { color: var(--ink); font-weight: 600; }
+
+/* Termíny (petka.terminy) */
+.tm { list-style: none; margin: 0 0 1rem; padding: 0; }
+.tm > li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: .3rem 1.6rem; align-items: start; padding: 1.1rem 1rem; border-top: 1px solid var(--off); }
+.tm > li:last-child { border-bottom: 1px solid var(--off); }
+.tm-den { margin: 0; }
+.tm-den b { display: block; font-size: 1.35rem; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tm-den span { color: var(--ink-2); font-size: .92rem; }
+.tm-den .tm-brzy { color: var(--red-ink); font-weight: 650; }
+.tm-text { max-width: 68ch; }
+.tm-text h3 { margin: 0 0 .2rem; }
+.tm-text p { margin: 0 0 .25rem; }
+.tm-jak { color: var(--ink-2); }
+.tm-ics { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.4rem; padding: 0 .8rem; color: var(--ink); font-size: .9rem; font-weight: 600; text-decoration: none; border: 1.5px solid var(--field); border-radius: 3px; white-space: nowrap; }
+.tm-ics:hover { border-color: var(--ink); }
+@media (max-width: 600px) {
+  .tm > li { grid-template-columns: minmax(0, 1fr); padding: 1.1rem 0; }
+  .tm-den { display: flex; align-items: baseline; gap: .6rem; }
+  .tm-ics { justify-self: start; min-height: 2.75rem; margin-top: .3rem; }
+}
+/* one search over the portal (petka.hledani) */
+.hl { margin: 0 0 2.4rem; scroll-margin-top: 1rem; }
+.hl h2 { margin: 0 0 .4rem; padding-bottom: .4rem; border-bottom: 2px solid var(--ink); }
+.hl-rows { list-style: none; margin: 0 0 .8rem; padding: 0; max-width: 78ch; }
+.hl-rows li { padding: .85rem 0; border-bottom: 1px solid var(--off); }
+.hl-rows h3 { margin: 0 0 .2rem; font-size: 1.08rem; overflow-wrap: anywhere; }
+.hl-rows p { margin: 0 0 .2rem; }
+.hl-kam { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.8rem; }
+.hl-kam a, .hl-ulice a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; padding: 0 .9rem; color: var(--ink); font-weight: 600; font-size: .95rem; text-decoration: none; border: 1.5px solid var(--field); border-radius: 3px; }
+.hl-kam a:hover, .hl-ulice a:hover { border-color: var(--ink); }
+.hl-kam span { color: var(--ink-2); font-weight: 500; }
+.hl-ulice { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 0; }
+@media (pointer: coarse) { .hl-kam a, .hl-ulice a { min-height: 2.75rem; } }

@@ -1,0 +1,47 @@
+{#- One search over the whole portal (petka.hledani). -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, search_box %}
+{% block title %}{% if q %}Hledání: {{ q }}{% else %}Hledat{% endif %}{% endblock %}
+{% block description %}Hledání na úřední desce, v usneseních, zprávách a ulicích {{ TOWN.v or TOWN.nazev }} najednou.{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block hero %}{% call band('Hledat na celém portálu', 'Úřední deska, usnesení, zprávy města i ulice najednou.') %}{{ search_box('q', '/hledat', 'Hledat na celém portálu', 'Třeba parkování', q) }}{% endcall %}{% endblock %}
+
+{% macro radky(rows) %}<ol class="hl-rows">{% for r in rows %}<li>
+  <h3>{% if r.url %}<a href="{{ r.url }}">{{ r.nazev }}</a>{% else %}{{ r.nazev }}{% endif %}</h3>
+  {% if r.text %}<p>{{ r.text|striptags|truncate(190) }}</p>{% endif %}
+  <p class="row-meta">{{ r.zdroj }}{% if r.den %}, {{ r.den|d }}{% endif %}</p>
+</li>{% endfor %}</ol>{% endmacro %}
+
+{% block main %}
+{% if zpravy %}
+<p class="hl-zpet"><a href="/hledat?q={{ q|urlencode }}">Zpět na všechny výsledky</a></p>
+<section aria-labelledby="hl-z"><h2 id="hl-z" class="results-head">{{ zpravy.nazev }}: {{ zpravy.pocet }}</h2>
+{% if zpravy.radky %}{{ radky(zpravy.radky) }}{% else %}<div class="empty"><p>Tady už nic není.</p></div>{% endif %}
+{% if stran > 1 %}<nav class="pager" aria-label="Stránkování">
+  {% if strana > 1 %}<a class="more" href="{{ zpravy.vse }}&strana={{ strana - 1 }}">Předchozí</a>{% else %}<span></span>{% endif %}
+  <span>{{ strana }} / {{ stran }}</span>
+  {% if strana < stran %}<a class="more" href="{{ zpravy.vse }}&strana={{ strana + 1 }}">Další</a>{% else %}<span></span>{% endif %}
+</nav>{% endif %}</section>
+{% elif q %}
+{% for c in chyby %}<p class="note" role="alert">{{ c }}: tady se teď hledat nepodařilo, výsledky mohou chybět.</p>{% endfor %}
+{% set nalezeno = skupiny|selectattr('pocet')|list %}
+{% if volne and nalezeno %}<p class="note">Všechna slova najednou nikde nejsou. Ukazujeme, kde je aspoň některé z nich.</p>{% endif %}
+{% if nalezeno|length > 1 or (ulice and nalezeno) %}<nav class="hl-kam" aria-label="Kde se našlo">
+  {% if ulice %}<a href="#hl-ulice">Ulice <span>{{ ulice|length }}</span></a>{% endif %}
+  {% for g in nalezeno %}<a href="#hl-{{ g.id }}">{{ g.nazev }} <span>{{ g.pocet }}</span></a>{% endfor %}
+</nav>{% endif %}
+{% if ulice %}<section class="hl" id="hl-ulice" aria-label="Ulice"><h2>Ulice</h2>
+  <p class="hl-ulice">{% for u in ulice %}<a href="{{ u.url }}">{{ u.nazev }}</a>{% endfor %}</p></section>{% endif %}
+{% for g in nalezeno %}
+<section class="hl" id="hl-{{ g.id }}" aria-label="{{ g.nazev }}">
+  <h2>{{ g.nazev }}</h2>
+  {{ radky(g.radky) }}
+  {% if g.pocet > g.radky|length %}<p><a class="more" href="{{ g.vse }}">Všech {{ g.pocet }} výsledků: {{ g.nazev }}</a></p>{% endif %}
+</section>
+{% endfor %}
+{% if not nalezeno and not ulice %}<div class="empty"><p>„{{ q }}“ jsme nenašli. Zkuste kratší nebo jiné slovo, třeba bez koncovky.</p></div>{% endif %}
+{% for g in skupiny if g.archiv %}<p class="note">V archivu sejmutých oznámení je {{ 'dalších ' if g.pocet and g.archiv > 4 else 'další ' if g.pocet else '' }}<a href="{{ g.archiv_url }}">{{ g.archiv }} {{ cl_plural(g.archiv, 'výsledek', 'výsledky', 'výsledků') }}</a>.</p>{% endfor %}
+{% else %}
+<p>Zkuste třeba {% for t in ['parkování', 'uzavírka', 'pronájem bytu', PORTAL.priklad_ulice] if t %}<a href="/hledat?q={{ t|urlencode }}">{{ t }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p>
+{% endif %}
+{% endblock %}

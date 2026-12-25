@@ -63,22 +63,30 @@ def _where(jen_jednotka: bool, active: bool, kind: str | None, long_term: bool |
     return w, p
 
 
+# a word is looked for in the office's title and in our plain-language card too: people search for
+# „parkování“, the office writes „stanovení místní úpravy provozu“
+MATCH = """(n.tsv @@ to_tsquery('simple', %s) OR EXISTS (
+             SELECT 1 FROM notice_digests d WHERE d.notice_id = n.id AND d.status = 'published' AND d.cluster <> 'doruceni'
+             AND to_tsvector('simple', f_unaccent(lower(concat_ws(' ', d.data->>'headline', d.data->>'summary', d.data->>'where'))))
+                 @@ to_tsquery('simple', %s)))"""
+
+
 def search(q: str = "", jen_jednotka: bool = True, active: bool = True, kind: str | None = None,
-           limit: int | None = 20, offset: int = 0, long_term: bool | None = None) -> tuple[list[dict], int]:
+           limit: int | None = 20, offset: int = 0, long_term: bool | None = None, volne: bool = True) -> tuple[list[dict], int]:
     """Notices newest first (taken-down ones: most recently taken down first). With `q`, those
-    whose title, reference or department has all the words; if none has, any of them.
+    whose title, reference, department or card has all the words; if none has (and `volne`), any of them.
     `long_term`: see `_where`; `limit=None`: all of them."""
     w, p = _where(jen_jednotka, active, kind, long_term)
     order = ("n.published DESC NULLS LAST, n.id DESC" if active
              else "n.removed_at DESC, n.published DESC NULLS LAST, n.id DESC")
     with db.pool().connection() as conn:
-        for op in ("&", "|") if q.strip() else (None,):
+        for op in (("&", "|") if volne else ("&",)) if q.strip() else (None,):
             ww, pp = list(w), list(p)
             if op:
                 tq = tsquery(q, op)
                 if not tq:
                     return [], 0
-                ww.append("n.tsv @@ to_tsquery('simple', %s)"); pp.append(tq)
+                ww.append(MATCH); pp += [tq, tq]
             where = " AND ".join(ww)
             total = conn.execute(f"SELECT count(*) AS n FROM notices n WHERE {where}", pp).fetchone()["n"]
             if total:
@@ -94,6 +102,22 @@ def od(den) -> list[dict]:
         rows = conn.execute(f"""SELECT {COLUMNS} FROM notices n WHERE n.removed_at IS NULL AND {NOT_MEMBER}
                                 AND n.published >= %s ORDER BY n.published DESC, n.id DESC""", (den,)).fetchall()
     return [_row(r) for r in rows]
+
+
+def jednotky(n: dict) -> list[str]:
+    """Ids of the obvody a notice is about; none = the whole town (or we can't say)."""
+    from .. import obvody
+    b = BY_ID.get(n["board"])
+    if b and b.obvod:
+        return [b.obvod.id]
+    # the city's board: the web's own obvod when it names it
+    return [obvody.DEFAULT.id] if n["vlastni"] and not obvody.DEFAULT.whole_town else []
+
+
+def tyka_se(n: dict, obvod) -> bool:
+    """Is a notice for a reader of this obvod (ObvodFilter)? One for the whole town is for everybody."""
+    units = jednotky(n)
+    return not units or obvod.matches(units)
 
 
 def notice(nid: str) -> dict | None:

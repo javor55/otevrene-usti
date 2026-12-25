@@ -77,6 +77,9 @@ app.router.routes.extend(mcp.streamable_http_app().routes)  # POST /mcp
 from .admin import router as _admin, zkontroluj as _admin_check   # noqa: E402  (administration, ADMIN_TOKEN)
 app.include_router(_admin)
 
+from ..hledani import pages as _hledani       # noqa: E402  (one search over every section)
+app.include_router(_hledani)
+
 for s in REGISTRY:
     for router in (s.routers() if s.routers else []):
         app.include_router(router)

@@ -4,7 +4,7 @@
 {% block hero %}{{ band(title, text) }}{% endblock %}
 {% block main %}
 <div class="prose">
-  {% if SECTION_ON('usneseni') %}{{ search_box("q", "/radnice/usneseni", "Hledat v usneseních", "Hledat v usneseních") }}{% endif %}
+  {{ search_box("q", "/hledat", "Hledat na celém portálu", "Hledat na celém portálu") }}
   <p>Pokračovat můžete na <a href="/">úvodní stránku</a>{% if SECTION_ON('uredni-deska') %}, <a href="/radnice/uredni-deska">úřední desku</a>{% endif %} nebo <a href="/data">data a API</a>.</p>
 </div>
 {% endblock %}
