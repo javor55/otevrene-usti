@@ -147,11 +147,6 @@ def index_organ(http: httpx.Client, organ: config.Organ) -> list["Document"]:
     return docs
 
 
-def index(http: httpx.Client) -> list["Document"]:
-    """Every configured organ's documents (`organy[].zapisy`)."""
-    return [d for o in config.get().organy if o.zapisy for d in index_organ(http, o)]
-
-
 def download(http: httpx.Client, url: str) -> tuple[bytes, str]:
     r = http.get(url)
     r.raise_for_status()

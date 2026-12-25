@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import httpx
+
 from . import build as builder
 from . import enrich as enricher
 from . import parse as parser
@@ -41,53 +43,91 @@ def since() -> dt.date | None:
     return dt.date.fromisoformat(str(v)) if v else None
 
 
-def fetch(only: str | None = None, force: bool = False) -> list[str]:
-    """Index the organs' pages, download new/changed PDFs, extract text. Returns changed ids."""
-    known = {d["url"]: d for d in store.sources()}
-    changed = []
+MAX_DOWNLOAD_FAILS = 3      # documents in a row that don't download: the organ's web is down, the rest waits
+
+
+def fetch(only: str | None = None, force: bool = False, failures: list[str] | None = None) -> list[str]:
+    """Index the organs' pages, download new/changed PDFs, extract text. Returns changed ids.
+
+    Every organ on its own: one whose web is down keeps what is known of it and the others go on.
+    What failed is added to `failures`. The index is saved after each organ, so a run cut short
+    does not download everything again."""
+    from .. import config
+    failures = failures if failures is not None else []
+    known = store.sources()
+    by_url = {d["url"]: d for d in known}
+    of = lambda organ: [d for d in known if (d.get("organ") or d["body"]) == organ]      # noqa: E731
+    organs = [o for o in config.get().organy if o.zapisy]
+    changed, done = [], {}
     od = since()
     with scrape.client() as http:
-        docs = scrape.index(http)
-        if od:
-            docs = [d for d in docs if d.date is None or d.date >= od]
-        out = []
-        for d in docs:
-            rec = {"id": d.meeting_id, "body": d.body, "organ": d.organ, "year": d.year, "url": d.url,
-                   "title": d.title, "number": d.number, "kind": d.kind,
-                   "date": d.date.isoformat() if d.date else None,
-                   "is_attachment": d.is_attachment}
-            old = known.get(d.url, {})
-            for k in ("sha256", "fetched_at", "needs_transcription"):
-                if k in old:
-                    rec[k] = old[k]
-            if rec["is_attachment"] or rec["id"] is None:
-                rec["id"] = rec["id"] or None
-                out.append(rec)
+        for o in organs:
+            try:
+                docs = [d for d in scrape.index_organ(http, o) if not od or d.date is None or d.date >= od]
+            except Exception as e:
+                log.warning("%s: index failed: %s", o.id, e)
+                failures.append(f"{o.id}: stránka s usneseními nejde načíst ({_short(e)}), zůstává dosavadních "
+                                f"{len(of(o.id))} dokumentů")
+                done[o.id] = of(o.id)
                 continue
-            if only and rec["id"] != only:
+            out, fails = [], 0
+            for d in docs:
+                rec = {"id": d.meeting_id, "body": d.body, "organ": d.organ, "year": d.year, "url": d.url,
+                       "title": d.title, "number": d.number, "kind": d.kind,
+                       "date": d.date.isoformat() if d.date else None,
+                       "is_attachment": d.is_attachment}
+                old = by_url.get(d.url, {})
+                for k in ("sha256", "fetched_at", "needs_transcription"):
+                    if k in old:
+                        rec[k] = old[k]
                 out.append(rec)
-                continue
-            pdf_path = store.DATA / "pdf" / f"{rec['id']}.pdf"
-            # also fills in archive copies missing on a fresh volume (no re-extraction then)
-            if force or "sha256" not in rec or not store.text_path(rec["id"]).exists() \
-                    or not pdf_path.exists():
-                pdf, sha = scrape.download(http, d.url)
-                pdf_path.parent.mkdir(parents=True, exist_ok=True)
-                pdf_path.write_bytes(pdf)
-                if sha != rec.get("sha256") or not store.text_path(rec["id"]).exists():
-                    txt = pdf_text(pdf)
-                    rec["needs_transcription"] = len("".join(txt.split())) < 300
-                    if not rec["needs_transcription"]:
-                        store._write(store.text_path(rec["id"]), txt)
-                    rec["sha256"] = sha
-                    rec["fetched_at"] = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
-                    changed.append(rec["id"])
-                    log.info("fetched %s", rec["id"])
-            out.append(rec)
-    if not docs:
-        raise RuntimeError("empty index")
+                if rec["is_attachment"] or rec["id"] is None or (only and rec["id"] != only) \
+                        or fails == MAX_DOWNLOAD_FAILS:
+                    continue
+                try:
+                    if _download(http, rec, force):
+                        changed.append(rec["id"])
+                    fails = 0
+                except (httpx.HTTPError, subprocess.CalledProcessError) as e:    # an error page instead of a PDF too
+                    # it stays without a fingerprint: the next run tries again
+                    fails += 1
+                    failures.append(f"{rec['id']}: PDF nejde stáhnout ({_short(e)})")
+                    if fails == MAX_DOWNLOAD_FAILS:
+                        failures.append(f"{o.id}: web neodpovídá, zbylé dokumenty počkají na další běh")
+            done[o.id] = out
+            store.save_sources([d for p in organs for d in done.get(p.id, of(p.id))])
+    out = [d for o in organs for d in done[o.id]]
+    if not out:
+        raise RuntimeError("empty index: " + "; ".join(failures))
     store.save_sources(out)
     return changed
+
+
+def _short(e: Exception) -> str:
+    """The reason in a few words: „HTTP 502“, „ConnectTimeout“."""
+    r = getattr(e, "response", None)
+    return f"HTTP {r.status_code}" if r is not None else (str(e) or type(e).__name__).splitlines()[0][:150]
+
+
+def _download(http, rec: dict, force: bool) -> bool:
+    """The PDF of one meeting and its text, if they are not here yet; True when the document is new."""
+    pdf_path = store.DATA / "pdf" / f"{rec['id']}.pdf"
+    # also fills in archive copies missing on a fresh volume (no re-extraction then)
+    if not (force or "sha256" not in rec or not store.text_path(rec["id"]).exists() or not pdf_path.exists()):
+        return False
+    pdf, sha = scrape.download(http, rec["url"])
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    pdf_path.write_bytes(pdf)
+    if sha == rec.get("sha256") and store.text_path(rec["id"]).exists():
+        return False
+    txt = pdf_text(pdf)
+    rec["needs_transcription"] = len("".join(txt.split())) < 300
+    if not rec["needs_transcription"]:
+        store._write(store.text_path(rec["id"]), txt)
+    rec["sha256"] = sha
+    rec["fetched_at"] = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
+    log.info("fetched %s", rec["id"])
+    return True
 
 
 def source(mid: str) -> dict:

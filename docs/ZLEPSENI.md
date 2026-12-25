@@ -396,3 +396,13 @@ skončí a dokumentům se nezapočítá neúspěšný pokus. Dlouhý běh ukazuj
 čekalo na ruční uvolnění. Totéž umějí karty úřední desky (kap. 21).
 
 **Zatím ne:** Strop útraty v portálu. Hlídá ho lépe sama služba, u Gemini předplacený zůstatek bez automatického dobíjení.
+
+## 27. Usnesení přežijí výpadek webu úřadu
+
+**Co:** Každý orgán se stahuje zvlášť. Když jeho stránka nebo PDF nejde načíst, zůstane u něj, co portál už zná, ostatní orgány
+pokračují a `/admin/ulohy` řekne, co a proč chybí. Seznam stažených dokumentů se ukládá po každém orgánu.
+
+**Proč:** 25. 12. 2026 web usti.cz odpovídal chybou 502. Jedna nedostupná stránka přitom ukončila celou úlohu: nestáhla se ani
+usnesení odjinud a hotové dokumenty nečetl model. Při prvním běhu se zahodil i seznam už stažených PDF.
+
+**Zatím ne:** Náhradní zdroj usnesení. Město je jinde než na svém webu nezveřejňuje.

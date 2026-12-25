@@ -20,7 +20,11 @@ def _id(p):
 
 
 def fetch(a):
-    print("\n".join(pipeline.fetch(only=a.only, force=a.force)))
+    failures: list[str] = []
+    print("\n".join(pipeline.fetch(only=a.only, force=a.force, failures=failures)))
+    if failures:
+        print("\n".join(failures), file=sys.stderr)
+        sys.exit(1)
 
 
 def status(a):

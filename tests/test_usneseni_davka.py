@@ -18,7 +18,7 @@ def davka(tmp_path, monkeypatch):
         (tmp_path / "text" / f"{mid}.txt").write_text(f"zápis {mid}")
     monkeypatch.setattr(store, "seed", lambda: None)
     monkeypatch.setattr(store, "extracted", lambda mid, stage: None)
-    monkeypatch.setattr(pipeline, "fetch", lambda: [])
+    monkeypatch.setattr(pipeline, "fetch", lambda **kw: [])
     monkeypatch.setattr(pipeline, "meeting_ids", lambda: ids)
     monkeypatch.setattr(pipeline, "can_enrich", lambda: False)
     monkeypatch.setattr(pipeline, "summarize", lambda m: str(m))

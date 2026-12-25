@@ -416,7 +416,7 @@ def update() -> None:
 
     store.seed()
     failures = []
-    changed = pipeline.fetch()
+    changed = pipeline.fetch(failures=failures)
     todo = [mid for mid in pipeline.meeting_ids()
             if store.text_path(mid).exists() or pipeline.source(mid).get("needs_transcription")]
     enrich = pipeline.can_enrich()       # without a model the meetings load without derived titles
