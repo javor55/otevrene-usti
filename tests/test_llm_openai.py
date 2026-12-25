@@ -199,3 +199,21 @@ def test_pages_name_the_model_really_used():
     assert llm.label({"LLM_BACKEND": "ollama", "LLM_MODEL": "qwen"}) == ("qwen", "vlastní server portálu")
     assert llm.label({**m, "LLM_BASE_URL": "https://x/v1"}) == ("m", "")
     assert llm.label({**m, "LLM_POPIS": "Llama | e-INFRA CZ"}) == ("Llama", "e-INFRA CZ")
+
+
+def test_the_cheaper_tier_and_the_standard_one_when_it_is_full(monkeypatch, caplog):
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    tarif = {"LLM_TARIF": "flex"}
+    seen = []
+    assert _adapter([_ok('{"nazev": "x"}')], seen, env=tarif).structured("s", "u", SCHEMA) == {"nazev": "x"}
+    assert [b["body"].get("service_tier") for b in seen] == ["flex"]
+
+    seen, plno = [], (503, {"error": {"message": "at capacity"}})
+    with caplog.at_level("INFO", logger="petka.llm"):
+        assert _adapter([plno, plno, plno, _ok('{"nazev": "x"}')], seen, env=tarif).structured("s", "u", SCHEMA) == {"nazev": "x"}
+    assert [b["body"].get("service_tier") for b in seen] == ["flex", "flex", "flex", None]
+    assert "za běžnou cenu" in caplog.text
+
+    seen = []
+    _adapter([_ok('{"nazev": "x"}')], seen).structured("s", "u", SCHEMA)
+    assert "service_tier" not in seen[0]["body"]                     # not asked for: not sent

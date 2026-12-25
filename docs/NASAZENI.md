@@ -131,10 +131,14 @@ Další nastavení (nepovinné):
 | `LLM_PDF` | jak posílat PDF: `text` (výchozí: text dokumentu, sken jako obrázky stránek), `obrazky` (vždy obrázky, model vidí i výkresy a mapy), `soubor` (celé PDF, jen služby, které to umí) |
 | `LLM_PDF_STRAN` | nejvýš kolik stránek jako obrázky (výchozí 8) |
 | `LLM_REASONING=1` | posílat hloubku přemýšlení (`reasoning_effort`), jen modely, které to umí |
+| `LLM_TARIF=flex` | poloviční cena za pomalejší odpověď (u Gemini cíl 1–15 minut; umí i OpenAI, jen u některých modelů). Portálu to nevadí, model čte na pozadí. Když služba levnou kapacitu nemá, jde poslední pokus za běžnou cenu |
 | `LLM_POPIS` | jak model jmenovat na webu: `Model\|provozovatel`, např. `Llama\|e-INFRA CZ` (v `.env` bez zpětného lomítka) |
 
 - Každá odpověď se kontroluje proti schématu; která nesedí, na web se nedostane.
 - Obrázky (skeny, karty desky s výkresem) potřebují model, který umí číst obrázky.
+- **Gemini, kredit k předplatnému:** Google AI Pro a Ultra dávají každý měsíc kredit, který platí i pro placený API klíč.
+  Vyzvedává se v AI Studiu ([postup](https://aistudio.google.com/docs/google-ai-plans#claim-api-credits)). Bezplatný klíč
+  podmínky pro aplikace přístupné lidem v EU nedovolují.
 - **Ollama:** v kontejneru není `localhost` váš server, proto `LLM_BASE_URL`. Zvyšte délku
   kontextu (`OLLAMA_CONTEXT_LENGTH=32768`), jinak se dlouhé dokumenty tiše oříznou.
 - Stránka Soukromí a metodika jmenují nastavený model a službu, které dokumenty dostává.
@@ -156,7 +160,7 @@ Karty, které prošly kontrolou, jsou hned na úřední desce, ostatní čekají
 **Kolik stojí model.** Platí se podle spotřebovaných tokenů. První běh zpracuje všechna
 usnesení od data `sekce.usneseni.od` (u Ústí od 1. 10. 2022 je to **512 jednání** města a
 obvodů, řádově miliony tokenů) a napíše karty ke všem vyvěšeným oznámením (u Ústí jich 20. 12. 2026 viselo přes 350). Potom jde o pár jednání a desítky oznámení týdně. Náklady
-sníží levnější model (`LLM_MODEL`) nebo pozdější `od`. První dávku lze také pustit bez klíče
+sníží levnější model (`LLM_MODEL`), `LLM_TARIF=flex` nebo pozdější `od`. Kolik tokenů běh spotřeboval, je v jeho souhrnu v `/admin/ulohy`. První dávku lze také pustit bez klíče
 a klíč doplnit později: usnesení se zobrazí hned a doplňky dostanou při příštím běhu.
 
 ## 4. Konfigurace portálu: `konfigurace/portal.yaml`

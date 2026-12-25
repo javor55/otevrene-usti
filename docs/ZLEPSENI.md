@@ -366,3 +366,13 @@ udělají čistý text. Jiné město s Munipolis přidá jen svou adresu `https:
 
 **Zatím ne:** Posílání zpráv z portálu do Munipolis. Umí si načíst RSS obce, takže by stačilo zadat adresu `/novinky.rss`, ale
 nastavit to může jen správce účtu města. Nezveřejněné rozhraní aplikace (`api.munipolis.com`) portál nepoužívá.
+
+## 24. Jazykový model za polovinu
+
+**Co:** `LLM_TARIF=flex` v `.env` posílá dotazy v levnějším tarifu služby (Gemini, OpenAI). Když v něm není volná kapacita nebo
+odpověď nepřijde včas, jde poslední pokus za běžnou cenu, takže oznámení nezůstane nepřečtené.
+
+**Proč:** Portál čte dokumenty na pozadí a pár minut navíc nevadí, cena je ale u Gemini poloviční.
+
+**Zatím ne:** Střídání bezplatného a placeného klíče. Podmínky Gemini API dovolují u aplikací přístupných lidem v EU jen placenou
+službu ([Use Restrictions](https://aistudio.google.com/docs/terms#use-restrictions)), portál by je tedy porušoval.

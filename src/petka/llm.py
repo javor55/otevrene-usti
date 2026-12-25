@@ -288,7 +288,9 @@ class OpenAICompatible(LLM):
       images: plans and maps in the notices are seen, needs a vision model), `soubor` (the PDF
       itself as a `file` part; OpenAI);
     - LLM_PDF_STRAN: at most this many page images per PDF (default 8);
-    - LLM_REASONING: `1` sends `reasoning_effort` (models that think: OpenAI o-series, gpt-5…).
+    - LLM_REASONING: `1` sends `reasoning_effort` (models that think: OpenAI o-series, gpt-5…);
+    - LLM_TARIF: sent as `service_tier`; `flex` is half the price for a slower answer (Gemini,
+      OpenAI). With no capacity left there, the last try goes at the standard price.
     """
 
     def __init__(self, model: str, base_url: str, api_key: str = "", backend: str = "openai",
@@ -300,6 +302,7 @@ class OpenAICompatible(LLM):
         self.pdf_mode = env.get("LLM_PDF") or "text"
         self.pdf_pages = int(env.get("LLM_PDF_STRAN") or 8)
         self.reasoning = env.get("LLM_REASONING") == "1"
+        self.tier = (env.get("LLM_TARIF") or "").strip()
         self._http = http
         self._tokens_param = "max_tokens"
 
@@ -346,6 +349,8 @@ class OpenAICompatible(LLM):
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
                 "response_format": {"type": "json_schema",
                                     "json_schema": {"name": "odpoved", "schema": schema, "strict": False}}}
+        if self.tier:
+            body["service_tier"] = self.tier
         if self.reasoning:
             body["reasoning_effort"] = {"max": "high", "xhigh": "high"}.get(effort, effort)
         try:
@@ -375,13 +380,21 @@ class OpenAICompatible(LLM):
             # an answer takes minutes at times; without a word of it the job looks stuck
             log.info("%s %s: dotaz odeslán, čekám na odpověď (může trvat i několik minut)", self.backend, body["model"])
             start = time.monotonic()
-            r = http.post(f"{self.base_url}/chat/completions", headers=headers,
-                          json={**body, self._tokens_param: max_tokens})
+            try:
+                r = http.post(f"{self.base_url}/chat/completions", headers=headers,
+                              json={**body, self._tokens_param: max_tokens})
+            except httpx.ReadTimeout:
+                if "service_tier" not in body or attempt == 3:
+                    raise
+                body = self._standard(body, "neodpověděl včas")
+                continue
             log.info("%s: odpověď %s za %.0f s", self.backend, r.status_code, time.monotonic() - start)
             if r.status_code == 400 and self._tokens_param == "max_tokens" and "max_completion_tokens" in r.text:
                 self._tokens_param = "max_completion_tokens"     # OpenAI's newer models
                 continue
             if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                if attempt == 2 and "service_tier" in body:
+                    body = self._standard(body, "nemá volnou kapacitu")
                 wait = _retry_after(r) or 2 ** (attempt + 2)
                 if wait <= MAX_WAIT:          # longer: a daily limit, the next run of the job tries again
                     log.info("%s: služba je zaneprázdněná nebo na limitu, zkusím to znovu za %.0f s", self.backend, wait)
@@ -391,6 +404,11 @@ class OpenAICompatible(LLM):
                 raise LLMError(f"{self.backend} {r.status_code}: {r.text[:2000]}")
             return r.json()
         raise LLMError(f"{self.backend}: no answer after retries")
+
+    def _standard(self, body: dict, why: str) -> dict:
+        """The same call without the cheaper tier: a document is not left unread over the price."""
+        log.info("%s: tarif %s %s, další pokus jde za běžnou cenu", self.backend, body["service_tier"], why)
+        return {k: v for k, v in body.items() if k != "service_tier"}
 
     def _finish(self, res: dict, schema: dict) -> dict:
         import jsonschema
