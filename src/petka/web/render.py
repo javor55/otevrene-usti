@@ -14,8 +14,8 @@ from jinja2 import pass_context
 from markupsafe import Markup
 
 from .. import config, llm, nav, obvody
+from ..spolecne import cas, slova
 from ..sections import ALL, ALL_BY_SLUG, SECTIONS, enabled
-from ..spolecne import slova
 from . import podklad
 
 HERE = Path(__file__).parent
@@ -130,6 +130,7 @@ tpl.env.globals.update(LOGO=_icon(CFG.portal.znacka.logo, True), FAVICON=_icon(C
                        BRAND_COLOR=CFG.portal.znacka.barva, BRAND_INK=_ink(CFG.portal.znacka.barva),
                        BRAND_DEFAULT=CFG.portal.znacka.barva.lower() == "#de091c")
 tpl.env.filters["d"] = _date
+tpl.env.filters["kdy"] = lambda t: f"{cas.mistni(t):%-d. %-m. v %-H:%M}"      # the town's time
 
 
 @pass_context

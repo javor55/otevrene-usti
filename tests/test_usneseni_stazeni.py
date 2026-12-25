@@ -46,6 +46,7 @@ def test_an_organ_whose_web_is_down_keeps_its_documents_and_the_others_go_on(web
     failures = []
     assert len(pipeline.fetch(failures=failures)) == 4 and len(pipeline.meeting_ids()) == 4
     assert failures == ["zm: stránka s usneseními nejde načíst (HTTP 502), zůstává dosavadních 0 dokumentů"]
+    assert set(store.stazeno()) == {"zmo-a"}                 # /zdroje says since when the other one is out
     web.dole = set()
     assert len(pipeline.fetch()) == 4 and len(pipeline.meeting_ids()) == 8
     web.dole, web.stazeno = {"zm", "zmo-a"}, []

@@ -1,6 +1,7 @@
 """The data directory – the source of truth. The database is rebuilt from it.
 
     data/usneseni/sources.json               index of published PDFs (+ sha256 once downloaded)
+    data/usneseni/stazeno.json               when each organ's page and new PDFs were last read all right
     data/text/<id>.txt              text of the PDF (pdftotext -layout, or a transcription)
     data/extracted/<id>.parse.json  parse output for that text  {version, text_sha256, result}
     data/extracted/<id>.enrich.json enrichment                  {version, text_sha256, result}
@@ -9,6 +10,7 @@
 DATA_DIR is a volume; a town with reviewed data of its own in the image (`sekce.usneseni.data`) seeds it from there.
 """
 
+import datetime as dt
 import hashlib
 import json
 import os
@@ -40,6 +42,19 @@ def sources() -> list[dict]:
 
 def save_sources(docs: list[dict]) -> None:
     _write(DATA / "sources.json", json.dumps(docs, ensure_ascii=False, indent=1) + "\n")
+
+
+def stazeno() -> dict[str, dt.datetime]:
+    """{organ: when its documents were last checked without an error} (the page /zdroje)."""
+    try:
+        return {k: dt.datetime.fromisoformat(v) for k, v in json.loads((DATA / "stazeno.json").read_text()).items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def zapis_stazeno(organ: str) -> None:
+    kdy = {**stazeno(), organ: dt.datetime.now(dt.UTC)}
+    _write(DATA / "stazeno.json", json.dumps({k: v.isoformat() for k, v in kdy.items()}, indent=1) + "\n")
 
 
 def text_path(mid: str) -> Path:

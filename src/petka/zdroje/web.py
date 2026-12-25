@@ -164,6 +164,14 @@ def novinky_page(request: Request, obvod: ObvodParam):
         "zdroje": [z for z in config.get().zdroje if z.zapnuto]})
 
 
+@pages.get("/zdroje", response_class=HTMLResponse)
+def zdroje_page(request: Request):
+    """Exactly where the data come from (petka.zdroje.prehled)."""
+    from ..web.render import tpl
+    from . import prehled
+    return tpl.TemplateResponse(request, "zdroje/prehled.html", {"skupiny": prehled.skupiny()})
+
+
 @pages.get("/novinky.rss")
 def novinky_rss(request: Request, obvod: ObvodParam):
     """RSS 2.0 of the same list (for a reader, or a town's newsletter tool)."""

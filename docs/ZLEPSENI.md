@@ -420,3 +420,13 @@ Dřív se po dobití kreditu čekalo na další termín v rozvrhu, u usnesení d
 **Zatím ne:** Klíče a hesla v administraci, aktualizace portálu a obnova ze zálohy. Kdo by získal přihlášení, dostal by se s nimi
 ke klíčům nebo k celému serveru. Obojí se dělá zřídka, zůstává proto v terminálu. Ani odesílání záloh jinam: každý má
 jiné úložiště a portál by k němu musel mít přístup.
+
+## 29. Odkud jsou data
+
+**Co:** Stránka `/zdroje` (odkaz *Odkud jsou data* v patičce) vypisuje všechna místa, ze kterých portál stahuje: stránku pro lidi,
+přesnou adresu, jak často, kdy se to naposledy povedlo a kolik toho odtud má. Skládá se z konfigurace, nový zdroj se tam objeví sám.
+
+**Proč:** Zdroj byl dosud jen jednou větou pod každou sekcí. Kdo chce portálu věřit nebo ho zkontrolovat, potřebuje je pohromadě
+a potřebuje vědět, že nějaký web zrovna neodpovídá.
+
+**Zatím ne:** Adresy s klíčem z `.env`. Místo nich je jen stránka pro lidi, hlavičky a parametry dotazu se nevypisují nikdy.

@@ -80,7 +80,7 @@
     <p class="foot-brand"><img src="{{ FAVICON }}" alt="" width="28" height="28"><span>{{ BRAND(SITE_NAME) }}</span></p>
     <p>{{ PORTAL.provozovatel }} Nejde o oficiální web města. Závazné jsou vždy původní dokumenty, na které odkazujeme; názvy a shrnutí jsou odvozené.</p>
     <p>Data si můžete stáhnout pod licencí CC BY 4.0 v části <a href="/data">Data a API</a>, AI asistenti se na ně mohou ptát <a href="/data#mcp">přes MCP</a> a zdrojový kód je na <a href="{{ PORTAL.repozitar }}">GitHubu</a>. Chybu v datech nebo na webu nahlásíte <a href="{{ PORTAL.repozitar }}/issues/new">tamtéž</a>.</p>
-    <p class="foot-links">{% if CONTACT %}<a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a> {% endif %}<a href="/prehled">Přehled portálu</a> <a href="/pristupnost">Prohlášení o přístupnosti</a> <a href="/soukromi">Ochrana osobních údajů</a></p>
+    <p class="foot-links">{% if CONTACT %}<a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a> {% endif %}<a href="/prehled">Přehled portálu</a> {% if SECTION_ON('zdroje') %}<a href="/zdroje">Odkud jsou data</a> {% endif %}<a href="/pristupnost">Prohlášení o přístupnosti</a> <a href="/soukromi">Ochrana osobních údajů</a></p>
   </div>
 </footer>
 <script src="{{ asset('menu.js') }}" defer></script>

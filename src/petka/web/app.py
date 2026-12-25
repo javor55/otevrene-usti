@@ -357,6 +357,7 @@ def robots():
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap():
     urls = [(u, None) for u in ["/prehled", "/data", "/soukromi", "/pristupnost"]]
+    urls += [("/zdroje", None)] if "zdroje" in BY_SLUG else []
     urls += [(s.path, None) for s in SECTIONS if s.status == "planned"]
     with db.pool().connection() as conn:
         for s in REGISTRY:

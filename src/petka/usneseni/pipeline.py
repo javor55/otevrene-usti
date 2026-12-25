@@ -94,6 +94,8 @@ def fetch(only: str | None = None, force: bool = False, failures: list[str] | No
                     failures.append(f"{rec['id']}: PDF nejde stáhnout ({_short(e)})")
                     if fails == MAX_DOWNLOAD_FAILS:
                         failures.append(f"{o.id}: web neodpovídá, zbylé dokumenty počkají na další běh")
+            if not fails:
+                store.zapis_stazeno(o.id)
             done[o.id] = out
             store.save_sources([d for p in organs for d in done.get(p.id, of(p.id))])
     out = [d for o in organs for d in done[o.id]]

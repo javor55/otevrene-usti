@@ -36,5 +36,6 @@ def _sitemap(conn) -> list:
 
 SECTION = Section(
     "ulice", "Ulice", "Ulice", "Co se děje v mé ulici?", "live", listed=False,
+    sources=[("RÚIAN, registr adres (ČÚZK)", "https://cuzk.gov.cz/ruian/")],
     routers=_routers, front=_front, commands=_commands, template=_template, sitemap=_sitemap,
 )

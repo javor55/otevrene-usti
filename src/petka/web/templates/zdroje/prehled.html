@@ -1,0 +1,31 @@
+{#- /zdroje (petka.zdroje.prehled): every source with its exact address, linked from the footer. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% block title %}Odkud jsou data{% endblock %}
+{% block description %}Přesný seznam zdrojů portálu {{ SITE_NAME }}: z jakých stránek data stahujeme, jak často a kdy naposledy.{% endblock %}
+{% block hero %}{{ band('Odkud jsou data', 'Všechna místa, ze kterých portál stahuje: přesná adresa, jak často a kdy se to naposledy povedlo.') }}{% endblock %}
+{% block main %}
+<div class="prose wide">
+{% for g in skupiny %}
+<h2>{{ g.nazev }}</h2>
+{% if g.popis %}<p>{{ g.popis }}</p>{% endif %}
+<ul class="zdr">
+  {% for r in g.radky %}
+  <li><b>{% if r.stranka %}<a href="{{ r.stranka }}">{{ r.nazev }}</a>{% else %}{{ r.nazev }}{% endif %}</b>
+    {% if r.stranka %}<span class="zdr-url">{{ r.stranka }}</span>{% endif %}
+    {% for a in r.adresy %}<span class="zdr-url">{% if r.stranka %}{{ 'a také ' if r.archiv or not loop.first else 'stahujeme z ' }}{% endif %}<a href="{{ a }}">{{ a }}</a></span>{% endfor %}
+    <span class="zdr-stav">{% if r.casto %}Stahujeme {{ r.casto }}{% endif %}
+      {%- if r.naposledy %}{{ ', naposledy' if r.casto else 'Naposledy staženo' }} {{ r.naposledy|kdy }}{% endif %}
+      {%- if r.pocet %}{{ ' · ' if r.casto or r.naposledy }}{{ r.pocet }}{% endif %}
+      {%- if r.licence %} · licence {{ r.licence }}{% endif %}
+      {%- if r.kde %} · tady: <a href="{{ r.kde[1] }}">{{ r.kde[0] }}</a>{% endif %}</span>
+    {% if r.pozde %}<span class="zdr-pozde">Novější data se zatím nepodařilo stáhnout.</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endfor %}
+<h2>Co je závazné</h2>
+<p>Vždy původní dokument na webu úřadu, na který odkazujeme. Portál je kopie pro snazší čtení a hledání, může být o hodiny až den pozadu
+  a může v něm být chyba. {% if CONTACT %}Napište nám o ní na <a href="mailto:{{ CONTACT }}">{{ CONTACT }}</a>.{% else %}Nahlásíte ji <a href="{{ PORTAL.repozitar }}/issues/new">na GitHubu</a>.{% endif %}
+  Data ke stažení jsou v části <a href="/data">Data a API</a>.</p>
+</div>
+{% endblock %}
