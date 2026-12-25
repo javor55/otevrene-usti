@@ -193,7 +193,8 @@ def test_model_command_tries_the_chosen_service(monkeypatch, capsys):
 
 def test_pages_name_the_model_really_used():
     """The privacy page says whom the documents go to: it follows the settings."""
-    assert llm.label({}) == ("Claude", "Anthropic")
+    assert llm.label({}) == ("", "")                         # no model set: no name
+    assert llm.label({"ANTHROPIC_API_KEY": "k"}) == ("Claude", "Anthropic")
     m = {"LLM_BACKEND": "mistral", "LLM_MODEL": "m", "LLM_API_KEY": "k"}
     assert llm.label(m) == ("Mistral", "Mistral AI")
     assert llm.label({"LLM_BACKEND": "ollama", "LLM_MODEL": "qwen"}) == ("qwen", "vlastní server portálu")

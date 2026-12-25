@@ -132,7 +132,7 @@ Další nastavení (nepovinné):
 | `LLM_PDF_STRAN` | nejvýš kolik stránek jako obrázky (výchozí 8) |
 | `LLM_REASONING=1` | posílat hloubku přemýšlení (`reasoning_effort`), jen modely, které to umí |
 | `LLM_TARIF=flex` | poloviční cena za pomalejší odpověď (u Gemini cíl 1–15 minut; umí i OpenAI, jen u některých modelů). Portálu to nevadí, model čte na pozadí. Když služba levnou kapacitu nemá, jde poslední pokus za běžnou cenu |
-| `LLM_POPIS` | jak model jmenovat na webu: `Model\|provozovatel`, např. `Llama\|e-INFRA CZ` (v `.env` bez zpětného lomítka) |
+| `LLM_POPIS` | jak model jmenovat na stránce Soukromí: `Model\|provozovatel`, např. `Llama\|e-INFRA CZ` (v `.env` bez zpětného lomítka) |
 
 - Každá odpověď se kontroluje proti schématu; která nesedí, na web se nedostane.
 - Obrázky (skeny, karty desky s výkresem) potřebují model, který umí číst obrázky.
@@ -141,7 +141,7 @@ Další nastavení (nepovinné):
   podmínky pro aplikace přístupné lidem v EU nedovolují.
 - **Ollama:** v kontejneru není `localhost` váš server, proto `LLM_BASE_URL`. Zvyšte délku
   kontextu (`OLLAMA_CONTEXT_LENGTH=32768`), jinak se dlouhé dokumenty tiše oříznou.
-- Stránka Soukromí a metodika jmenují nastavený model a službu, které dokumenty dostává.
+- Texty na webu píšou jen „jazykový model“. Který to je a kdo ho provozuje, jmenuje podle nastavení stránka Soukromí.
 - Prompty jsou odladěné na Claude. Jiný model nejdřív porovnejte na vzorku (asi 20 usnesení a
   20 oznámení), než ho pustíte bez dohledu. Už hotové výsledky se výměnou modelu nepřepočítají.
 
@@ -363,6 +363,34 @@ zálohujte taky (`docker run --rm -v portal_data:/d -v /srv/zalohy:/z alpine tar
 název svazku ukáže `docker volume ls`).
 
 Obnova databáze: `gunzip -c db-RRRR-MM-DD.sql.gz | dc exec -T db psql -U app app` (do prázdné databáze).
+
+**Přesun na jiný server** (karty, usnesení ani nic jiného od modelu se nedělá znovu): hotové karty jsou i s obrázky ve svazku
+`data`, databáze má jejich kopii a stahovaná data. Přenést je proto potřeba **obojí**, k tomu `konfigurace/` a `.env`.
+
+Na starém serveru (web po dobu kopírování stojí, aby si oba díly odpovídaly):
+
+```sh
+cd /srv/portal
+dc stop web scheduler
+dc exec -T db pg_dump -U app app | gzip > db.sql.gz
+dc run --rm --no-deps -T --user root web tar czf - -C /data . > data.tgz
+sudo tar czf nastaveni.tgz .env konfigurace        # jsou v něm hesla a klíče
+```
+
+Všechny tři soubory zkopírovat na nový server (např. `scp`) do `/srv/portal`, kde už je naklonovaný repozitář a Docker (krok 2):
+
+```sh
+cd /srv/portal
+sudo tar xzf nastaveni.tgz
+dc build
+dc run --rm --no-deps -T --user root web tar xzf - -C /data < data.tgz
+dc up -d --wait db
+gunzip -c db.sql.gz | dc exec -T db psql -q -v ON_ERROR_STOP=1 -U app app
+dc up -d
+```
+
+Obnovovat před prvním spuštěním celého portálu, do prázdné databáze. Pak přesměrovat DNS, zkontrolovat karty na úřední desce,
+starý portál nechat zastavený (dva plánovače by model platily dvakrát) a soubory s hesly smazat.
 
 **Aktualizace aplikace**
 

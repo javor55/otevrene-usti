@@ -475,12 +475,15 @@ def is_claude(env=os.environ) -> bool:
 
 
 def label(env=os.environ) -> tuple[str, str]:
-    """(the model, who runs it) for the pages: „Claude“, „Anthropic“. The privacy page says whom the
-    documents go to, so it must follow the settings; LLM_POPIS („Model|provozovatel“) overrides."""
+    """(the model, who runs it) for the privacy page: „Claude“, „Anthropic“. It says whom the documents
+    go to, so it must follow the settings; LLM_POPIS („Model|provozovatel“) overrides. Without a model
+    set there is nothing to name: a wrong name would be worse than none."""
     if env.get("LLM_POPIS"):
         name, _, who = env["LLM_POPIS"].partition("|")
         return name.strip(), who.strip()
-    if is_claude(env) or problem(env):
+    if problem(env):
+        return "", ""
+    if is_claude(env):
         return "Claude", "Anthropic"
     if env.get("LLM_BASE_URL"):              # an own address: only the model's name is certain
         return env["LLM_MODEL"], ""

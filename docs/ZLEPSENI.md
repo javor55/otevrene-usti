@@ -228,7 +228,7 @@ dodavateli. Stránka Soukromí musí říkat pravdu o tom, kdo dokumenty zpracov
 
 **Zatím ne:** vyzkoušeno proti zkušebnímu serveru, ne proti skutečným službám (nebyly klíče ani
 přístup k nim). Kvalita češtiny jiných modelů není porovnaná. Karty desky neuvádějí, který model
-je psal, takže po výměně jmenují ten nový.
+je psal (kap. 25).
 
 ## 14. Značka, mapa a právní stránky bez zásahu do kódu (22. 12. 2026)
 
@@ -376,3 +376,13 @@ odpověď nepřijde včas, jde poslední pokus za běžnou cenu, takže oznámen
 
 **Zatím ne:** Střídání bezplatného a placeného klíče. Podmínky Gemini API dovolují u aplikací přístupných lidem v EU jen placenou
 službu ([Use Restrictions](https://aistudio.google.com/docs/terms#use-restrictions)), portál by je tedy porušoval.
+
+## 25. „Jazykový model“ bez značky a přesun na jiný server
+
+**Co:** U karet úřední desky a v metodice usnesení je jen „jazykový model“. Službu jmenuje dál stránka Soukromí, a to jen když je
+nějaká nastavená (dřív bez nastavení psala Claude). V [NASAZENI.md](NASAZENI.md) je vyzkoušený postup přesunu na jiný server.
+
+**Proč:** Karty může psát každou chvíli jiný model a text u staré karty by pak neříkal pravdu. Komu dokumenty chodí, ale lidé
+vědět mají. Hotové karty stály peníze, při stěhování se nesmí psát znovu.
+
+**Zatím ne:** Přesun jedním příkazem. Dělá se zřídka a pár řádků v terminálu stačí.

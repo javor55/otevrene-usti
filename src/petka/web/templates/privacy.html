@@ -28,7 +28,7 @@
 {% if SECTION_ON('usneseni') %}<h2>Údaje v datech o usneseních</h2>
 <p>Portál zpracovává údaje, které zveřejnily úřady: jména členů zastupitelstva a rady, kde je známe i kandidátní listiny, a pokud je uvádějí zápisy, i účast na jednáních a hlasování. Jde o výkon veřejné funkce a zpřístupňujeme je na základě oprávněného zájmu na informování veřejnosti o činnosti samosprávy (čl. 6 odst. 1 písm. f GDPR).</p>
 <p>Texty usnesení přebíráme tak, jak je zveřejnil úřad, který jména soukromých osob anonymizuje. Pokud v textu najdete údaj, který by tam být neměl, {{ 'napište nám' if CONTACT else 'dejte nám vědět' }} a skryjeme ho.</p>
-<p>Názvy, shrnutí a klíčová slova vytváří jazykový model {{ AI }}{% if AI_KDO %} ({{ AI_KDO }}){% endif %} z veřejných dokumentů úřadů. Model dostává jen tyto dokumenty, nikdy nic od návštěvníků.</p>{% endif %}
+<p>Názvy, shrnutí a klíčová slova vytváří jazykový model{% if AI %} {{ AI }}{% endif %}{% if AI_KDO %} ({{ AI_KDO }}){% endif %} z veřejných dokumentů úřadů. Model dostává jen tyto dokumenty, nikdy nic od návštěvníků.</p>{% endif %}
 
 {% if SECTION_ON('uredni-deska') %}<h2>Údaje na úřední desce</h2>
 <p>Úřední desku přebíráme tak, jak ji úřad zveřejňuje. Některá oznámení jmenují konkrétní lidi, typicky oznámení o uložení písemnosti pro adresáta, kterého se nepodařilo zastihnout. Úřad je zveřejňuje jen po dobu vyvěšení, proto u nich po sejmutí jméno ani odkaz na dokument neuvádíme. Popis oznámení, kde bývá i datum narození, vůbec nepřebíráme.</p>{% endif %}
