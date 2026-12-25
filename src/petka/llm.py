@@ -32,6 +32,31 @@ class LLMError(RuntimeError):
     pass
 
 
+class ServiceError(LLMError):
+    """The service itself refused (`status_code`): a key, credit, a limit, an outage."""
+
+    def __init__(self, message: str, status_code: int):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def service_down(e: BaseException | None) -> bool:
+    """Is it the service, not the document? A wrong key, no credit, a limit, an outage, no connection:
+    the next document would end the same and this one is worth another try. A read timeout is not
+    (a long document may cause it)."""
+    import httpx
+    while e is not None:
+        code = getattr(e, "status_code", None)
+        if code in (401, 402, 403, 429) or (code or 0) >= 500:
+            return True
+        if code == 400 and re.search(r"api key|credit|billing", str(e), re.I):
+            return True
+        if isinstance(e, httpx.ConnectError):
+            return True
+        e = e.__cause__
+    return False
+
+
 # --- usage (per thread, across adapters: one card is written by one model and checked by another)
 
 _usage = threading.local()
@@ -401,7 +426,7 @@ class OpenAICompatible(LLM):
                     time.sleep(wait)
                     continue
             if r.status_code >= 400:
-                raise LLMError(f"{self.backend} {r.status_code}: {r.text[:2000]}")
+                raise ServiceError(f"{self.backend} {r.status_code}: {r.text[:2000]}", r.status_code)
             return r.json()
         raise LLMError(f"{self.backend}: no answer after retries")
 

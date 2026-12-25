@@ -422,17 +422,29 @@ def update() -> None:
     enrich = pipeline.can_enrich()       # without a model the meetings load without derived titles
     todo = [mid for mid in todo if not (store.text_path(mid).exists() and store.extracted(mid, "parse")
                                         and (store.extracted(mid, "enrich") or not enrich))]
-    for mid in todo:
+    done = down = 0
+    for i, mid in enumerate(todo, 1):
         key = _attempt_key(mid)
         if _attempts().get(key, 0) >= MAX_ATTEMPTS:
             failures.append(f"{mid}: gave up after {MAX_ATTEMPTS} attempts, needs a person")
             continue
+        log.info("jednání %d z %d: %s", i, len(todo), mid)
         try:
             m = pipeline.process(mid, via=llm.default().backend if enrich else "plain", enrich=enrich)
             log.info(pipeline.summarize(m))
+            done, down = done + 1, 0
+            if done % LOAD_EVERY == 0:       # a first run takes hours: show what is ready
+                _load_so_far()
         except Exception as e:
             log.exception("process %s failed", mid)
             failures.append(f"{mid}: {e}")
+            if llm.service_down(e):          # not the document's fault: no attempt is counted
+                down += 1
+                if down == FAILS_IN_A_ROW and i < len(todo):
+                    failures.append(f"model neodpovídá ({down} chyb po sobě), zbylých {len(todo) - i} jednání počká na další běh")
+                    break
+                continue
+            down = 0
             attempts = _attempts()           # read again: a person may have released another one
             attempts[key] = attempts.get(key, 0) + 1
             _save_attempts(attempts)
@@ -454,6 +466,15 @@ def update() -> None:
         sys.exit(1)
 
 
+def _load_so_far() -> None:
+    try:
+        load(None)
+    except Exception:                        # the load at the end of the run tries again
+        log.exception("load during the run failed")
+
+
+FAILS_IN_A_ROW = 5      # then the service is down or out of credit: the rest waits for the next run
+LOAD_EVERY = 25         # meetings processed between two loads to the web
 MAX_ATTEMPTS = 2  # paid API calls per meeting and text version before a person has to look
 
 

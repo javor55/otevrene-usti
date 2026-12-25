@@ -157,6 +157,11 @@ S jinou AI stejně, jen s proměnnými z tabulky výše (např. `-e LLM_BACKEND=
 
 Karty, které prošly kontrolou, jsou hned na úřední desce, ostatní čekají v `/admin/deska`.
 
+**Zapnout model natrvalo, nejdřív karty a pak usnesení.** S klíčem v `.env` se obojí rozběhne podle rozvrhu. Usnesení jde do té doby
+pozastavit v konfiguraci řádkem `update: {zapnuto: false}` pod `ulohy:`. Potom doplnit `.env`, `dc up -d`, `petka model` a v
+`/admin/ulohy` u karet *Spustit teď* (průběh: `dc logs -f scheduler`). Dvě jednání na zkoušku zpracuje
+`dc run --rm web petka process <id> <id>` (id vypíše `petka status`), spotřebu má řádek `in=… out=…`. Pak řádek smazat.
+
 **Kolik stojí model.** Platí se podle spotřebovaných tokenů. První běh zpracuje všechna
 usnesení od data `sekce.usneseni.od` (u Ústí od 1. 10. 2022 je to **512 jednání** města a
 obvodů, řádově miliony tokenů) a napíše karty ke všem vyvěšeným oznámením (u Ústí jich 20. 12. 2026 viselo přes 350). Potom jde o pár jednání a desítky oznámení týdně. Náklady
@@ -302,7 +307,8 @@ dc exec scheduler petka beh zdroj-zpravy-mesto  # libovolný zdroj z konfigurace
 
 `update` stahuje při prvním běhu stovky PDF a s klíčem k modelu poběží i hodiny. Pokud se
 přeruší, další běh pokračuje tam, kde skončil (zpracované se neopakuje; dokument, který
-selže třikrát, čeká na člověka a hlásí ho hlídač).
+selže dvakrát, čeká na člověka v `/admin/ulohy`). Když přestane odpovídat sama služba (došel kredit, limit,
+výpadek), běh po pěti chybách skončí, pokusy se nepočítají a zbytek vezme další běh.
 
 Rozvrh u Ústí (místní čas, mění se v `ulohy:` konfigurace, viz [PROVOZ.md](PROVOZ.md#plánovač)):
 

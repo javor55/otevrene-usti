@@ -386,3 +386,13 @@ nějaká nastavená (dřív bez nastavení psala Claude). V [NASAZENI.md](NASAZE
 vědět mají. Hotové karty stály peníze, při stěhování se nesmí psát znovu.
 
 **Zatím ne:** Přesun jedním příkazem. Dělá se zřídka a pár řádků v terminálu stačí.
+
+## 26. Velká dávka usnesení vydrží výpadek modelu
+
+**Co:** Když služba s modelem přestane odpovídat (došel kredit, špatný klíč, limit, výpadek), `update` po pěti chybách po sobě
+skončí a dokumentům se nezapočítá neúspěšný pokus. Dlouhý běh ukazuje hotové na webu po každých 25 jednáních.
+
+**Proč:** První běh má u Ústí přes 500 jednání. Dřív by po vyčerpání kreditu zkusil všechna a po dvou takových bězích by každé
+čekalo na ruční uvolnění. Totéž umějí karty úřední desky (kap. 21).
+
+**Zatím ne:** Strop útraty v portálu. Hlídá ho lépe sama služba, u Gemini předplacený zůstatek bez automatického dobíjení.
