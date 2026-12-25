@@ -72,6 +72,18 @@ def sync(conn, board: source.Board, rows: list[dict], streets: list[str] | None 
     return {"posted": len(rows), "new": new, "removed": removed}
 
 
+def reclassify(conn) -> int:
+    """Kinds of the stored notices by today's rules (`source.KINDS`): a board that has not changed
+    sends nothing to store again and the taken-down notices are on no board. Costs no model call,
+    a card does not depend on the kind."""
+    rows = conn.execute("SELECT id, title, published, valid_until, kind FROM notices WHERE NOT redacted").fetchall()
+    changed = [(k, r["id"]) for r in rows
+               if (k := source.kind(r["title"], r["published"], r["valid_until"])) != r["kind"]]
+    with conn.cursor() as cur:
+        cur.executemany("UPDATE notices SET kind = %s WHERE id = %s", changed)
+    return len(changed)
+
+
 def redact(conn) -> int:
     return conn.execute(
         # everything that could lead back to the addressee goes: title, files, the notice URL
@@ -120,6 +132,9 @@ def update(boards: list[source.Board] | None = None) -> dict:
             state = _save_board(conn, b)
             conn.commit()
             yield _unit(b, state)
+        if n := reclassify(conn):
+            log.info("deska: %d notices have a new kind", n)
+        conn.commit()
         if boards is None:
             yield Unit(("measures",), "measures", lambda conn, client: measures.refresh(conn))
 

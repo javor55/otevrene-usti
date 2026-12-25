@@ -222,20 +222,32 @@ def names_street(title: str, streets: list[str], town: list[str] = ()) -> bool:
 # písemnosti" is a delivery, not a regulation).
 KINDS = [
     ("doruceni", "Doručení písemnosti", r"pisemnost|vyzvednuti silnicniho vozidla"),
-    ("jednani", "Zasedání a jednání", r"pozvank|zasedani|ustavujic|jednani zastupitelstva"),
-    ("nalezy", "Ztráty a nálezy", r"nalez(eni|y|u)\b|ztrat\w* a nalez|\bnalezen\w* vec"),
+    ("jednani", "Zasedání a jednání", r"pozvank|zasedani|ustavujic|jednani zastupitelstva|vypis\w* z usneseni"),
+    ("nalezy", "Ztráty a nálezy",
+     r"nalez(eni|y|u|ni)\b|ztrat\w* a nalez|\bnalezen\w* vec"
+     # a found thing is often posted just as „Oznámení - batoh“
+     r"|^oznameni\s*-\s*(batoh|kabelk|task|klic|mobil|telefon|penezenk|sluchatk|bryl|doklad|hodink|kolobezk|jizdni kolo)"),
     ("volby", "Volby", r"\bvol(b|eb|ic)"),
-    ("doprava", "Doprava a uzavírky", r"uprav\w* provozu|uzavirk|objizd|dopravni"),
-    ("energie", "Přerušení dodávek energií", r"preruseni dodav|odstavk\w* (elektr|plyn|vod)"),
+    ("doprava", "Doprava a uzavírky",
+     r"uprav\w* provozu|uzavirk|objizd|dopravni"
+     # offices shorten it: místní/přechodná úprava (MÚ, PÚ, PÚP), dopravní značení (DZ), vyhrazené
+     # parkování (VP). MÚ alone is also a town office and PÚ a land office, so only in pairs
+     r"|\b(mu|pu)\s*-?\s*(dz|vp)\b|\bdz\s*-?\s*(mu|pu)\b|\b(mu|vv)\s*-\s*pu\b|\bpup\b"),
+    ("energie", "Přerušení dodávek energií", r"preruseni dodav|odstavk\w* (elektr|plyn|vod)|^oznameni cez\b"),
     ("dotace", "Dotace", r"dotac|grant"),
-    ("rozpocet", "Rozpočet a hospodaření", r"rozpoc(e)?t|zaverecn\w* uc(e)?t|hospodareni|\bro\d{6}\b"),
-    ("poplatky", "Místní poplatky", r"poplat|predpisn\w* seznam"),
+    ("rozpocet", "Rozpočet a hospodaření", r"rozpoc(e)?t|zaverecn\w* uc(e)?t|hospodareni|\bro ?\d{6}\b"),
+    ("poplatky", "Místní poplatky", r"poplat|predpisn\w* seznam|ohlasov\w* povinnost"),
     ("drazby", "Dražby a aukce", r"drazb|drazebni|aukc"),
     ("zakazky", "Zakázky", r"vyberov\w* rizeni|zakazk"),
     ("majetek", "Majetek a pronájmy",
-     r"zamer\w* (o |na )?(prod|pronaj|smen|propacht|pacht|vypujc|darov|bezuplat)|prodej|pronaj|pacht|vypujck|nebytov|^zverejneni c"),
-    ("prostredi", "Životní prostředí", r"nakladani s vodami|odpadni\w* vod|\blesu\b|lesni|stromov|kacen|drevin|odchyt|ochran\w* prirody"),
-    ("stavby", "Stavby a řízení", r"stavb|stavebn|rizeni|uzemn|kolaudac|podklad\w* rozhodnuti|cyklostezk|chodnik"),
+     r"zamer\w* (o |na )?(prod|pronaj|smen|propacht|pacht|vypujc|darov|bezuplat)|prodej|pronaj|pacht|vypujc|nebytov|^zverejneni c"
+     r"|zamer\w* .*\bsml(ouv\w*|\.)|\bsmlouv\w* o najmu"),
+    ("prostredi", "Životní prostředí",
+     r"\bozp\b|zivotni\w* prostredi|verejn\w* zelen|hydrogeolog|"
+     r"nakladani s vodami|odpadni\w* vod|\blesu\b|lesni|stromov|kacen|drevin|odchyt|ochran\w* prirody"),
+    ("stavby", "Stavby a řízení",
+     # statements on a building project: jednotné environmentální (JES), koordinované závazné (KZS)
+     r"\bjes\b|\bkzs\b|zavazn\w* stanovisk|stavb|stavebn|rizeni|uzemn|kolaudac|podklad\w* rozhodnuti|cyklostezk|chodnik"),
     ("predpisy", "Vyhlášky a předpisy", r"obecne zavazn|\bozv\b|pravni\w* predpis|narizeni|smernic"),
     ("informace", "Poskytnuté informace", r"106/1999|zadost|odpoved|sdeleni"),
 ]

@@ -95,8 +95,25 @@ def test_kind():
     assert source.kind("Schválený závěrečný účet MO Pardubice V za r. 2025") == "rozpocet"
     assert source.kind("Zápis o výsledku voleb do Zastupitelstva MO Pardubice V") == "volby"
     assert source.kind("Zveřejňování pro ÚSC na úřední desce") == "ostatni"
+    # how offices shorten it; MÚ and PÚ alone are also a town office and a land office
+    assert source.kind("EUD - DZ- MÚ - VP - ul. Přemyslovců") == "doprava"
+    assert source.kind("EÚD - MMÚL - VV - PÚ - havarijní opravy na tepelných rozvodech 2027") == "doprava"
+    assert source.kind("MÚ Teplice - zpráva") == source.kind("Státní PÚ - zpráva") == "ostatni"
+    assert source.kind("Oznámení záměru města Změna smlouvy") == "majetek"
+    assert source.kind("Změna sml.o výpůjčce č. O2026108") == "majetek"
+    assert source.kind("Oznámení záměru podle zákona o posuzování vlivů") == "ostatni"
+    assert source.kind("Oznámení - peněženka") == source.kind("Oznámení o nalezní věci") == "nalezy"
+    assert source.kind("EUD JES: Rodinný dům na p. p. č. 3855/1") == "stavby"
+    assert source.kind("Údržba veřejné zeleně, Stříbrníky") == "prostredi"
+    assert source.kind("RO 326012 - VYVĚŠENÍ") == "rozpocet"
     # a 106/1999 answer: just a subject, posted for ten years
     assert source.kind("Průměrné platy", dt.date(2019, 12, 2), dt.date(2029, 12, 2)) == "informace"
+
+
+def test_permanent_order():
+    from petka.uredni_deska.measures import permanent
+    assert permanent("EUD - DZ - MÚ - VP - ul. Vojanova") and permanent("Stanovení místní úpravy provozu - Lexova")
+    assert not permanent("EUD - PÚ - DZ - ul. Důlce") and not permanent("Stanovení přechodné úpravy provozu")
 
 
 def test_tsquery():
@@ -366,3 +383,33 @@ def test_cards_written_elsewhere_read_the_public_api(monkeypatch):
     cmd = next(x for x in cli.COMMANDS if x.name == "deska-drafts")
     cmd.args(p)
     assert cmd.run(p.parse_args(["--z-webu"])) == 0 and len(asked) == 3
+
+
+def test_stored_notices_get_todays_kinds():
+    """A board that has not changed sends nothing again: the stored kinds follow the rules anyway.
+    A taken-down delivery without its title keeps its kind."""
+    from petka import db
+    from petka.uredni_deska import jobs, queries
+    try:
+        with db.pool().connection(timeout=2) as conn:
+            conn.execute("SELECT 1")
+    except Exception:
+        pytest.skip("no local database")
+    with db.pool().connection() as conn:
+        conn.execute("DELETE FROM notices")
+        conn.execute("INSERT INTO notice_boards (id, name, url, page) VALUES ('mo5', 'x', 'x', 'x') ON CONFLICT DO NOTHING")
+        for i, title, kind, redacted in (("test-1", "EUD - PÚ - DZ - ul. Důlce", "ostatni", False),
+                                         ("test-2", "Doručení písemnosti", "doruceni", True),
+                                         ("test-3", "Zrušení obvodů", "ostatni", False),
+                                         ("test-4", "Zrušení obvodů II", "ostatni", False)):
+            conn.execute("""INSERT INTO notices (id, board, url, title, published, kind, vlastni, redacted)
+                            VALUES (%s, 'mo5', '', %s, current_date, %s, true, %s)""", (i, title, kind, redacted))
+        conn.execute("UPDATE notices SET title = 'Oznámení' WHERE id = 'test-2'")
+        assert jobs.reclassify(conn) == 1 and jobs.reclassify(conn) == 0
+        kinds = {r["id"]: r["kind"] for r in conn.execute("SELECT id, kind FROM notices")}
+    try:
+        assert kinds == {"test-1": "doprava", "test-2": "doruceni", "test-3": "ostatni", "test-4": "ostatni"}
+        assert [k["kind"] for k in queries.kinds()][-1] == "ostatni"      # last, though the most common
+    finally:
+        with db.pool().connection() as conn:
+            conn.execute("DELETE FROM notices WHERE id LIKE 'test-%'")

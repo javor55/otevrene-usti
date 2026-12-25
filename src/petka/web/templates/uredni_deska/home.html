@@ -43,15 +43,20 @@
     </div>
   </details>
   {% endif %}
+  {% if kinds|length > 1 or druh %}
+  <details class="vyber{% if druh %} on{% endif %}">
+    <summary><span class="vyber-co">Druh:</span> {{ druh_label or 'všechny' }}<svg width="11" height="8" viewBox="0 0 11 8" aria-hidden="true"><path d="M1 1.5l4.5 4.5L10 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>
+    {# the counts are of the whole list, so a search goes without them #}
+    <nav class="vyber-menu" aria-label="Druh oznámení">
+      <a href="{{ url(druh='') }}" {% if not druh %}aria-current="page"{% endif %}>Všechny druhy{% if not q %} <span>{{ kinds|sum(attribute='n') }}</span>{% endif %}</a>
+      {% for k in kinds %}
+      <a href="{{ url(druh=k.kind) }}"{% if k.kind == 'ostatni' %} class="last"{% endif %} {% if druh == k.kind %}aria-current="page"{% endif %}>{{ k.label }}{% if not q %} <span>{{ k.n }}</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+  </details>
+  {% if druh %}<a class="vyber-zrusit" href="{{ url(druh='') }}">Zrušit výběr</a>{% endif %}
+  {% endif %}
 </div>
-{% if kinds|length > 1 or druh %}
-<p class="deska-kinds"><span class="muted">Druh:</span>
-  <a href="{{ url(druh='') }}" {% if not druh %}aria-current="true"{% endif %}>všechny</a>
-  {% for k in kinds %}
-  <a href="{{ url(druh=k.kind) }}" {% if druh == k.kind %}aria-current="true"{% endif %}>{{ k.label|lower }} <span class="muted">{{ k.n }}</span></a>
-  {% endfor %}
-</p>
-{% endif %}
 
 <section class="results" aria-live="polite">
   {%- set one, few = total == 1, 2 <= total <= 4 %}
@@ -87,4 +92,4 @@
 
 {% call source(stats.checked_local) %}Pravidelně stahujeme {{ 'úřední desku' if boards|length == 1 else 'úřední desky' }} {% for b in boards %}<a href="{{ b.page }}">{{ b.name|replace('Úřední deska ', '') }}</a>{{ ', ' if loop.revindex > 2 else ' a ' if loop.revindex == 2 }}{% endfor %}{% if boards|selectattr('ofn')|list %} (kde to jde, v <a href="https://ofn.gov.cz/úřední-desky/2021-07-20/">otevřené formální normě</a>){% endif %}{% if not obvod.whole_town %}; pod „{{ obvod.short }}“ je všechno z desky obvodu a z ostatních desek to, co obvod výslovně jmenuje nebo jeho ulici{% endif %}. Sejmutá oznámení zůstávají v archivu. Seznam jako <a href="/radnice/uredni-deska/data/notices.csv">CSV</a>, <a href="/radnice/uredni-deska/data/notices.json">JSON</a> a <a href="/radnice/uredni-deska/rss.xml">RSS</a> najdete i v části <a href="/data#uredni-deska">Data a API</a>.{% endcall %}
 {% endblock %}
-{% block scripts %}<script src="{{ asset('flip.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('flip.js') }}" defer></script><script src="{{ asset('vyber.js') }}" defer></script>{% endblock %}

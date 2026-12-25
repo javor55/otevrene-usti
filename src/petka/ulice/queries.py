@@ -256,7 +256,7 @@ def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[
     pointable."""
     from shapely.geometry import Point, shape
     from shapely.ops import unary_union
-    from ..uredni_deska.measures import streets_in, subject
+    from ..uredni_deska.measures import permanent, streets_in, subject
     from ..uredni_deska.source import KIND_LABEL
     by_name = {s.name: s for s in streets.values()}
     blocked = [unary_union([shape(g) for g in avoid])] if avoid else []
@@ -279,6 +279,7 @@ def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[
         if not found:
             continue
         traffic = n["kind"] == "doprava"
+        lasting = traffic and permanent(n["title"])
         a, b = n.get("valid_from"), n.get("valid_to")
         if traffic and b and (b < today or (a and a > today + dt.timedelta(days=WEEK))):
             continue
@@ -286,6 +287,8 @@ def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[
             what = n["card"]
         elif traffic:
             what = n.get("what") or "Přechodná úprava provozu"
+            if lasting:
+                what = what.replace("Přechodná úprava provozu", "Trvalá změna dopravního značení", 1)
         else:
             what = f"{KIND_LABEL.get(n['kind'], 'Úřední deska')}: {subject(n['title'], found)}"
         dated = traffic and b
@@ -297,7 +300,7 @@ def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[
                 continue
             seen.update({key, (link, name)})
             lng, lat = spot(by_name[name].geometry)
-            label = (f"Dopravní omezení: {name}, {what}" if traffic else f"{name}, {what}") + (f", {when}" if when else "")
+            label = (f"{'Dopravní značení' if lasting else 'Dopravní omezení'}: {name}, {what}" if traffic else f"{name}, {what}") + (f", {when}" if when else "")
             out.append({"id": f"m{len(out)}", "nid": link, "kind": n["kind"], "traffic": traffic,
                         "street": name, "what": what, "when": when, "label": label,
                         "box": short_until(a, b, today) if dated else when, "lng": lng, "lat": lat, "date": n["published"],

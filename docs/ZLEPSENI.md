@@ -431,3 +431,16 @@ přesnou adresu, jak často, kdy se to naposledy povedlo a kolik toho odtud má.
 a potřebuje vědět, že nějaký web zrovna neodpovídá.
 
 **Zatím ne:** Adresy s klíčem z `.env`. Místo nich je jen stránka pro lidi, hlavičky a parametry dotazu se nevypisují nikdy.
+
+## 30. Druhy oznámení na úřední desce
+
+**Co:** Druh se vybírá jedním tlačítkem vedle přepínačů, seznam s počty se rozbalí až po klepnutí a *Ostatní* je poslední. Druh
+se nově pozná i ze zkratek úřadů (`PÚ - DZ`, `MÚ - VP`, `JES`, `OŽP`) a z krátkých názvů (*Oznámení - batoh*). Úloha `deska`
+podle pravidel přepočítá i dříve uložená oznámení. Trvalé značení (místní úprava) už mapa nenazývá přechodnou úpravou.
+
+**Proč:** Dřív filtr zabral na mobilu osm řádků a skoro dvě třetiny vyvěšených oznámení v Ústí skončily v *Ostatní*, takže nepomáhal.
+Dopravu ukazoval u 2 oznámení, ve skutečnosti jich viselo 54. Přepočet nevolá jazykový model, nic nestojí.
+
+**Zatím ne:** Oznámení, z jejichž názvu druh poznat nejde (*Veřejná vyhláška č.j. …*, *Odbor dopravy a majetku*). Zůstávají
+v *Ostatní*, hádat by bylo horší. Ani vlastní pravidla v konfiguraci: zkratky jsou v Česku společné, přidáme je, až bude město,
+kterému nestačí.

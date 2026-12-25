@@ -224,6 +224,16 @@ def place_part(title: str) -> str:
     return parts[-1] if parts else title
 
 
+_PERMANENT = re.compile(r"\bmistni\w* uprav\w* provozu|\bmu\s*-?\s*(dz|vp)\b|\bdz\s*-?\s*mu\b")
+
+
+def permanent(title: str) -> bool:
+    """An order for lasting signs („místní úprava provozu“, „DZ - MÚ - VP“), not a closure for
+    some days („přechodná úprava“)."""
+    t = fold(title)
+    return bool(_PERMANENT.search(t)) and "prechodn" not in t
+
+
 def streets_in(title: str, names: list[str]) -> list[str]:
     """The obvod's streets named in the title's place part, in the order they appear:
     '… - V Ráji a Gorkého' -> ['V Ráji', 'Gorkého']. Longer names first, so 'náměstí Dukelských

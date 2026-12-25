@@ -158,6 +158,12 @@ def test_board_marks():
     assert two[0]["lat"] != two[1]["lat"]
 
 
+def test_lasting_signs_are_no_closure():
+    """„Místní úprava“ is a lasting change of signs, the map must not call it a restriction."""
+    m, = q.board_marks([notice("n9", "EUD - DZ - MÚ - VP - Lexova")], {s.slug: s for s in STREETS}, TODAY)
+    assert m["what"] == "Trvalá změna dopravního značení" and m["label"].startswith("Dopravní značení: Lexova")
+
+
 def test_board_marks_keep_clear():
     lex = next(s for s in STREETS if s.name == "Lexova")
     free = q.board_marks([NOTICES[0]], {lex.slug: lex}, TODAY)[0]

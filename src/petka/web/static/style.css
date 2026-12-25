@@ -554,11 +554,34 @@ body > footer { flex-shrink: 0; }
 .hint-body, .q-tip, .ak-tip { background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 3px; box-shadow: 0 2px 10px rgba(25, 28, 31, .18); }
 .hint-body p { margin: 0 0 .5rem; }
 .hint-body p:last-child { margin: 0; }
-@media (max-width: 40rem) { .deska-switches { position: relative; } .hint { position: static; } .hint-body { left: 0; right: 0; width: auto; top: calc(100% - .6rem); } }
-.deska-kinds { margin: 0 0 .4rem; font-size: .95rem; line-height: 2; max-width: 80ch; }
-.deska-kinds a { margin-right: .9rem; white-space: nowrap; color: var(--ink-2); }
-.deska-kinds a[aria-current] { color: var(--ink); font-weight: 650; text-decoration-thickness: 2px; text-decoration-color: var(--red); }
-.deska-kinds .muted { font-size: .85rem; }
+@media (max-width: 40rem) { .deska-switches { position: relative; } .hint { position: static; } .hint-body { left: 0; right: 0; width: auto; top: auto; margin-top: .8rem; } }
+/* one choice of many as a button with a list of links (works without JS, vyber.js only closes it) */
+.vyber { position: relative; margin: 0 0 .9rem; }
+.vyber summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .4rem; box-sizing: border-box; min-height: 2.55rem; padding: .35rem .8rem; background: #fff; color: var(--red-ink); border: 2px solid var(--ink); border-radius: 3px; font-size: .95rem; font-weight: 600; }
+.vyber summary::-webkit-details-marker { display: none; }
+.vyber summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.vyber summary svg { margin-left: .25rem; flex: none; }
+.vyber[open] summary svg { transform: rotate(180deg); }
+.vyber-co { font-weight: 400; color: var(--ink-2); }
+.vyber.on summary { background: var(--ink); color: #fff; }
+.vyber.on .vyber-co { color: #fff; }
+.vyber-menu { position: absolute; z-index: 6; top: calc(100% + .3rem); left: 0; width: min(21rem, calc(100vw - 2.5rem)); max-height: min(75vh, 36rem); overflow-y: auto; padding: .35rem 0; background: #fff; border: 2px solid var(--ink); border-radius: 3px; box-shadow: 0 2px 10px rgba(25, 28, 31, .18); }
+.vyber-menu a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .38rem .9rem; font-size: .95rem; color: var(--ink); text-decoration: none; }
+.vyber-menu a:hover, .vyber-menu a[aria-current] { background: var(--grey); }
+.vyber-menu a:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+.vyber-menu a[aria-current] { font-weight: 650; }
+.vyber-menu a span { color: var(--ink-2); font-size: .88rem; }
+.vyber-menu a.last { border-top: 1px solid var(--off); margin-top: .3rem; }
+.vyber-zrusit { align-self: center; margin: 0 0 .9rem; font-size: .92rem; color: var(--ink-2); }
+@media (max-width: 40rem) {
+  .vyber { width: 100%; }
+  .deska-switches .switch:has(+ .hint) { width: calc(100% - 2.2rem); }   /* the „?“ beside it, not on a line of its own */
+  .deska-switches .hint { margin-top: .55rem; }
+  .vyber summary { min-height: 2.75rem; }
+  .vyber summary svg { margin-left: auto; }
+  .vyber-menu { width: auto; right: 0; }
+  .vyber-menu a { min-height: 2.75rem; padding-block: .2rem; }
+}
 .notices .row { grid-template-columns: 6.5rem minmax(0, 1fr) 11rem; }
 .notices h3 { line-height: 1.3; }
 .news-town { margin: 2.5rem 0 0; border-top: 2px solid var(--ink); padding-top: 1rem; }

@@ -165,7 +165,9 @@ zdroje:
   obvodu (zdroj s `jednotky: [obvod]`) a z ostatních desek oznámení, která obvod jmenují
   celým názvem nebo zkratkou (jinak `uzemi.obvody[].parametry.deska_vzor`, regulární výraz nad
   textem bez diakritiky a malými písmeny) nebo jeho ulici.
-- Druh oznámení (doprava, stavby, rozpočet, ztráty a nálezy…) se odvodí z názvu.
+- Druh oznámení (doprava, stavby, rozpočet, ztráty a nálezy…) se odvodí z názvu, i z obvyklých
+  zkratek (`PÚ - DZ`, `MÚ - VP`, `JES`). Co nepozná, je v *Ostatní*. Po změně pravidel úloha `deska`
+  přepočítá i uložená oznámení.
 
 ## 8. Usnesení: kde je orgány zveřejňují
 

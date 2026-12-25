@@ -50,7 +50,8 @@ def home(request: Request, q: str = "", kde: str = "", sejmute: str = "", dlouho
         "karty": queries.has_cards(),
         "more_long_term": more, "fresh_days": queries.FRESH_DAYS,
         "rows": rows, "total": total, "strana": strana, "pages": -(-total // PER_PAGE),
-        "kinds": queries.kinds(jen_jednotka, active, split), "stats": queries.stats(), "boards": source.BOARDS, "board_hosts": source.hosts(),
+        "kinds": queries.kinds(jen_jednotka, active, split), "druh_label": queries.KIND_LABEL.get(druh, ""),
+        "stats": queries.stats(), "boards": source.BOARDS, "board_hosts": source.hosts(),
         "canonical": "/radnice/uredni-deska",
     })
 

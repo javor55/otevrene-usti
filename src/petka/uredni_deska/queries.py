@@ -188,11 +188,11 @@ def has_cards() -> bool:
 
 
 def kinds(jen_jednotka: bool = True, active: bool = True, long_term: bool | None = None) -> list[dict]:
-    """Kinds with counts for the filter, most common first."""
+    """Kinds with counts for the filter, most common first, „Ostatní“ last."""
     w, p = _where(jen_jednotka, active, None, long_term)
     with db.pool().connection() as conn:
         rows = conn.execute(f"SELECT n.kind, count(*) AS n FROM notices n WHERE {' AND '.join(w)} "
-                            "GROUP BY n.kind ORDER BY count(*) DESC, n.kind", p).fetchall()
+                            "GROUP BY n.kind ORDER BY n.kind = 'ostatni', count(*) DESC, n.kind", p).fetchall()
     return [{"kind": r["kind"], "label": KIND_LABEL.get(r["kind"], r["kind"]), "n": r["n"]} for r in rows]
 
 
