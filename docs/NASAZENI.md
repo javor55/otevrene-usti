@@ -157,10 +157,20 @@ S jinou AI stejně, jen s proměnnými z tabulky výše (např. `-e LLM_BACKEND=
 
 Karty, které prošly kontrolou, jsou hned na úřední desce, ostatní čekají v `/admin/deska`.
 
-**Zapnout model natrvalo, nejdřív karty a pak usnesení.** S klíčem v `.env` se obojí rozběhne podle rozvrhu. Usnesení jde do té doby
-pozastavit v konfiguraci řádkem `update: {zapnuto: false}` pod `ulohy:`. Potom doplnit `.env`, `dc up -d`, `petka model` a v
-`/admin/ulohy` u karet *Spustit teď* (průběh: `dc logs -f scheduler`). Dvě jednání na zkoušku zpracuje
-`dc run --rm web petka process <id> <id>` (id vypíše `petka status`), spotřebu má řádek `in=… out=…`. Pak řádek smazat.
+**Zapnout model natrvalo, nejdřív karty a pak usnesení.** S klíčem v `.env` se obojí rozběhne podle rozvrhu, proto napřed
+v `/admin/ulohy`:
+
+1. U *Usnesení a hlasování* (`update`) klepnout na **Pozastavit**.
+2. Doplnit klíč a modely do `.env` a `dc up -d` (jediný krok v terminálu).
+3. V části *Na zkoušku* spustit **Vyzkoušet jazykový model**, pak **Zkusit karty u 3 oznámení**. Výsledek řekne spotřebu
+   a odhad tokenů na zbytek.
+4. U *Úřední deska – karty pro lidi* **Spustit teď**. Postup a záznam jsou na stránce úlohy.
+5. **Jen stáhnout usnesení**, potom **Zkusit usnesení ze 2 jednání**: zase spotřeba a odhad zbytku. Když cena vyhovuje,
+   u `update` **Zapnout** a **Spustit teď**.
+
+**Když dojde kredit** (nebo služba odmítne klíč, narazí na limit či má výpadek), úloha po pěti chybách po sobě skončí. Hotové
+zůstane, dokumentům se pokus nepočítá a portál to za hodinu zkusí sám znovu, dokud služba neodpoví. Pokračuje tam, kde skončil.
+Kdo dobil kredit a nechce čekat, klepne na **Spustit teď**. Upozornění přijde jen jednou za výpadek.
 
 **Kolik stojí model.** Platí se podle spotřebovaných tokenů. První běh zpracuje všechna
 usnesení od data `sekce.usneseni.od` (u Ústí od 1. 10. 2022 je to **512 jednání** města a
@@ -294,7 +304,9 @@ tunel otevřený. S doménou se přejde na HTTPS sestavu výše, data zůstanou.
 
 ## 7. První naplnění daty
 
-Plánovač po startu začne sám, ale první běh je lepší spustit ručně a sledovat:
+Plánovač po startu začne sám, ale první běh je lepší spustit ručně a sledovat. V `/admin/ulohy` je u každé úlohy
+**Spustit teď** a po klepnutí na její název živý záznam. Stačí `deska`, `ulice`, `mista`, `update` a zdroje zpráv.
+Totéž z terminálu:
 
 ```sh
 dc exec scheduler petka scheduler --plan        # co kdy poběží
@@ -308,7 +320,7 @@ dc exec scheduler petka beh zdroj-zpravy-mesto  # libovolný zdroj z konfigurace
 `update` stahuje při prvním běhu stovky PDF a s klíčem k modelu poběží i hodiny. Pokud se
 přeruší, další běh pokračuje tam, kde skončil (zpracované se neopakuje; dokument, který
 selže dvakrát, čeká na člověka v `/admin/ulohy`). Když přestane odpovídat sama služba (došel kredit, limit,
-výpadek), běh po pěti chybách skončí, pokusy se nepočítají a zbytek vezme další běh.
+výpadek), běh po pěti chybách skončí, pokusy se nepočítají a za hodinu to portál zkusí sám znovu.
 
 Rozvrh u Ústí (místní čas, mění se v `ulohy:` konfigurace, viz [PROVOZ.md](PROVOZ.md#plánovač)):
 
@@ -318,6 +330,7 @@ Rozvrh u Ústí (místní čas, mění se v `ulohy:` konfigurace, viz [PROVOZ.md
 | `zdroj-zakazky-mesto` | 7, 13, 19 h | veřejné zakázky |
 | `deska-karty` | 7, 11, 14, 18 h | srozumitelné karty oznámení (jen s klíčem k modelu) |
 | `update` | denně 6:15 | usnesení |
+| `zaloha` | denně 2:30 | záloha ke stažení v `/admin/zalohy` |
 | `mista` | denně 4:40 | místa z OpenStreetMap |
 | `zdroj-hriste` | v pondělí | hřiště |
 | `ulice` | 2. den v měsíci | ulice z RÚIAN |
@@ -347,8 +360,13 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
 - **Dva správci najednou:** když soubor mezitím změnil někdo jiný, uložení se zastaví a ukáže rozdíl. Pak jde
   cizí verzi načíst, nebo přepsat (zůstane v historii).
 - **Úlohy** (`/admin/ulohy`): rozvrh, poslední a příští běh, chyby, co čeká na člověka a kolik tokenů si úloha
-  vzala. **Spustit teď** předá úlohu plánovači, ten ji spustí do pár sekund. Dokumenty usnesení, které se opakovaně
+  vzala. **Spustit teď** předá úlohu plánovači, ten ji spustí do pár sekund. Běžící úloha ukazuje, kolikátou položku dělá, a jde
+  **Zastavit** (hotové zůstane). **Pozastavit** ji vypne v konfiguraci. Klepnutí na název otevře záznam: u běžící úlohy se
+  sám doplňuje, starších deset jde stáhnout. Hodnoty klíčů a hesel se do záznamu nepíšou. Dokumenty usnesení, které se opakovaně
   nepodařilo zpracovat, tam jde pustit znovu.
+- **Jazykový model** (tamtéž nahoře): služba, modely, spotřeba za 30 dní a hláška, když služba nejede. Klíč se nastavuje jen v
+  `.env`, na webu není vidět. *Na zkoušku* jsou úlohy, které se samy nespouštějí: dotaz na model, pár karet, dvě jednání.
+- **Zálohy** (`/admin/zalohy`): viz níže.
 - **Karty úřední desky** (`/admin/deska`, odkaz s počtem čekajících je nahoře v administraci): ukázka karty,
   tlačítka **Vydat** a **Zahodit**. Změna je na webu hned, bez restartu. Upozornění na čekající kartu vede
   přímo na ni. Jméno zadané při přihlášení se uloží ke kartě; web ani API ho neukazují.
@@ -357,18 +375,29 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
 - **Špatné pokusy:** po pěti z jedné adresy (nebo stu ze všech dohromady) se dá další zkusit až po
   15 minutách. Kdo je přihlášený, pracuje dál. Hned to uvolní `dc restart web`.
 
-**Zálohy** (cron serveru, např. denně ve 2:30):
+**Zálohy.** Portál se zálohuje sám každý den ve 2:30 (úloha `zaloha`) a v `/admin/zalohy` jsou poslední zálohy ke stažení
+i tlačítko **Zálohovat teď**. V jednom souboru je databáze, data (hotové karty a usnesení, za které se platilo modelu) a
+konfigurace s historií. Není v něm to, co se stáhne samo (PDF zápisů, mapový podklad), a není v něm `.env`: ten si uložte zvlášť.
+
+Zálohy leží ve svazku `data` na stejném disku jako portál. Když selže disk, přijdete i o ně, proto si občas jednu stáhněte
+k sobě. Pravidelně je jinam zkopíruje cron serveru, např.
+`0 3 * * * cd /srv/portal && docker compose cp scheduler:/data/zalohy /srv/ && rsync -a /srv/zalohy/ <jiný stroj>:zalohy/`.
+
+**Obnova ze zálohy** (prázdný server po kroku 2, `.env` na svém místě, portál ještě neběžel):
 
 ```sh
-30 2 * * * cd /srv/portal && docker compose exec -T db pg_dump -U app app | gzip > /srv/zalohy/db-$(date +\%F).sql.gz && find /srv/zalohy -name 'db-*.sql.gz' -mtime +30 -delete
+mkdir /srv/obnova && tar xzf zaloha-RRRRMMDD-HHMMSS.tar.gz -C /srv/obnova
+cd /srv/portal && mkdir -p konfigurace && cp -r /srv/obnova/konfigurace/. konfigurace/
+dc build
+dc run --rm --no-deps -T --user root -v /srv/obnova:/z:ro web cp -r /z/data/. /data/
+dc up -d --wait db
+dc exec -T db psql -q -v ON_ERROR_STOP=1 -U app app < /srv/obnova/db.sql
+dc up -d
 ```
 
-Zálohovat také `konfigurace/` a `.env`. Svazek `data` (stažená PDF, mezivýsledky modelu) lze
-obnovit novým stažením, ale zpracování modelem by se platilo znovu: při delším provozu ho
-zálohujte taky (`docker run --rm -v portal_data:/d -v /srv/zalohy:/z alpine tar czf /z/data-$(date +%F).tgz -C /d .`;
-název svazku ukáže `docker volume ls`).
-
-Obnova databáze: `gunzip -c db-RRRR-MM-DD.sql.gz | dc exec -T db psql -U app app` (do prázdné databáze).
+Na serveru, kde už portál běžel, napřed `dc stop web scheduler` a po startu databáze ji vyprázdnit:
+`dc exec db psql -U app app -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public'`. **Smaže to současná data**, proto
+předtím zálohujte i je.
 
 **Přesun na jiný server** (karty, usnesení ani nic jiného od modelu se nedělá znovu): hotové karty jsou i s obrázky ve svazku
 `data`, databáze má jejich kopii a stahovaná data. Přenést je proto potřeba **obojí**, k tomu `konfigurace/` a `.env`.
@@ -419,9 +448,9 @@ Portál Pardubic spuštěný před 23. 12. 2026 potřebuje tento argument a nov�
 | `bootstrap` skončí chybou | `dc logs bootstrap`; nejčastěji neplatná konfigurace: `dc run --rm web petka config validate` |
 | mapy píšou „Mapový podklad zatím není k dispozici“ | `dc run --rm web petka mapa stav` řekne, kde se soubor hledá a co mu je (krok 5) |
 | `web` nebo `scheduler` je `unhealthy` | web: neodpovídá databáze (`dc logs db`); po jejím návratu se vzpamatuje sám. Scheduler: hlídač se 20 minut neozval, `dc logs scheduler` |
-| úloha opakovaně selhává | důvod je v `/admin/ulohy`, celý výpis dá `dc exec scheduler petka beh <úloha>`; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
+| úloha opakovaně selhává | důvod i celý záznam jsou v `/admin/ulohy` pod názvem úlohy; zdroj z konfigurace se dá vyzkoušet v /admin („Vyzkoušet zdroj“) |
 | `update` hlásí, že jednání je potřeba zpracovat ručně | dokument dvakrát selhal a dál se nezkouší; důvod je v `/admin/ulohy`, tam je i **Zkusit znovu** |
-| usnesení bez názvů a shrnutí | chybí klíč k AI (`dc exec web petka model` řekne co); po doplnění `.env` `dc up -d`, doplní se při dalším `update` |
+| usnesení bez názvů a shrnutí | chybí klíč k AI nebo služba nejede (řekne to `/admin/ulohy`); po doplnění `.env` `dc up -d`, doplní se při dalším `update` |
 
 **Kam aplikace přistupuje** (pro firewall s omezeným odchozím provozem): weby a soubory města a
 obvodů (`www.usti.cz`, `rmzm.mag-ul.cz`, `www.mesto-ul.cz`, `www.nestemice.eu`,
@@ -440,7 +469,7 @@ Před pilotem (uzavřeným nebo pro pár lidí):
 - [ ] `portal.indexovat: false` a případně heslo v Caddy.
 - [ ] První běhy z kroku 7 doběhly; `/radnice/usneseni/jednani` ukazuje jednání města i obvodů,
       `/radnice/uredni-deska` oznámení.
-- [ ] Zálohy běží (zkusit i obnovu na jiném stroji).
+- [ ] Zálohy běží (`/admin/zalohy`) a kopie je i mimo server (zkusit i obnovu na jiném stroji).
 - [ ] `ADMIN_TOKEN` je náhodný (`openssl rand -hex 24`), `.env` má práva 600.
 
 Před ostrým (veřejným) spuštěním navíc:

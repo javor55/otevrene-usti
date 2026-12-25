@@ -35,12 +35,13 @@ log = logging.getLogger(__name__)
 class Polozka:
     name: str
     argv: list[str]           # after `petka`
-    rozvrh: cron.Cron
+    rozvrh: cron.Cron | None  # None = only when a person asks (/admin/ulohy)
+    skupina: str = ""
 
 
 def plan(tasks: list[ulohy.Uloha] | None = None, hlidac: bool = True) -> list[Polozka]:
-    tasks = ulohy.ULOHY if tasks is None else tasks
-    out = [Polozka(u.name, ["beh", u.name], cron.parse(u.rozvrh)) for u in tasks if u.rozvrh]
+    tasks = [*ulohy.ULOHY, *ulohy.NA_VYZADANI] if tasks is None else tasks
+    out = [Polozka(u.name, ["beh", u.name], cron.parse(u.rozvrh) if u.rozvrh else None, u.skupina) for u in tasks]
     if hlidac:
         out.append(Polozka("hlidac", ["hlidac"], cron.parse(ulohy.HLIDAC_ROZVRH)))
     return out
@@ -101,11 +102,17 @@ def _pozadavky(names: list[str]) -> list[str]:
         return pozadavky.prevzit(conn, names)
 
 
+def _vratit(name: str) -> None:
+    from . import pozadavky
+    pozadavky.navazat(name, dt.timedelta(0))
+
+
 class Scheduler:
     def __init__(self, items: list[Polozka], tz: ZoneInfo, spawn=_spawn, pozadavky=lambda names: [],
-                 zmenena=lambda: False, zkouska=lambda: None):
+                 zmenena=lambda: False, zkouska=lambda: None, vratit=lambda name: None):
         self.items, self.tz, self.spawn = items, tz, spawn
         self.pozadavky, self.zmenena, self.zkouska = pozadavky, zmenena, zkouska
+        self.vratit = vratit
         self.running: dict[str, subprocess.Popen | Prevzaty] = {}
         self.stopping = False
         self.nova_konfigurace = False
@@ -124,14 +131,22 @@ class Scheduler:
         self.reap()
         started = []
         for it in self.items:
-            if not it.rozvrh.matches(t):
+            if not (it.rozvrh and it.rozvrh.matches(t)):
                 continue
             if it.name in self.running:
                 log.warning("%s: předchozí běh ještě neskončil, tentokrát se nespouští", it.name)
                 continue
+            if jina := self._ve_skupine(it):
+                log.warning("%s: běží %s se stejnými daty, tentokrát se nespouští", it.name, jina)
+                continue
             if self._start(it):
                 started.append(it.name)
         return started
+
+    def _ve_skupine(self, it: Polozka) -> str | None:
+        """A running task that works with the same data."""
+        return next((i.name for i in self.items if it.skupina and i.skupina == it.skupina and i.name != it.name
+                     and i.name in self.running), None)
 
     def _start(self, it: Polozka) -> bool:
         log.info("spouštím %s", it.name)
@@ -144,7 +159,8 @@ class Scheduler:
 
     def na_pozadani(self) -> list[str]:
         """Start what a person asked for; a running task is left for when it ends."""
-        free = {i.name: i for i in self.items if i.name not in self.running and i.name != "hlidac"}
+        free = {i.name: i for i in self.items if i.name not in self.running and i.name != "hlidac"
+                and not self._ve_skupine(i)}
         try:
             names = self.pozadavky(list(free))
         except Exception as e:               # no database: said once, until it answers again
@@ -153,7 +169,13 @@ class Scheduler:
             self._bez_pozadavku = True
             return []
         self._bez_pozadavku = False
-        return [n for n in names if self._start(free[n])]
+        started = []
+        for n in names:
+            if self._ve_skupine(free[n]):        # both of one group asked for at once: the other one after it
+                self.vratit(n)
+            elif self._start(free[n]):
+                started.append(n)
+        return started
 
     def konfigurace(self) -> bool:
         """Is there a new configuration to take over? One that would not start is refused, once."""
@@ -203,7 +225,7 @@ def vypsat_plan(items: list[Polozka], tz: ZoneInfo, now: dt.datetime | None = No
     now = now or dt.datetime.now(tz)
     width = max((len(i.name) for i in items), default=10)
     lines = [f"{'úloha':{width}}  {'rozvrh':24}  příští běh ({tz.key})"]
-    for i in sorted(items, key=lambda i: i.rozvrh.next(now)):
+    for i in sorted((i for i in items if i.rozvrh), key=lambda i: i.rozvrh.next(now)):
         lines.append(f"{i.name:{width}}  {i.rozvrh.text:24}  {i.rozvrh.next(now):%Y-%m-%d %H:%M}")
     return "\n".join(lines)
 
@@ -229,7 +251,7 @@ def main(a) -> int:
     if a.plan:
         print(vypsat_plan(items, tz))
         return 0
-    s = Scheduler(items, tz, pozadavky=_pozadavky, zmenena=prevzeti.zmenena,
+    s = Scheduler(items, tz, pozadavky=_pozadavky, zmenena=prevzeti.zmenena, vratit=_vratit,
                   zkouska=lambda: prevzeti.zkouska("petka.beh.scheduler"))
     s.running = prevzate()
     signal.signal(signal.SIGTERM, s.stop)

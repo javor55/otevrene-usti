@@ -26,6 +26,15 @@ import pytest  # noqa: E402
 from petka import db  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _behy_stranou(tmp_path, monkeypatch):
+    """Logs and progress of the tasks the tests run, and backups, never into the reviewed data."""
+    from petka import zaloha
+    from petka.beh import zivot
+    monkeypatch.setattr(zivot, "SLOZKA", tmp_path / "behy")
+    monkeypatch.setattr(zaloha, "SLOZKA", tmp_path / "zalohy")
+
+
 def _reachable() -> bool:
     try:
         psycopg.connect(_base, connect_timeout=2).close()

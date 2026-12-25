@@ -29,7 +29,9 @@ class Uloha:
     popis: str                  # how a notification calls it
     mezera: dt.timedelta
     hlasit: str = "chyba"       # vzdy | pozornost | chyba
-    rozvrh: str = ""            # cron, local time (portal.casove_pasmo)
+    rozvrh: str = ""            # cron, local time (portal.casove_pasmo); "" = only on request
+    skupina: str = ""           # tasks of one group write the same data: they don't run at once
+    model: bool = False         # asks the language model (somebody pays for it)
 
     def hlasit_ted(self, ok: bool, pozornost: bool) -> bool:
         if not ok:
@@ -38,16 +40,25 @@ class Uloha:
 
 
 VSECHNY = [
-    Uloha("update", ["update"], "Usnesení a hlasování", D + 2 * H, "pozornost", "15 6 * * *"),
+    Uloha("update", ["update"], "Usnesení a hlasování", D + 2 * H, "pozornost", "15 6 * * *", skupina="usneseni", model=True),
     Uloha("deska", ["deska-update"], "Úřední deska (stažení)", 3 * H, rozvrh="7 * * * *"),
     # overnight 18:23 → 7:23 is the longest gap
-    Uloha("deska-karty", ["deska-auto"], "Úřední deska – karty pro lidi", 14 * H, "vzdy", "23 7,11,14,18 * * *"),
+    Uloha("deska-karty", ["deska-auto"], "Úřední deska – karty pro lidi", 14 * H, "vzdy", "23 7,11,14,18 * * *", skupina="karty", model=True),
+    Uloha("zaloha", ["zaloha"], "Záloha", D + 2 * H, rozvrh="30 2 * * *"),
     Uloha("doprava", ["doprava-update"], "Uzavírky", H, rozvrh="*/10 * * * *"),
     Uloha("mista", ["mista-update"], "Místa", D + 2 * H, rozvrh="40 4 * * *"),
     Uloha("mista-doplnky", ["mista-doplnky"], "Místa – doplňky", 7 * D + 3 * H, rozvrh="30 5 * * 0"),
     Uloha("rozpocet", ["rozpocet-update"], "Rozpočet", D + 2 * H, rozvrh="41 5 * * *"),
     Uloha("ulice", ["ulice-update"], "Ulice a obvody", 32 * D, rozvrh="47 3 2 * *"),
     Uloha("muj-prehled-push", ["muj-prehled-push"], "Můj přehled – upozornění", 12 * H, rozvrh="7 7-21 * * *"),
+]
+
+# Only on request, from /admin/ulohy: trials before something big is let loose, and parts of a task.
+RUCNI = [
+    Uloha("model-zkouska", ["model"], "Vyzkoušet jazykový model jednou otázkou", D, model=True),
+    Uloha("deska-karty-zkouska", ["deska-auto", "--nejvyse", "3"], "Zkusit karty u 3 oznámení", D, skupina="karty", model=True),
+    Uloha("usneseni-stazeni", ["fetch"], "Jen stáhnout usnesení, bez jazykového modelu", D, skupina="usneseni"),
+    Uloha("usneseni-zkouska", ["process", "--nejvyse", "2"], "Zkusit usnesení ze 2 jednání", D, skupina="usneseni", model=True),
 ]
 
 # `petka hlidac` is not a task (it checks the tasks); the scheduler runs it on this schedule.
@@ -90,6 +101,17 @@ def sestavit(cfg, have: set[str]) -> list[Uloha]:
     return res
 
 
+def vypnute(cfg, have: set[str]) -> list[Uloha]:
+    """The tasks the configuration switched off (`zapnuto: false`), as they would run otherwise."""
+    off = {n for n, u in cfg.ulohy.items() if not u.zapnuto}
+    on = {n: (u.model_copy(update={"zapnuto": True}) if n in off else u) for n, u in cfg.ulohy.items()}
+    return [u for u in sestavit(cfg.model_copy(update={"ulohy": on}), have) if u.name in off]
+
+
+def rucni(have: set[str]) -> list[Uloha]:
+    return [u for u in RUCNI if u.prikaz[0] in have]
+
+
 def nezname(cfg) -> list[str]:
     """Names under `ulohy:` in the configuration that are no task (a typo, or a source without rozvrh)."""
     known = {u.name for u in VSECHNY} | {f"zdroj-{z.id}" for z in cfg.zdroje}
@@ -102,4 +124,5 @@ def _build() -> list[Uloha]:
 
 
 ULOHY = _build()
-BY_NAME = {u.name: u for u in ULOHY}
+NA_VYZADANI = rucni(_provided())
+BY_NAME = {u.name: u for u in [*ULOHY, *NA_VYZADANI]}

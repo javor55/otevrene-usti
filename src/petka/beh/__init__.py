@@ -12,7 +12,9 @@ key and without anyone's Claude account:
 - every error and every item that needs a person also goes to GlitchTip.
 
 A task tells the run what it found through `current()`: `souhrn(...)` for the summary line,
-`pozornost(...)` for what needs a person, `chyba(...)` for errors. Jobs on the shared runner
+`pozornost(...)` for what needs a person, `chyba(...)` for errors, `postup(...)` how far it is,
+`navazat(...)` that the rest waits for the language model's service (the run continues by itself).
+Its log and progress are watched in /admin/ulohy (petka.beh.zivot). Jobs on the shared runner
 (petka.jobs.run) report their failed units there by themselves. `hlidac` checks that every task ran.
 """
 
@@ -35,6 +37,20 @@ class Beh:
     _souhrn: str | None = None
     polozky: list[dict] = field(default_factory=list)     # needs a person: {text, url?}
     chyby: list[str] = field(default_factory=list)
+    _postup: dict | None = None
+    _navazat: str | None = None         # why the rest waits: „došel kredit“
+    _zbyva: tuple[int, int] | None = None
+
+    def postup(self, hotovo: int, celkem: int, co: str = "") -> None:
+        """Item `hotovo` of `celkem` is being done."""
+        self._postup = {"i": hotovo, "z": celkem, "co": co}
+
+    def navazat(self, duvod: str) -> None:
+        self._navazat = duvod
+
+    def zbyva(self, kolik: int, hotovo: int) -> None:
+        """A trial: `hotovo` items were done and `kolik` are left (for an estimate of the rest)."""
+        self._zbyva = kolik, hotovo
 
     def souhrn(self, text: str) -> None:
         self._souhrn = text
@@ -51,6 +67,9 @@ class _Nic(Beh):
     def souhrn(self, text): pass
     def pozornost(self, text, url=None): pass
     def chyba(self, text): pass
+    def postup(self, hotovo, celkem, co=""): pass
+    def navazat(self, duvod): pass
+    def zbyva(self, kolik, hotovo): pass
 
 
 def current() -> Beh:
@@ -86,20 +105,23 @@ def sentry_message(message: str, level: str = "error", **tags) -> None:
 
 # --- the run --------------------------------------------------------------------------------
 
-def run(name: str, *, execute=None, record=None, notify=None, now=None) -> int:
+def run(name: str, *, execute=None, record=None, notify=None, navazat=None, now=None) -> int:
     """Run task `name`; returns its exit code. `execute(argv) -> int`, `record(beh, ok, exit)`
     and `notify(uloha, beh, ok)` default to the real ones; tests pass fakes."""
-    from . import ulohy
+    from . import pozadavky, ulohy, zivot
     from .notify import send
     uloha = ulohy.BY_NAME[name]
+    navazat = navazat or (pozadavky.navazat if record is None else lambda *a: None)
     execute = execute or _execute
     record = record or _record
     notify = notify or send
     sentry_init(name)
     b = Beh(name, zacatek=now or dt.datetime.now(dt.UTC))
     token = _current.set(b)
+    zije = zivot.Zivot(name, b.zacatek, postup=lambda: b._postup)
     code = 1
     try:
+        zije.start()
         code = execute(uloha.prikaz)
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
@@ -110,7 +132,10 @@ def run(name: str, *, execute=None, record=None, notify=None, now=None) -> int:
         code = 1
     finally:
         _current.reset(token)
-    if code and not b.chyby and not b.polozky:   # a task that only left work for a person exits 1 too
+    if zije.duvod:                    # asked to end: neither done nor an error
+        p = b._postup
+        b.souhrn(zije.duvod + (f" ({p['i']} z {p['z']})" if p else ""))
+    elif code and not b.chyby and not b.polozky:   # a task that only left work for a person exits 1 too
         b.chyba(f"skončilo s kódem {code}")
     ok = not b.chyby
     for c in b.chyby:
@@ -123,12 +148,31 @@ def run(name: str, *, execute=None, record=None, notify=None, now=None) -> int:
         log.exception("%s: the run could not be recorded", name)
         _capture_exception()
     try:
-        if uloha.hlasit_ted(ok, bool(b.polozky)):
+        if b._navazat:
+            navazat(name, NAVAZAT_ZA)
+        elif zije.duvod and not zije.clovekem and uloha.model:       # a restart of the server or an update
+            navazat(name, dt.timedelta(minutes=1))
+    except Exception:
+        log.exception("%s: the rest could not be planned", name)
+        _capture_exception()
+    try:
+        if not zije.duvod and not _uz_receno(b) and uloha.hlasit_ted(ok, bool(b.polozky)):
             notify(uloha, b, ok)
     except Exception:
         log.exception("%s: the notification failed", name)
         _capture_exception()
+    zije.konec()
     return code
+
+
+NAVAZAT_ZA = dt.timedelta(hours=1)     # a run that waits for the model's service tries again after
+
+
+def _uz_receno(b: Beh) -> bool:
+    """The service was down before this run already: people know, they needn't hear it every hour."""
+    from . import zivot
+    v = zivot.model_vypadek()
+    return bool(b._navazat and v and dt.datetime.fromisoformat(v["od"]) < b.zacatek)
 
 
 def _capture_exception() -> None:
@@ -156,7 +200,18 @@ def _tokeny() -> str:
 
 
 def souhrn(b: Beh, ok: bool) -> str:
-    return _souhrn(b, ok) + _tokeny()
+    return _souhrn(b, ok) + _tokeny() + _odhad(b)
+
+
+def _odhad(b: Beh) -> str:
+    """After a trial: how much the rest will take of the model."""
+    from .. import llm
+    s = llm.spotreba()
+    if not b._zbyva or not b._zbyva[1] or not s["calls"]:
+        return ""
+    kolik, hotovo = b._zbyva
+    tisic = lambda n: f"{int(round(n / hotovo * kolik, -3)):,}".replace(",", " ")      # noqa: E731
+    return f". Zbývá {kolik}, odhad na zbytek: tokenů asi {tisic(s['input'])} vstup + {tisic(s['output'])} výstup"
 
 
 def _souhrn(b: Beh, ok: bool) -> str:
@@ -173,11 +228,13 @@ def _record(b: Beh, ok: bool, code: int) -> None:
     import json
 
     from .. import db
+    from .. import llm
+    s = llm.spotreba()
     db.migrate()
     with db.connect() as conn:
         conn.execute(
-            """INSERT INTO beh (uloha, zacatek, konec, ok, kod, souhrn, polozky, chyby)
-               VALUES (%s, %s, now(), %s, %s, %s, %s, %s)""",
+            """INSERT INTO beh (uloha, zacatek, konec, ok, kod, souhrn, polozky, chyby, dotazu, tokenu_vstup, tokenu_vystup)
+               VALUES (%s, %s, now(), %s, %s, %s, %s, %s, %s, %s, %s)""",
             (b.uloha, b.zacatek, ok, code, souhrn(b, ok), json.dumps(b.polozky, ensure_ascii=False),
-             json.dumps(b.chyby, ensure_ascii=False)))
+             json.dumps(b.chyby, ensure_ascii=False), s["calls"], s["input"], s["output"]))
         conn.commit()

@@ -52,6 +52,11 @@ def _serve_args(p) -> None:
     p.add_argument("--port", type=int, default=8080)
 
 
+def zaloha(a) -> int:
+    from . import zaloha as backup
+    return backup.main(a)
+
+
 def bootstrap(a) -> None:
     from .sections import REGISTRY
     for s in REGISTRY:
@@ -205,8 +210,10 @@ def model_cmd(a) -> int:
     from pathlib import Path
 
     from . import llm
+    from .beh import current, zivot
     embed_ok = _embed_check()
     if p := llm.problem():
+        current().chyba(f"Model není nastavený: {p}")
         print(f"Model není nastavený: {p}", file=sys.stderr)
         return 1
     m = llm.default()
@@ -226,7 +233,14 @@ def model_cmd(a) -> int:
                                                    effort="low", max_tokens=8000)["obsah"])
     except Exception as e:  # noqa: BLE001 (whatever the service says is the answer here)
         print(f"Model neodpověděl správně: {e}", file=sys.stderr)
+        if llm.service_down(e):
+            zivot.model_nejede(llm.duvod(e))
+            current().chyba(f"model nejede: {llm.duvod(e)}")
+        else:
+            current().chyba(f"Model neodpověděl správně: {e}"[:500])
         return 1
+    zivot.model_jede()
+    current().souhrn(f"{m.model_id} odpovídá " + ("správně." if ok else "nepřesně, vyzkoušejte lepší model.") + f" Ukázka: {out['nazev']}")
     tokens = f", tokenů {usage['input']} + {usage['output']}" if usage["calls"] else ""
     print(f"v pořádku za {time.monotonic() - t:.1f} s{tokens}" if ok else "model odpovídá, ale nepřesně: vyzkoušejte lepší")
     return 0 if ok and embed_ok else 1
@@ -252,6 +266,8 @@ PORTAL = [
     Command("mapa", "mapový podklad: co web používá (stav), nebo stáhnout výřez města z Protomaps (stahnout)", mapa, _mapa_args),
     Command("model", "položí nastavenému jazykovému modelu jednu malou otázku: klíč, schéma, čeština",
             model_cmd, _model_args),
+    Command("zaloha", "zazálohuje databázi, data a konfiguraci do jednoho souboru (DATA_DIR/zalohy, stažení v /admin/zalohy)",
+            zaloha),
     Command("bootstrap", "příprava před startem: databáze a data přiložená k obrazu", bootstrap),
     Command("serve", "spustí web, API a MCP server", serve, _serve_args),
     Command("beh", "spustí jednu plánovanou úlohu se zápisem do tabulky beh a hlášením chyb",

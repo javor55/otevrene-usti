@@ -877,10 +877,12 @@ FAILS_IN_A_ROW = 5      # then the service is down or out of credit: the rest wa
 
 
 def auto(ids: list[str] | None = None, store: CardStore | None = None, writer=None, reviewer=None,
-         done=None) -> list[dict]:
+         done=None, nejvyse: int | None = None) -> list[dict]:
     """Every posted MO V notice without a card (or the given ids): write, check, publish or hold.
     A failure leaves the rest running, a row of them stops the run; an unscored draft is picked up by
-    the next run. `done(row)` is called after each finished card."""
+    the next run. `done(row)` is called after each finished card. `nejvyse`: a trial on that many."""
+    from ..beh import current, zivot
+    b = current()
     store, writer, reviewer = _parts(store, writer, reviewer)
     have = set() if ids else store.ids()
     waiting = {} if ids else _waiting(store)
@@ -892,12 +894,17 @@ def auto(ids: list[str] | None = None, store: CardStore | None = None, writer=No
             todo.append(_group_of(d))
         except Exception as e:
             log.warning("%s: notice not found: %s", nid, e)
-    report, fails = joined, 0
+    if nejvyse is not None:
+        b.zbyva(max(0, len(todo) - nejvyse), min(len(todo), nejvyse))
+        todo = todo[:nejvyse]
+    report, fails, dole = joined, 0, None       # dole: why the model's service refused the last card
     for i, g in enumerate(todo, 1):
         log.info("karta %s z %s: %s", i, len(todo), g[0]["id"])
+        b.postup(i, len(todo), f"{g[0]['id']} {g[0].get('title') or ''}"[:120].strip())
         try:
             report.append(_settle(g, store=store, writer=writer, reviewer=reviewer))
-            fails = 0
+            fails, dole = 0, None
+            zivot.model_jede()
             if done:
                 done(report[-1])
         except NoDocument as e:          # a Word file, a page: stays in the official wording, not a failure
@@ -905,11 +912,16 @@ def auto(ids: list[str] | None = None, store: CardStore | None = None, writer=No
             report.append({"id": g[0]["id"], "state": "bez_dokumentu"})
         except Exception as e:
             log.exception("auto %s failed", g[0]["id"])
-            report.append({"id": g[0]["id"], "state": "chyba", "error": str(e)})
+            dole = llms.duvod(e) if llms.service_down(e) else None
+            report.append({"id": g[0]["id"], "state": "chyba", "error": dole or str(e)})
             fails += 1
+            if dole:
+                zivot.model_nejede(dole)
             if fails == FAILS_IN_A_ROW and i < len(todo):
                 log.error("%s chyb po sobě, zbylých %s oznámení počká na další běh", fails, len(todo) - i)
                 break
+    if dole:                        # the rest is worth another try once the service answers
+        b.navazat(dole)
     return report
 
 

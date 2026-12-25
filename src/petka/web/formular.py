@@ -179,6 +179,18 @@ def zapis(text: str, zmeny: dict[str, object]) -> str:
     return text
 
 
+def prepni_ulohu(text: str, uloha: str, zapnout: bool) -> str:
+    """The text with the task switched on or off (`ulohy: {<uloha>: {zapnuto}}`); raises NejdeUpravit."""
+    cesta = ["ulohy", uloha, "zapnuto"]
+    try:
+        novy = _uprav(text, cesta, zapnout)
+        if _nacti(novy) == _s_hodnotou(_nacti(text), cesta, zapnout):
+            return novy
+    except (yaml.YAMLError, TypeError, AttributeError):
+        pass
+    raise NejdeUpravit("úlohu nejde ve vašem souboru přepnout tlačítkem, upravte `ulohy:` v editoru konfigurace")
+
+
 def _s_hodnotou(data, cesta: list[str], v):
     data = dict(data or {})
     data[cesta[0]] = v if len(cesta) == 1 else _s_hodnotou(data.get(cesta[0]), cesta[1:], v)

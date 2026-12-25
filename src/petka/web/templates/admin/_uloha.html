@@ -1,0 +1,26 @@
+{# Buttons of one task; `odkud`: the page they lead back to. #}
+{% macro tlacitko(akce, uloha, text, popis, odkud="", trida="", navic={}) %}<form method="post" action="/admin/ulohy/{{ akce }}"><input type="hidden" name="uloha" value="{{ uloha }}">
+  {%- if odkud %}<input type="hidden" name="odkud" value="{{ odkud }}">{% endif %}
+  {%- for k, v in navic.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor -%}
+  <button type="submit"{% if trida %} class="{{ trida }}"{% endif %} aria-label="{{ text }}: {{ popis }}">{{ text }}</button></form>{% endmacro %}
+
+{% macro akce(u, odkud="") %}
+{% if u.bezi %}{% if u.bezi.zastavuje %}<span>Zastavuje se…</span>{% else %}{{ tlacitko("zastavit", u.id, "Zastavit", u.popis, odkud, "adm-druhe") }}{% endif %}
+{% elif u.ceka %}<span>Čeká na plánovač{% if u.dlouho %}<br><small class="adm-err">Déle než dvě minuty: běží jiná úloha se stejnými daty, nebo plánovač nejede.</small>{% endif %}</span>
+{% elif u.druh != "vypnuta" %}{{ tlacitko("spustit", u.id, "Spustit teď", u.popis, odkud) }}{% endif %}
+{% if u.druh == "vypnuta" %}{{ tlacitko("prepnout", u.id, "Zapnout", u.popis, odkud, "", {"zapnout": "true"}) }}
+{% elif u.druh == "" %}{{ tlacitko("prepnout", u.id, "Pozastavit", u.popis, odkud, "adm-link", {"zapnout": "false"}) }}{% endif %}
+{% endmacro %}
+
+{% macro prubeh(u) %}<p class="adm-prubeh" data-bezi="{{ u.id }}"><b>Běží</b> <span data-doba>{{ u.bezi.doba }}</span><span data-postup>{% if u.bezi.postup %}, {{ u.bezi.postup }}{% endif %}</span>
+  <br><small data-co>{{ u.bezi.co }}</small></p>{% endmacro %}
+
+{% macro posledni(u, max=10) %}
+{% if u.beh %}<b class="{{ 'adm-ok' if u.beh.ok else 'adm-err' }}">{{ 'V pořádku' if u.beh.ok else 'Chyba' }}</b> {{ u.beh.kdy }}, {{ u.beh.trvani }}
+<br><small>{{ u.beh.souhrn }}</small>
+{% if u.beh.chyby and not (u.beh.chyby|length == 1 and u.beh.chyby[0] in u.beh.souhrn) %}<ul class="adm-errors">{% for c in u.beh.chyby[:max] %}<li>{{ c }}</li>{% endfor %}{% if u.beh.chyby|length > max %}<li>a dalších {{ u.beh.chyby|length - max }}</li>{% endif %}</ul>{% endif %}
+{% if u.beh.polozky %}<p>Potřebuje člověka:</p><ul>{% for p in u.beh.polozky[:max] %}<li>{% if p.url %}<a href="{{ p.url }}">{{ p.text }}</a>{% else %}{{ p.text }}{% endif %}</li>{% endfor %}{% if u.beh.polozky|length > max %}<li>a dalších {{ u.beh.polozky|length - max }}</li>{% endif %}</ul>{% endif %}
+{% if u.pozde and not u.bezi %}<p class="adm-err">Měla už proběhnout znovu.</p>{% endif %}
+{% else %}Zatím neproběhla.{% endif %}
+{% if u.naveze %}<p>Naváže sama {{ u.naveze }}.</p>{% endif %}
+{% endmacro %}

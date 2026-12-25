@@ -16,6 +16,7 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 | `petka beh ULOHA` | spustí jednu plánovanou úlohu se zápisem do tabulky beh a hlášením chyb |
 | `petka hlidac` | zkontroluje, že úlohy běží podle rozvrhu, a ohlásí se do Uptime Kuma |
 | `petka zdravi` | kontrola zdraví plánovače: 0, když se hlídač za posledních 20 minut ozval |
+| `petka zaloha` | zazálohuje databázi, data a konfiguraci do jednoho souboru (DATA_DIR/zalohy, stažení v /admin/zalohy) |
 
 ## Konfigurace a nové město
 
@@ -33,7 +34,7 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 |---|---|
 | `petka update` | celý běh usnesení: fetch, process, load, embed, export |
 | `petka fetch [--only only] [--force]` | projde stránky orgánů (organy[].zapisy), stáhne nová PDF a vytáhne z nich text |
-| `petka process [ids …]` | rozebere a doplní jazykovým modelem jednání, která ještě nejsou zpracovaná |
+| `petka process [ids …] [--nejvyse N]` | rozebere a doplní jazykovým modelem jednání, která ještě nejsou zpracovaná |
 | `petka check [ids …]` | sestaví jednání z uložených výsledků a vypíše nesrovnalosti |
 | `petka status` | u kterých jednání je text, rozbor a doplnění |
 | `petka load [ids …]` | znovu naplní databázi usnesení z datové složky |
@@ -49,7 +50,7 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 | Příkaz | Co dělá |
 |---|---|
 | `petka deska-update` | stáhne úřední desky a uloží nová a změněná oznámení |
-| `petka deska-auto [ID …] [--z-webu]` | napíše, ohodnotí a zveřejní karty nových oznámení; slabé počkají na člověka, pozdní kopie se připojí ke své kartě |
+| `petka deska-auto [ID …] [--z-webu] [--nejvyse N]` | napíše, ohodnotí a zveřejní karty nových oznámení; slabé počkají na člověka, pozdní kopie se připojí ke své kartě |
 | `petka deska-drafts [ID …] [--z-webu]` | navrhne karty k vyvěšeným oznámením, která je nemají (nebo k zadaným) |
 | `petka deska-cekajici` | vypíše karty, které čekají na člověka, jako JSON |
 | `petka deska-publish [ID …]` | schválí návrhy karet; na webu je ukáže `deska-load` |

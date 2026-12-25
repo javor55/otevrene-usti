@@ -33,7 +33,7 @@ class LLMError(RuntimeError):
 
 
 class ServiceError(LLMError):
-    """The service itself refused (`status_code`): a key, credit, a limit, an outage."""
+    """The service itself refused (`status_code`): a key, credit, a limit, an outage (0: no connection)."""
 
     def __init__(self, message: str, status_code: int):
         super().__init__(message)
@@ -43,15 +43,14 @@ class ServiceError(LLMError):
 def service_down(e: BaseException | None) -> bool:
     """Is it the service, not the document? A wrong key, no credit, a limit, an outage, no connection:
     the next document would end the same and this one is worth another try. A read timeout is not
-    (a long document may cause it)."""
-    import httpx
+    (a long document may cause it), nor a town's web that does not answer."""
     while e is not None:
         code = getattr(e, "status_code", None)
         if code in (401, 402, 403, 429) or (code or 0) >= 500:
             return True
         if code == 400 and re.search(r"api key|credit|billing", str(e), re.I):
             return True
-        if isinstance(e, httpx.ConnectError):
+        if code == 0 or type(e).__name__ == "APIConnectionError":
             return True
         e = e.__cause__
     return False
@@ -408,6 +407,8 @@ class OpenAICompatible(LLM):
             try:
                 r = http.post(f"{self.base_url}/chat/completions", headers=headers,
                               json={**body, self._tokens_param: max_tokens})
+            except httpx.ConnectError as e:
+                raise ServiceError(f"{self.backend}: služba neodpovídá ({e})", 0) from e
             except httpx.ReadTimeout:
                 if "service_tier" not in body or attempt == 3:
                     raise
@@ -459,6 +460,21 @@ class OpenAICompatible(LLM):
         except jsonschema.ValidationError as e:
             raise LLMError(f"answer does not match the schema: {e.message} at {list(e.absolute_path)}") from e
         return out
+
+
+def duvod(e: BaseException) -> str:
+    """Why the service refused, for people; `e` is one that service_down() knows."""
+    code = None
+    while e is not None and code is None:
+        code, posledni, e = getattr(e, "status_code", None), e, e.__cause__
+    t = str(posledni).lower()
+    if code == 402 or "credit" in t or "billing" in t or "prepay" in t:
+        return "došel kredit, nebo není nastavené placení"
+    if code in (400, 401, 403):
+        return "služba odmítla klíč"
+    if code == 429:
+        return "vyčerpaný limit dotazů"
+    return f"služba má výpadek (HTTP {code})" if code else "služba neodpovídá"
 
 
 def _retry_after(r) -> float | None:

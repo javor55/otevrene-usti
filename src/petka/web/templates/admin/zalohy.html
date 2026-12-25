@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% from "admin/_uloha.html" import prubeh, posledni, tlacitko %}
+{% block title %}Zálohy – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}"><script src="{{ asset('ulohy.js') }}" defer></script>{% endblock %}
+{% block main %}
+<section class="adm" id="ulohy" data-uloha="zaloha" data-otisk="{{ u.otisk }}">
+  {{ nav("zalohy") }}
+  <h1>Zálohy</h1>
+  <p class="adm-note">Databáze, hotové karty a usnesení a konfigurace v jednom souboru. Portál si nechává posledních {{ KEEP }}.
+    <b>Leží na stejném disku jako portál, proto si občas jednu stáhněte k sobě.</b> Chybí v ní jen <code>.env</code> s hesly a klíči,
+    ten si uložte zvlášť. Obsahuje i neveřejná data, neposílejte ji dál.</p>
+  {% if u.bezi %}{{ prubeh(u) }}{% endif %}
+  <div class="adm-bar">{% if not u.bezi %}{% if u.ceka %}<span>Čeká na plánovač, záloha tu bude za chvíli.</span>{% else %}{{ tlacitko("spustit", "zaloha", "Zálohovat teď", u.popis, "zalohy") }}{% endif %}{% endif %}
+    <span>{% if u.druh == "vypnuta" %}Pravidelná záloha je pozastavená, zapnete ji v <a href="/admin/ulohy#zaloha">úlohách</a>.{% else %}Příští sama {{ u.pristi.strftime("%-d. %-m. %H:%M") }}.{% endif %}</span></div>
+  {% if u.beh and not u.beh.ok %}<div class="adm-box">{{ posledni(u) }}</div>{% endif %}
+  {% if zalohy %}
+  <div class="adm-table"><table>
+    <thead><tr><th scope="col">Kdy</th><th scope="col">Velikost</th><th scope="col">Soubor</th></tr></thead>
+    <tbody>{% for z in zalohy %}<tr><td>{{ z.kdy }}</td><td>{{ z.mb }} MB</td><td><a href="/admin/zalohy/{{ z.nazev }}" download>Stáhnout<span class="sr"> zálohu {{ z.kdy }}</span></a></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>Zatím žádná.</p>{% endif %}
+  <p>Obnova ze zálohy se dělá na serveru: <a href="{{ PORTAL.repozitar }}/blob/main/docs/NASAZENI.md#8-provoz">návod</a>.</p>
+</section>
+{% endblock %}

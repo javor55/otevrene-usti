@@ -269,6 +269,9 @@ def save_embeddings(conn) -> int:
 
 
 def embed() -> None:
+    if not embedder.enabled():
+        log.info("embed: EMBED_URL není nastavené, hledá se podle slov")
+        return
     with db.connect() as conn:
         rows = conn.execute(
             """SELECT uid, title, summary, keywords, agenda_title, text, embed_hash,
@@ -413,8 +416,10 @@ def bootstrap() -> None:
 
 def update() -> None:
     from .. import llm
+    from ..beh import current, zivot
 
     store.seed()
+    b, dole = current(), None        # dole: why the model's service refused the last meeting
     failures = []
     changed = pipeline.fetch(failures=failures)
     todo = [mid for mid in pipeline.meeting_ids()
@@ -429,25 +434,32 @@ def update() -> None:
             failures.append(f"{mid}: gave up after {MAX_ATTEMPTS} attempts, needs a person")
             continue
         log.info("jednání %d z %d: %s", i, len(todo), mid)
+        b.postup(i, len(todo), mid)
         try:
             m = pipeline.process(mid, via=llm.default().backend if enrich else "plain", enrich=enrich)
             log.info(pipeline.summarize(m))
-            done, down = done + 1, 0
+            done, down, dole = done + 1, 0, None
+            if enrich:
+                zivot.model_jede()
             if done % LOAD_EVERY == 0:       # a first run takes hours: show what is ready
                 _load_so_far()
         except Exception as e:
             log.exception("process %s failed", mid)
-            failures.append(f"{mid}: {e}")
-            if llm.service_down(e):          # not the document's fault: no attempt is counted
-                down += 1
+            sluzba = llm.service_down(e)     # not the document's fault: no attempt is counted
+            failures.append(f"{mid}: " + (llm.duvod(e) if sluzba else str(e)))
+            if sluzba:
+                down, dole = down + 1, llm.duvod(e)
+                zivot.model_nejede(dole)
                 if down == FAILS_IN_A_ROW and i < len(todo):
                     failures.append(f"model neodpovídá ({down} chyb po sobě), zbylých {len(todo) - i} jednání počká na další běh")
                     break
                 continue
-            down = 0
+            down, dole = 0, None
             attempts = _attempts()           # read again: a person may have released another one
             attempts[key] = attempts.get(key, 0) + 1
             _save_attempts(attempts)
+    if dole:                                 # the rest is worth another try once the service answers
+        b.navazat(dole)
     try:  # places → geometry; only new strings go to ČÚZK, the rest comes from geo_cache.json
         from . import geo
         geo.build()
@@ -455,13 +467,17 @@ def update() -> None:
         log.exception("geo build failed")
         failures.append(f"geo: {e}")
     load(None)
-    embed()
+    try:                                     # only searching by meaning waits for it
+        embed()
+    except Exception as e:
+        log.exception("embed failed")
+        failures.append(f"hledání podle významu: {e}")
     export()
     with db.connect() as conn:
         review = [r["id"] for r in conn.execute("SELECT id FROM meetings WHERE status <> 'ok'")]
     if review:
         failures.append(f"needs review: {review}")
-    _report(changed, todo, failures)
+    _report(changed, done, len(todo), failures)
     if failures:
         sys.exit(1)
 
@@ -511,16 +527,16 @@ def uvolnit(key: str) -> bool:
     return True
 
 
-def _report(changed, processed, failures) -> None:
+def _report(changed, done: int, todo: int, failures) -> None:
     """Under `usneseni beh` the run reports it (meetings left for a person as items that need one,
     the rest as errors); run by hand, straight to GlitchTip as before."""
     from ..beh import current
-    msg = f"usneseni update: {len(changed)} new/changed PDFs, {len(processed)} processed"
+    msg = f"usneseni update: {len(changed)} new/changed PDFs, {done} of {todo} processed"
     if failures:
         msg += "; " + "; ".join(failures)
     log.info(msg)
     b = current()
-    b.souhrn(f"{len(changed)} nových nebo změněných PDF, zpracováno {len(processed)} jednání")
+    b.souhrn(f"{len(changed)} nových nebo změněných PDF, zpracováno {done} z {todo} jednání")
     for f in failures:
         if "needs a person" in f or f.startswith("needs review"):
             mid = f.split(":", 1)[0]

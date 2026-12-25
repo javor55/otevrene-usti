@@ -1,5 +1,5 @@
 {% macro nav(kde) %}<nav class="adm-nav" aria-label="Administrace">
-  {% for id, url, nazev in [("config", "/admin", "Konfigurace"), ("ulohy", "/admin/ulohy", "Úlohy"), ("deska", "/admin/deska", "Karty úřední desky")] if id != "deska" or SECTION_ON("uredni-deska") %}
+  {% for id, url, nazev in [("config", "/admin", "Konfigurace"), ("ulohy", "/admin/ulohy", "Úlohy"), ("deska", "/admin/deska", "Karty úřední desky"), ("zalohy", "/admin/zalohy", "Zálohy")] if id != "deska" or SECTION_ON("uredni-deska") %}
   <a href="{{ url }}"{% if id == kde %} aria-current="page"{% endif %}>{{ nazev }}</a>
   {% endfor %}
   <form method="post" action="/admin/odhlaseni"><button type="submit" class="adm-link">Odhlásit</button></form>

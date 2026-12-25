@@ -74,7 +74,8 @@ def auto(a) -> int:
         print(json.dumps({"skipped": "no model: ANTHROPIC_API_KEY, LLM_BACKEND=claude-cli or LLM_BACKEND+LLM_MODEL (docs/NASAZENI.md)", "failures": []}))
         return 0
     digest.Z_WEBU = getattr(a, "z_webu", False)
-    report = digest.auto(ids=a.ids or None, done=_show if os.environ.get("DATABASE_URL") else None)
+    report = digest.auto(ids=a.ids or None, done=_show if os.environ.get("DATABASE_URL") else None,
+                         nejvyse=getattr(a, "nejvyse", None))
     print(json.dumps(report, ensure_ascii=False, indent=1))
     b = current()
     by = lambda s: [r for r in report if r.get("state") == s]      # noqa: E731
@@ -115,11 +116,16 @@ def _ids_web(p):
                    help="oznámení číst z veřejného API portálu (PUBLIC_URL), i když je nastavená databáze")
 
 
+def _ids_auto(p):
+    _ids_web(p)
+    p.add_argument("--nejvyse", type=int, metavar="N", help="na zkoušku jen N oznámení")
+
+
 COMMANDS = [
     Command("deska-update", "stáhne úřední desky a uloží nová a změněná oznámení", update),
     Command("deska-auto", "napíše, ohodnotí a zveřejní karty nových oznámení; slabé počkají na člověka, "
                           "pozdní kopie se připojí ke své kartě",
-            auto, _ids_web),
+            auto, _ids_auto),
     Command("deska-score", "ohodnotí zveřejněné karty (všechny, nebo zadané), nic dalšího nemění",
             _cards("rescore"), _ids_web),
     Command("deska-improve", "přepíše zveřejněné karty, které neprošly hodnocením; dobrý přepis kartu nahradí",

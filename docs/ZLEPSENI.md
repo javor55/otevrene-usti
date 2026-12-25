@@ -406,3 +406,17 @@ pokračují a `/admin/ulohy` řekne, co a proč chybí. Seznam stažených dokum
 usnesení odjinud a hotové dokumenty nečetl model. Při prvním běhu se zahodil i seznam už stažených PDF.
 
 **Zatím ne:** Náhradní zdroj usnesení. Město je jinde než na svém webu nezveřejňuje.
+
+## 28. Každodenní provoz bez terminálu
+
+**Co:** V `/admin/ulohy` je u běžící úlohy vidět postup a živý záznam, jde zastavit nebo pozastavit. Nahoře je stav jazykového
+modelu a jeho spotřeba. Zkoušky (dotaz na model, 3 karty, 2 jednání) mají tlačítko a po doběhnutí odhadnou tokeny na zbytek.
+Zálohy se dělají samy každou noc a stahují se v `/admin/zalohy`. Když modelu dojde kredit, úloha to každou hodinu zkusí
+znovu a naváže tam, kde skončila.
+
+**Proč:** Správce portálu nemá otevírat terminál, aby zjistil, jestli úloha běží, proč spadla nebo jestli existuje záloha.
+Dřív se po dobití kreditu čekalo na další termín v rozvrhu, u usnesení do druhého dne.
+
+**Zatím ne:** Klíče a hesla v administraci, aktualizace portálu a obnova ze zálohy. Kdo by získal přihlášení, dostal by se s nimi
+ke klíčům nebo k celému serveru. Obojí se dělá zřídka, zůstává proto v terminálu. Ani odesílání záloh jinam: každý má
+jiné úložiště a portál by k němu musel mít přístup.

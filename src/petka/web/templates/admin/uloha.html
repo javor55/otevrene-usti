@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% from "admin/_uloha.html" import akce, prubeh, posledni %}
+{% block title %}{{ u.popis }} – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}"><script src="{{ asset('ulohy.js') }}" defer></script>{% endblock %}
+{% block main %}
+<section class="adm" id="ulohy" data-uloha="{{ u.id }}" data-zaznam="{{ nazev }}" data-otisk="{{ u.otisk }}">
+  {{ nav("ulohy") }}
+  <p><a href="/admin/ulohy#{{ u.id }}">← Všechny úlohy</a></p>
+  <h1>{{ u.popis }}</h1>
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
+  <p>{% if u.druh == "vypnuta" %}Pozastavená, sama se nespustí.{% elif u.pristi %}Příští běh {{ u.pristi.strftime("%-d. %-m. %H:%M") }}, rozvrh <code>{{ u.rozvrh }}</code>.{% else %}Spouští se jen na vyžádání.{% endif %}{% if u.model %} Ptá se jazykového modelu.{% endif %}</p>
+  {% if u.bezi %}{{ prubeh(u) }}{% endif %}
+  <div class="adm-bar">{{ akce(u, "uloha") }}</div>
+
+  <h2>Poslední běh</h2>
+  <div>{{ posledni(u, 50) }}</div>
+
+  <h2>Záznam</h2>
+  {% if text is none %}<p>Zatím žádný. Vznikne při prvním běhu.</p>
+  {% else %}
+  <div class="adm-bar">
+    {% if logy|length > 1 %}<form method="get" class="adm-zkusit"><label>Běh <select name="zaznam">
+      {% for l in logy %}<option value="{{ l.nazev }}"{% if l.nazev == nazev %} selected{% endif %}>{{ l.kdy }}{% if l.beh %}{{ '' if l.beh.ok else ', chyba' }}{% elif u.bezi and u.bezi.log == l.nazev %}, běží{% endif %}</option>{% endfor %}
+    </select></label> <button type="submit">Ukázat</button></form>{% endif %}
+    <a href="/admin/ulohy/{{ u.id }}/zaznam/{{ nazev }}">Stáhnout celý</a>
+  </div>
+  <pre class="adm-log" tabindex="0" aria-label="Záznam běhu">{{ text or "Zatím prázdný." }}</pre>
+  {% endif %}
+
+  {% if u.behy %}
+  <h2>Předchozí běhy</h2>
+  <div class="adm-table"><table>
+    <thead><tr><th scope="col">Začátek</th><th scope="col">Trval</th><th scope="col">Výsledek</th></tr></thead>
+    <tbody>{% for b in u.behy %}<tr><td>{{ b.kdy }}</td><td>{{ b.trvani }}</td><td><b class="{{ 'adm-ok' if b.ok else 'adm-err' }}">{{ 'V pořádku' if b.ok else 'Chyba' }}</b> <small>{{ b.souhrn }}</small></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

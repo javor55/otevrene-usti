@@ -18,7 +18,7 @@ při místním vývoji `uv run petka …`. Podrobnosti dá `petka <příkaz> --h
 Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/ulohy`.
 """
 SKUPINY = {
-    "Provoz": ("serve", "scheduler", "bootstrap", "beh", "hlidac", "zdravi"),
+    "Provoz": ("serve", "scheduler", "bootstrap", "beh", "hlidac", "zdravi", "zaloha"),
     "Konfigurace a nové město": ("config", "mesto", "mapa", "zdroj", "model"),
     "Usnesení": ("update", "fetch", "process", "check", "status", "load", "embed", "export",
                  "agent-prepare-parse", "agent-accept-parse", "agent-prepare-enrich", "agent-accept-enrich"),

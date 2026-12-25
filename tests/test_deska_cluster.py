@@ -27,7 +27,7 @@ def test_seed_fills_only_an_empty_volume(tmp_path):
 def test_auto_tells_the_run_what_came_out_and_what_waits(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")       # the model itself is faked below
-    monkeypatch.setattr(digest, "auto", lambda ids=None, done=None: [
+    monkeypatch.setattr(digest, "auto", lambda ids=None, done=None, nejvyse=None: [
         {"id": "mo5-1", "headline": "Uzavírka Teplého", "state": "vydano"},
         {"id": "mo5-2", "headline": "Kácení", "state": "ceka", "why": ["úplnost 3"]},
         {"id": "mo5-3", "state": "chyba", "error": "timeout"}])
@@ -42,7 +42,7 @@ def test_auto_tells_the_run_what_came_out_and_what_waits(monkeypatch):
 
 def test_nothing_new_still_notifies_for_this_task(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
-    monkeypatch.setattr(digest, "auto", lambda ids=None, done=None: [])
+    monkeypatch.setattr(digest, "auto", lambda ids=None, done=None, nejvyse=None: [])
     seen = {}
     beh.run("deska-karty", execute=lambda argv: cli.auto(types.SimpleNamespace(ids=[])),
             record=lambda b, ok, code: seen.update(b=b), notify=lambda u, b, ok: seen.update(sent=True))
@@ -142,6 +142,6 @@ def test_without_a_model_the_task_skips_instead_of_failing(monkeypatch, capsys):
     """A new town without ANTHROPIC_API_KEY: deska-karty reports a skip, not a failure."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("LLM_BACKEND", raising=False)
-    monkeypatch.setattr(digest, "auto", lambda ids=None, done=None: (_ for _ in ()).throw(AssertionError("no model, no run")))
+    monkeypatch.setattr(digest, "auto", lambda ids=None, done=None, nejvyse=None: (_ for _ in ()).throw(AssertionError("no model, no run")))
     assert cli.auto(types.SimpleNamespace(ids=[])) == 0
     assert "skipped" in capsys.readouterr().out

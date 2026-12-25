@@ -35,7 +35,7 @@ def davka(tmp_path, monkeypatch):
         def execute(self, *a): return []
     monkeypatch.setattr(jobs.db, "connect", lambda: Conn())
     zprava = {}
-    monkeypatch.setattr(jobs, "_report", lambda changed, todo, failures: zprava.update(failures=failures))
+    monkeypatch.setattr(jobs, "_report", lambda changed, done, todo, failures: zprava.update(failures=failures))
 
     def beh(process):
         tried = []
@@ -81,5 +81,30 @@ def test_what_counts_as_the_service():
     down = llm.service_down
     assert all(down(llm.ServiceError("x", s)) for s in (401, 402, 403, 429, 500, 503))
     assert down(llm.ServiceError("API key not valid", 400)) and not down(llm.ServiceError("too many states", 400))
-    assert down(httpx.ConnectError("x")) and not down(httpx.ReadTimeout("x"))
+    assert down(llm.ServiceError("x", 0)) and not down(httpx.ReadTimeout("x"))
+    assert not down(httpx.ConnectError("x"))                 # a town's web, not the model
     assert not down(llm.LLMError("output truncated at max_tokens")) and not down(RuntimeError("x"))
+
+
+def test_a_run_without_credit_goes_on_by_itself(davka):
+    """Only when the service still refused at the end; one bad answer in the middle is not an outage."""
+    from petka import beh
+    from petka.beh import zivot
+
+    def spust(process):
+        ceka = []
+        beh.run("update", execute=lambda argv: davka(process) and 0, record=lambda *a: None, notify=lambda *a: None,
+                navazat=lambda *a: ceka.append(a[0]))
+        return ceka
+
+    def bez_kreditu(mid):
+        raise llm.ServiceError("Your prepayment credits are depleted", 402)
+    assert spust(bez_kreditu) == ["update"] and "kredit" in zivot.model_vypadek()["duvod"]
+    assert "kredit" in davka(bez_kreditu)[1][0]                          # said in Czech, not the service's JSON
+    assert spust(lambda mid: bez_kreditu(mid) if mid == "zmo-3" else mid) == []
+
+
+def test_searching_by_meaning_is_optional(monkeypatch):
+    monkeypatch.setattr(jobs.embedder, "URL", "")
+    monkeypatch.setattr(jobs.db, "connect", lambda: pytest.fail("nothing to do without EMBED_URL"))
+    jobs.embed()

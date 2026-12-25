@@ -44,7 +44,8 @@ důvod je v logu (`petka.prevzeti`).
 jsou [níže](#úlohy)), každý zdroj s `rozvrh` jako úlohu
 `zdroj-<id>` a hlídač. Každá úloha běží jako samostatný proces `petka beh <úloha>`, takže se
 zapíše do tabulky `beh`, chyby jdou do GlitchTipu a upozornění do ntfy (pokud jsou nastavené).
-Úloha, která ještě běží, se znovu nespustí. Stav všech úloh a tlačítko „Spustit teď“ jsou v `/admin/ulohy`. Co plánovač zmeškal (byl vypnutý), nedohání; hlídač
+Úloha, která ještě běží, se znovu nespustí, a úlohy se stejnými daty (usnesení; karty desky) neběží zároveň. Vše
+se ovládá v `/admin/ulohy`: spustit, zastavit, pozastavit, průběh a záznam běhu. Co plánovač zmeškal (byl vypnutý), nedohání; hlídač
 pak ohlásí, která úloha neproběhla.
 
 ```sh
@@ -76,6 +77,7 @@ běží. Tabulku s kódem (`src/petka/beh/ulohy.py`) porovnává test `tests/tes
 | `update` | `15 6 * * *` | denně 6:15 | `update` | stáhne nové zápisy a zpracuje usnesení |
 | `deska` | `7 * * * *` | každou hodinu v :07 | `deska-update` | stáhne oznámení úředních desek |
 | `deska-karty` | `23 7,11,14,18 * * *` | denně 7:23, 11:23, 14:23 a 18:23 | `deska-auto` | napíše a zkontroluje [karty pro lidi](karty-desky.md) |
+| `zaloha` | `30 2 * * *` | denně 2:30 | `zaloha` | záloha databáze, dat a konfigurace ke stažení v `/admin/zalohy` |
 | `doprava` | `*/10 * * * *` | každých 10 minut | `doprava-update` | uzavírky z NDIC |
 | `mista` | `40 4 * * *` | denně 4:40 | `mista-update` | místa z OpenStreetMap |
 | `mista-doplnky` | `30 5 * * 0` | v neděli 5:30 | `mista-doplnky` | otevírací doby z webů míst |
@@ -88,8 +90,15 @@ Každá úloha se zapíše do tabulky `beh`. Upozornění přijde podle pravidla
 čeká na člověka, nebo jen při chybě. Hlídač ověří, že každá úloha doběhla v čase daném její `mezera`, jinak jednou nahlásí
 „neproběhlo“. Zdroje z konfigurace mají vlastní úlohy `zdroj-<id>` podle svého `rozvrh` ([ZDROJE.md](ZDROJE.md)).
 
+Jen na vyžádání z `/admin/ulohy` (*Na zkoušku*), bez rozvrhu a hlídače: `model-zkouska` (jeden dotaz na model),
+`deska-karty-zkouska` (karty u 3 oznámení), `usneseni-stazeni` (jen stažení, bez modelu) a `usneseni-zkouska` (2 nejnovější
+jednání). Po zkoušce je v souhrnu odhad tokenů na zbytek.
+
+Průběh běhu si plánovač a web předávají soubory v `DATA_DIR/behy/<úloha>/`: záznam posledních 10 běhů, `stav.json` běžící
+úlohy a `zastavit`, kterým web požádá o konec. `DATA_DIR/behy/model.json` existuje, dokud služba s modelem nejede. Běh, který
+kvůli ní skončil nebo ho přerušila aktualizace portálu, si do `beh_pozadavky` zapíše vlastní pokračování (za hodinu, resp. minutu).
+
 ### Zálohy a aktualizace
 
-- Databáze: `docker compose exec db pg_dump -U app app | gzip > zaloha-$(date +%F).sql.gz`.
-- Konfigurace: složka `konfigurace/` (soubor i historie).
+- Zálohy: `/admin/zalohy`, denně samy; obsah a obnova v [NASAZENI.md](NASAZENI.md#8-provoz).
 - Aktualizace: `git pull && docker compose up -d --build`.

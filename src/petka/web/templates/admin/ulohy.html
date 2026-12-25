@@ -1,42 +1,57 @@
 {% extends "base.html" %}
 {% from "admin/_nav.html" import nav %}
+{% from "admin/_uloha.html" import akce, prubeh, posledni %}
 {% block title %}Úlohy – administrace{% endblock %}
-{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}"><script src="{{ asset('ulohy.js') }}" defer></script>{% endblock %}
 {% block main %}
-<section class="adm">
+<section class="adm" id="ulohy" data-otisk="{{ otisk }}">
   {{ nav("ulohy") }}
   <h1>Úlohy</h1>
   <p class="adm-note">Co portál stahuje a zpracovává sám podle rozvrhu (<code>ulohy:</code> a <code>zdroje:</code> v konfiguraci).
-    Časy jsou v pásmu {{ pasmo }}.</p>
+    Časy jsou v pásmu {{ pasmo }}. Záznam běhu je pod názvem úlohy.</p>
   {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
   {% if planovac_chybi %}<p class="adm-box adm-err" role="alert">Plánovač se {% if videl %}naposledy ozval {{ videl }}{% else %}ještě neozval{% endif %}, má se hlásit každých
-    15 minut. Bez něj se úlohy samy nespouštějí. Na serveru: <code>docker compose logs scheduler</code>.</p>{% endif %}
+    15 minut{% if not videl %} (po prvním spuštění portálu chvíli počkejte){% endif %}. Bez něj se úlohy samy nespouštějí. Na serveru: <code>docker compose logs scheduler</code>.</p>{% endif %}
+
+  <div class="adm-box" id="model">
+    <h2>Jazykový model</h2>
+    {% if model.vypadek %}<p class="adm-err" role="alert"><b>Model nejede od {{ model.vypadek.od }}: {{ model.vypadek.duvod }}.</b> Rozdělané úlohy to zkoušejí samy každou hodinu a navážou, kde skončily. Po nápravě je můžete hned spustit tlačítkem.</p>{% endif %}
+    {% if model.chybi %}<p>Není nastavený: {{ model.chybi }}. Karty úřední desky a popisy usnesení proto nevznikají, zbytek portálu běží.</p>
+    {% else %}<p>{{ model.sluzba }}{% if model.hlavni %}, <code>{{ model.hlavni }}</code>{% endif %}{% if model.deska %}, karty píše <code>{{ model.deska }}</code>{% endif %}{% if model.kontrola %}, karty kontroluje <code>{{ model.kontrola }}</code>{% endif %}{% if model.tarif %}, tarif {{ model.tarif }}{% endif %}.</p>{% endif %}
+    <p>Za posledních 30 dní: dotazů {{ model.dotazu }}, tokenů {{ model.vstup }} vstup a {{ model.vystup }} výstup.</p>
+    <p class="adm-note">Služba a klíč se nastavují v souboru <code>.env</code> na serveru, aby klíč nebyl vidět z webu.</p>
+  </div>
 
   <div class="adm-table"><table>
-    <thead><tr><th scope="col">Úloha</th><th scope="col">Poslední běh</th><th scope="col">Příští běh</th><th scope="col">Spuštění</th></tr></thead>
+    <thead><tr><th scope="col">Úloha</th><th scope="col">Poslední běh</th><th scope="col">Příští běh</th><th scope="col">Ovládání</th></tr></thead>
     <tbody>
     {% for u in rows %}
     <tr id="{{ u.id }}">
-      <th scope="row">{{ u.popis }}<br><small><code>{{ u.id }}</code></small></th>
-      <td>
-        {% if u.beh %}<b class="{{ 'adm-ok' if u.beh.ok else 'adm-err' }}">{{ 'V pořádku' if u.beh.ok else 'Chyba' }}</b> {{ u.beh.kdy }}, {{ u.beh.trvani }}
-        <br><small>{{ u.beh.souhrn }}</small>
-        {% if u.beh.chyby %}<ul class="adm-errors">{% for c in u.beh.chyby[:10] %}<li>{{ c }}</li>{% endfor %}{% if u.beh.chyby|length > 10 %}<li>a dalších {{ u.beh.chyby|length - 10 }}</li>{% endif %}</ul>{% endif %}
-        {% if u.beh.polozky %}<p>Potřebuje člověka:</p><ul>{% for p in u.beh.polozky[:10] %}<li>{% if p.url %}<a href="{{ p.url }}">{{ p.text }}</a>{% else %}{{ p.text }}{% endif %}</li>{% endfor %}{% if u.beh.polozky|length > 10 %}<li>a dalších {{ u.beh.polozky|length - 10 }}</li>{% endif %}</ul>{% endif %}
-        {% if u.pozde %}<p class="adm-err">Měla už proběhnout znovu.</p>{% endif %}
-        {% else %}Zatím neproběhla.{% endif %}
-      </td>
-      <td>{{ u.pristi.strftime("%-d. %-m. %H:%M") }}<br><small><code>{{ u.rozvrh }}</code></small></td>
-      <td>
-        {% if u.spusteno %}Běží od {{ u.spusteno }}
-        {% elif u.ceka %}Čeká na plánovač{% if u.dlouho %}<br><small class="adm-err">Déle než dvě minuty: úloha ještě běží, nebo plánovač nejede.</small>{% endif %}
-        {% else %}<form method="post" action="/admin/ulohy/spustit"><input type="hidden" name="uloha" value="{{ u.id }}">
-          <button type="submit" aria-label="Spustit teď: {{ u.popis }}">Spustit teď</button></form>{% endif %}
-      </td>
+      <th scope="row"><a href="/admin/ulohy/{{ u.id }}">{{ u.popis }}</a><br><small><code>{{ u.id }}</code></small></th>
+      <td>{% if u.bezi %}{{ prubeh(u) }}{% endif %}{{ posledni(u, 3) }}</td>
+      <td>{% if u.druh == "vypnuta" %}Pozastavená{% else %}{{ u.pristi.strftime("%-d. %-m. %H:%M") }}<br><small><code>{{ u.rozvrh }}</code></small>{% endif %}</td>
+      <td class="adm-akce">{{ akce(u) }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table></div>
+
+  {% if rucni %}
+  <h2>Na zkoušku</h2>
+  <p class="adm-note">Samy se nespouštějí. Hodí se před první velkou dávkou: po zkoušce uvidíte, kolik tokenů spotřebovala a odhad pro zbytek.</p>
+  <div class="adm-table"><table>
+    <thead><tr><th scope="col">Zkouška</th><th scope="col">Poslední běh</th><th scope="col">Ovládání</th></tr></thead>
+    <tbody>
+    {% for u in rucni %}
+    <tr id="{{ u.id }}">
+      <th scope="row"><a href="/admin/ulohy/{{ u.id }}">{{ u.popis }}</a>{% if u.model %}<br><small>ptá se modelu, stojí tokeny</small>{% endif %}</th>
+      <td>{% if u.bezi %}{{ prubeh(u) }}{% endif %}{{ posledni(u, 3) }}</td>
+      <td class="adm-akce">{{ akce(u) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
 
   {% if odlozene %}
   <h2>Odložené dokumenty usnesení</h2>
