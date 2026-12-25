@@ -425,6 +425,7 @@ jiné úložiště a portál by k němu musel mít přístup.
 
 **Co:** Stránka `/zdroje` (odkaz *Odkud jsou data* v patičce) vypisuje všechna místa, ze kterých portál stahuje: stránku pro lidi,
 přesnou adresu, jak často, kdy se to naposledy povedlo a kolik toho odtud má. Skládá se z konfigurace, nový zdroj se tam objeví sám.
+Čtverečky *Kde získáváme informace?* na úvodní stránce vedou na původní weby, u sekcí s více zdroji na jejich část `/zdroje`.
 
 **Proč:** Zdroj byl dosud jen jednou větou pod každou sekcí. Kdo chce portálu věřit nebo ho zkontrolovat, potřebuje je pohromadě
 a potřebuje vědět, že nějaký web zrovna neodpovídá.

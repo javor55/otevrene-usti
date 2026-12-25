@@ -39,6 +39,11 @@ def verejna(url: str) -> str | None:
     return None if config.bez_hodnot(text) != text or "@" in host else url
 
 
+def stranka(z) -> str | None:
+    """Where a source's name leads: its page for people, else what the portal reads (if it may be shown)."""
+    return next((u for u in (z.stranka, z.stahovani.url) if u and verejna(u)), None)
+
+
 def jak_casto(rozvrh: str | None) -> str:
     """A cron expression in words, roughly: „každou hodinu“, „3× denně“."""
     if not rozvrh:
@@ -80,7 +85,7 @@ def _stav(cfg) -> dict:
 
 
 def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
-    """[{nazev, popis, radky}] of the sources the portal runs."""
+    """[{id, nazev, popis, radky}] of the sources the portal runs."""
     from ..beh import ulohy
     from ..nav import PATHS
     from ..sections import BY_SLUG, OWN, enabled
@@ -96,8 +101,8 @@ def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
         r.pozde = bool(s and u and kdy and now - kdy > u.mezera)
         return r
 
-    def adresy(stranka: str | None, urls: list[str]) -> list[str]:
-        return [u for u in dict.fromkeys(urls) if verejna(u) and u != stranka]
+    def adresy(hlavni: str | None, urls: list[str]) -> list[str]:
+        return [u for u in dict.fromkeys(urls) if verejna(u) and u != hlavni]
 
     out = []
     desky = {b.id for b in BOARDS} if enabled("uredni-deska") else set()
@@ -106,19 +111,18 @@ def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
         if sec.slug in BY_SLUG:
             for z in (cfg.sekce[sec.slug].zdroje or [z.id for z in cfg.zdroje]):
                 ukazuje.setdefault(z, (sec.title, PATHS.get(sec.slug, "/novinky")))
-    strana = lambda z: next((u for u in (z.stranka, z.stahovani.url) if u and verejna(u)), None)       # noqa: E731
-    rows = [cas_a_rozvrh(Radek(z.nazev, strana(z), adresy(strana(z), [z.stahovani.url]),
+    rows = [cas_a_rozvrh(Radek(z.nazev, stranka(z), adresy(stranka(z), [z.stahovani.url]),
                                ukazuje.get(z.id, ("Novinky", "/novinky")), licence=z.licence or "",
                                pocet=_cislo(n, "záznam", "záznamy", "záznamů") if (n := s.get("zaznamy", {}).get(z.id)) else ""),
                          f"zdroj-{z.id}", s.get("zdroje", {}).get(z.id))
             for z in cfg.zdroje if z.zapnuto and z.id not in desky]
     if rows and enabled("zdroje"):
-        out.append({"nazev": "Zprávy, zakázky a další data města", "popis": "Přebíráme je beze změny a u každého záznamu je odkaz na originál.", "radky": rows})
+        out.append({"id": "zpravy", "nazev": "Zprávy, zakázky a další data města", "popis": "Přebíráme je beze změny a u každého záznamu je odkaz na originál.", "radky": rows})
 
     if desky:
         deska = ("Úřední deska", PATHS["uredni-deska"])
-        out.append({"nazev": "Úřední desky", "popis": "Oznámení s odkazem na originál. Srozumitelné karty, kde jsou, napsal jazykový model z vyvěšených dokumentů.",
-                    "radky": [cas_a_rozvrh(Radek(b.name, strana(b.zdroj), adresy(strana(b.zdroj), [b.zdroj.stahovani.url]), deska,
+        out.append({"id": "uredni-desky", "nazev": "Úřední desky", "popis": "Oznámení s odkazem na originál. Srozumitelné karty, kde jsou, napsal jazykový model z vyvěšených dokumentů.",
+                    "radky": [cas_a_rozvrh(Radek(b.name, stranka(b.zdroj), adresy(stranka(b.zdroj), [b.zdroj.stahovani.url]), deska,
                                                  licence=b.zdroj.licence or "",
                                                  pocet=_cislo(n, "vyvěšené oznámení", "vyvěšená oznámení", "vyvěšených oznámení")
                                                  if (n := s.get("oznameni", {}).get(b.id)) else ""),
@@ -135,7 +139,7 @@ def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
                     pocet=f"{_cislo(j['n'], 'jednání', 'jednání', 'jednání')}, poslední {j['d'].day}. {j['d'].month}. {j['d'].year}" if j else ""),
                     "update", stazeno.get(o.id)))
         if rows:
-            out.append({"nazev": "Usnesení rady a zastupitelstva", "popis": "Ze zveřejněných zápisů. Krátké názvy a shrnutí, kde jsou, napsal jazykový model, "
+            out.append({"id": "usneseni", "nazev": "Usnesení rady a zastupitelstva", "popis": "Ze zveřejněných zápisů. Krátké názvy a shrnutí, kde jsou, napsal jazykový model, "
                         "úplné znění a odkaz na dokument jsou u každého z nich.", "radky": rows})
 
     from ..uzavirky.source import settings as ndic
@@ -144,5 +148,5 @@ def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
             if (sec := BY_SLUG.get(slug)) and sec.status == "live" and (slug != "uzavirky" or ndic())
             for label, url in sec.sources]
     if rows:
-        out.append({"nazev": "Státní a otevřená data", "popis": "", "radky": rows})
+        out.append({"id": "statni-data", "nazev": "Státní a otevřená data", "popis": "", "radky": rows})
     return out

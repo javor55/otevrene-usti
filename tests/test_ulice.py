@@ -228,7 +228,7 @@ def test_front_page(fixture):
               "Na úřední desce", '<span>Wolkerova</span><span class="ak-d">vyvěšeno 10.\u00a011.</span>',
               "Dopravní omezení", "z NDIC a z úřední desky", '<span>Lexova</span><span class="ak-d">do 20.\u00a011.</span>',
               "<i class=\"ak-lg-mk ak-mk-t\"></i>dopravní omezení</span>", "další oznámení z úřední desky, ikona podle druhu",
-              "<b>1\u00a0026</b> usnesení", "<b>75</b> oznámení visí", "Kde získáváme informace?", "<li>Úřední deska</li>",
+              "<b>1\u00a0026</b> usnesení", "<b>75</b> oznámení visí", "Kde získáváme informace?", '<li><a href="/zdroje#uredni-desky">Úřední deska</a></li>',
               "Kdo za tím stojí a proč", "Připraveno pro agenty", "aktualne.js"):
         assert s in h, s
     for s in ("Celý obvod", "Co se děje</h3>", "Nádražní", "Blokové čištění", "Dukla", "Wolkerovy", "hero-dukla",

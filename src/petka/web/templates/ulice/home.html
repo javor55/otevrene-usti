@@ -9,14 +9,15 @@
 
 {% set LEAD %}{{ PORTAL.popis or ('Co rozhodla rada a zastupitelstvo, co visí na úřední desce, kde se staví a co zveřejňuje město: ' ~ obvod.label ~ ' na jednom místě a lidskou řečí.') }}{% endset %}
 
+{% macro zdroj(s, url) %}<li>{% if url %}<a href="{{ url }}">{{ s }}</a>{% else %}<span>{{ s }}</span>{% endif %}</li>{% endmacro %}
 {% block hero %}
 <section class="uv" aria-labelledby="uv-h">
   <div class="wrap">
     <h1 id="uv-h"><span>Co se děje {{ obvod.v }}?</span><span>Vše na jednom místě a&nbsp;lidskou řečí.</span></h1>
     <p class="lead">{{ LEAD }}</p>
     {% if sources %}<p class="src-h">Kde získáváme informace?</p>
-    <ul class="srcs">{% for s in sources[:8] %}<li>{{ s }}</li>{% endfor %}</ul>
-    {% if sources|length > 8 %}<details class="srcs-more"><summary>{{ sources|length - 8 }} {{ cl_plural(sources|length - 8, 'další zdroj', 'další zdroje', 'dalších zdrojů') }}</summary><ul class="srcs">{% for s in sources[8:] %}<li>{{ s }}</li>{% endfor %}</ul></details>{% endif %}{% endif %}
+    <ul class="srcs">{% for s, url in sources[:8] %}{{ zdroj(s, url) }}{% endfor %}</ul>
+    {% if sources|length > 8 %}<details class="srcs-more"><summary>{{ sources|length - 8 }} {{ cl_plural(sources|length - 8, 'další zdroj', 'další zdroje', 'dalších zdrojů') }}</summary><ul class="srcs">{% for s, url in sources[8:] %}{{ zdroj(s, url) }}{% endfor %}</ul></details>{% endif %}{% endif %}
   </div>
 </section>
 {% endblock %}

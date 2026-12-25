@@ -108,13 +108,25 @@ def _news(request: Request) -> list[dict]:
         return []
 
 
-def _source_names() -> list[str]:
-    """What the portal draws from, for the front page: the live sections' and the sources' names."""
-    names = {"usneseni": "Zápisy z jednání", "uredni-deska": "Úřední deska", "uzavirky": "Dopravní informace",
-             "rozpocet": "Rozpočet", "mista": "OpenStreetMap", "ulice": "RÚIAN"}
+def _source_links() -> list[tuple[str, str | None]]:
+    """What the portal draws from, for the front page: (name, link) of the live sections and of the
+    configured sources. A name behind which are more places leads to their part of /zdroje, one with
+    a single place to its original page."""
     from ..sections import BY_SLUG
-    out = [label for slug, label in names.items() if SECTION_ON(slug) and BY_SLUG[slug].status == "live"]
-    return out + [z.nazev for z in config.get().zdroje if z.zapnuto]
+    from ..uzavirky.source import settings as ndic
+    from ..zdroje.prehled import stranka
+    names = {"usneseni": ("Zápisy z jednání", "/zdroje#usneseni"), "uredni-deska": ("Úřední deska", "/zdroje#uredni-desky"),
+             "uzavirky": ("Dopravní informace", None), "rozpocet": ("Rozpočet", None),
+             "mista": ("OpenStreetMap", None), "ulice": ("RÚIAN", None)}
+    out = []
+    for slug, (label, url) in names.items():
+        s = BY_SLUG.get(slug)
+        if s is None or s.status != "live" or (slug == "uzavirky" and not ndic()):     # no access, no data
+            continue
+        if url and not SECTION_ON("zdroje"):
+            url = s.path
+        out.append((label, url or (s.sources[0][1] if s.sources else None)))
+    return out + [(z.nazev, stranka(z)) for z in config.get().zdroje if z.zapnuto]
 
 
 def _info(obvod: str, names: dict, closures: list[dict]) -> dict:
@@ -154,7 +166,7 @@ def home(request: Request):
                       for m in marks]}
     return tpl.TemplateResponse(request, "ulice/home.html", {
         "today": today, "names": names, "miss": request.query_params.get("ulice", "").strip()[:80],
-        "areas": areas, "info": _info(obvod, names, closures), "sources": _source_names(),
+        "areas": areas, "info": _info(obvod, names, closures), "sources": _source_links(),
         "traffic": traffic, "board": board, "has_other": bool(board), "news": _news(request),
         "akt": data,
     })

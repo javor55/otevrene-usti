@@ -1201,7 +1201,10 @@ a.btn-o:hover, .ledger td a.btn-o:hover, .band a.btn-on-red:hover { color: #fff;
 .hm .lead { margin: 1rem 0 0; font-size: 18px; line-height: 1.45; max-width: 30rem; }
 .src-h { margin: 1.5rem 0 .55rem; font-size: 1rem; font-weight: 700; }
 .srcs { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0; padding: 0; }
-.srcs li { padding: .32rem .6rem; border: 1.5px solid var(--ink); border-radius: 3px; font-size: .88rem; font-weight: 600; }
+.srcs li { display: flex; }
+.srcs li > * { display: flex; align-items: center; min-height: 36px; padding: .32rem .6rem; border: 1.5px solid var(--ink); border-radius: 3px; font-size: .88rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.srcs a:hover, .srcs a:focus-visible { background: var(--ink); color: #fff; }
+@media (pointer: coarse) { .srcs li > * { min-height: 44px; } }
 .srcs-more { margin-top: .4rem; }
 .srcs-more summary { cursor: pointer; display: inline-block; padding: .3rem 0; font-size: .88rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
 .srcs-more .srcs { margin-top: .4rem; }

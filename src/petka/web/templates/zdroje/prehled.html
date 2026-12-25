@@ -7,7 +7,7 @@
 {% block main %}
 <div class="prose wide">
 {% for g in skupiny %}
-<h2>{{ g.nazev }}</h2>
+<h2 id="{{ g.id }}">{{ g.nazev }}</h2>
 {% if g.popis %}<p>{{ g.popis }}</p>{% endif %}
 <ul class="zdr">
   {% for r in g.radky %}

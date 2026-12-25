@@ -59,3 +59,20 @@ def test_an_organ_remembers_its_last_good_download(tmp_path, monkeypatch):
     store.zapis_stazeno("zm")
     store.zapis_stazeno("rm")
     assert set(store.stazeno()) == {"zm", "rm"} and store.stazeno()["zm"] <= dt.datetime.now(dt.UTC)
+
+
+def test_the_front_page_leads_to_the_sources(monkeypatch):
+    from petka.ulice import web
+    cfg = config.parse((ROOT / "config/priklady/usti.yaml").read_text(encoding="utf-8"))
+    monkeypatch.setattr(web.config, "get", lambda: cfg)
+    for k in ("NDIC_URL", "NDIC_USER", "NDIC_PASSWORD"):
+        monkeypatch.delenv(k, raising=False)
+    links = dict(web._source_links())
+    assert links["Zápisy z jednání"] == "/zdroje#usneseni" and links["Munipolis města"] == "https://usti.munipolis.cz/"
+    assert "Dopravní informace" not in links and all(links.values())
+    monkeypatch.setattr(prehled, "_stav", lambda cfg: {})
+    ids = {g["id"] for g in prehled.skupiny(cfg)}
+    assert {u.split("#")[1] for u in links.values() if u.startswith("/zdroje#")} <= ids
+    for k in ("NDIC_URL", "NDIC_USER", "NDIC_PASSWORD"):
+        monkeypatch.setenv(k, "x")
+    assert "Dopravní informace" in dict(web._source_links())
