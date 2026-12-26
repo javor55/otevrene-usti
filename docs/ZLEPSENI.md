@@ -542,3 +542,13 @@ s každou vydanou kartou. Výpočet rozvrhů zabral 3 až 5 s procesoru při sta
 
 **Zatím ne:** Ukládání hotových stránek (cache) a víc procesů webu. Jeden proces zvládl na zkušebním počítači asi 11 stránek za sekundu, to je
 pro město dost; s mezipamětí by změna karty nebo oznámení nebyla vidět hned.
+
+## 39. Start portálu nečeká na weby úřadu
+
+**Co:** Příprava před startem (`petka bootstrap`) už nestahuje úřední desku, jen upraví databázi a načte data z obrazu. Desku stáhne
+plánovač podle rozvrhu; nový prázdný portál si o ni řekne hned po spuštění.
+
+**Proč:** Web se spouští, až když příprava skončí. Při výpadku usti.cz 26. 12. 2026 odpovídal web města chybou až po 25 sekundách na každý
+dotaz a po aktualizaci byl portál po celou dobu stahování nedostupný (502). Teď příprava trvá asi sekundu.
+
+**Zatím ne:** Výměna webu úplně bez přerušení. Starý kontejner se zastaví dřív, než naběhne nový, to je několik sekund.
