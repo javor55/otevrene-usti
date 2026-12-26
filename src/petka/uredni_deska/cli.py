@@ -39,12 +39,20 @@ def _cards(fn_name: str, all_when_empty: bool = True):
 
 
 def bootstrap() -> None:
-    """Best effort: a fresh deploy should show current notices, but must not fail on the boards."""
+    """The cards of the image into the database. Nothing is downloaded here: the web starts only after
+    `petka bootstrap`, and with the town's web down (26. 12. 2026, every answer after 25 s) the portal
+    stayed away for as long as the downloads took. The boards come with the task `deska`; a new portal
+    with no notices yet asks the scheduler for it at once."""
+    from .. import db
+    from ..beh import pozadavky
     try:
-        update()
         load()
+        with db.connect() as conn:
+            prazdna = not conn.execute("SELECT EXISTS (SELECT 1 FROM notices) AS x").fetchone()["x"]
+        if prazdna:
+            pozadavky.pridat("deska", "první spuštění")
     except Exception:
-        log.exception("bootstrap: úřední deska not refreshed")
+        log.exception("bootstrap: úřední deska not loaded")
 
 
 PREVIEW = "{url}/admin/deska/{id}"

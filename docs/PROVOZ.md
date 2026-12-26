@@ -21,7 +21,7 @@ Web běží na <http://localhost:8080> (port mění `PORT` v `.env`). Sestava m�
 | Služba | Co dělá |
 |---|---|
 | `db` | Postgres 17 s pgvectorem; data ve svazku `db` |
-| `bootstrap` | při každém startu jednou: datový svazek z obrazu, migrace, načtení dat sekcí; pak skončí |
+| `bootstrap` | při každém startu jednou: datový svazek z obrazu, migrace, načtení dat sekcí; pak skončí. Nic nestahuje, web na něj čeká |
 | `web` | web, REST API, MCP a `/admin` (`petka serve`) |
 | `scheduler` | plánovač: úlohy sekcí a zdroje podle rozvrhu (`petka scheduler`) |
 
