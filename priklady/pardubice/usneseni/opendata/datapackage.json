@@ -1,8 +1,8 @@
 {
- "name": "usneseni-mo5",
- "title": "Usnesení a hlasování – Zastupitelstvo městského obvodu Pardubice V, Rada městského obvodu Pardubice V",
+ "name": "usneseni-mo-pardubice-v",
+ "title": "Usnesení a hlasování zastupitelstva a rady městského obvodu Pardubice V",
  "version": "1.0",
- "homepage": "https://otevrenapetka.cz/data/usneseni",
+ "homepage": "https://usneseni.dev.varecha.work/otevrena-data",
  "licenses": [
   {
    "name": "CC-BY-4.0",
@@ -11,20 +11,16 @@
  ],
  "sources": [
   {
-   "title": "Zápisy a usnesení – Zastupitelstvo městského obvodu Pardubice V",
-   "path": "https://pardubice.eu/zapisy-z-jednani-zmo5"
-  },
-  {
-   "title": "Zápisy a usnesení – Rada městského obvodu Pardubice V",
-   "path": "https://pardubice.eu/zapisy-z-jednani-rmo5"
+   "title": "Statutární město Pardubice – zápisy z jednání ZMO a RMO Pardubice V",
+   "path": "https://pardubice.eu/obvod5"
   }
  ],
- "description": "Usnesení, hlasování a hlasy zastupitelů vytěžené z PDF zápisů. Specifikace: https://github.com/xaralis/otevrena-petka/blob/main/docs/otevrena-data.md",
+ "description": "Usnesení, hlasování a hlasy členů vytěžené z PDF zápisů. Specifikace: https://github.com/xaralis/usneseni-mo5/blob/main/docs/otevrena-data.md",
  "resources": [
   {
    "name": "meetings",
    "title": "Jednání",
-   "description": "Jedno jednání zastupitelstva (zmo) nebo rady (rmo).",
+   "description": "Jedno jednání zastupitelstva (ZMO) nebo rady (RMO).",
    "path": "meetings.csv",
    "format": "csv",
    "mediatype": "text/csv",
@@ -50,11 +46,6 @@
        ],
        "required": true
       }
-     },
-     {
-      "name": "organ",
-      "type": "string",
-      "description": "Id orgánu z konfigurace portálu (např. zm, zmo-strekov)."
      },
      {
       "name": "term",
@@ -112,7 +103,7 @@
      {
       "name": "source_url",
       "type": "string",
-      "description": "URL zdrojového dokumentu na webu města.",
+      "description": "URL zdrojového PDF na pardubice.eu.",
       "format": "uri",
       "constraints": {
        "required": true
@@ -121,17 +112,17 @@
      {
       "name": "present",
       "type": "string",
-      "description": "Přítomní zastupitelé (id oddělená středníkem)."
+      "description": "Přítomní členové (id oddělená středníkem)."
      },
      {
       "name": "excused",
       "type": "string",
-      "description": "Omluvení zastupitelé (id oddělená středníkem)."
+      "description": "Omluvení členové (id oddělená středníkem)."
      },
      {
       "name": "absent",
       "type": "string",
-      "description": "Neomluveně nepřítomní zastupitelé (id oddělená středníkem)."
+      "description": "Neomluveně nepřítomní členové (id oddělená středníkem)."
      }
     ],
     "primaryKey": [
@@ -141,8 +132,8 @@
   },
   {
    "name": "resolutions",
-   "title": "Usnesení a nepřijaté návrhy",
-   "description": "Číslované záznamy ze zápisu. Stav „neprijato“ znamená nepřijatý návrh: nezískal většinu, takže nejde o usnesení, i když mu zápis přidělil číslo.",
+   "title": "Usnesení",
+   "description": "Číslované usnesení. Číslo neznamená přijetí – rozhoduje `status`.",
    "path": "resolutions.csv",
    "format": "csv",
    "mediatype": "text/csv",
@@ -186,11 +177,6 @@
       }
      },
      {
-      "name": "organ",
-      "type": "string",
-      "description": "Id orgánu (meetings.organ)."
-     },
-     {
       "name": "date",
       "type": "date",
       "description": "Datum jednání.",
@@ -211,7 +197,7 @@
      {
       "name": "status",
       "type": "string",
-      "description": "Výsledek: prijato; neprijato (nepřijatý návrh – není usnesením, i když má číslo ze zápisu); castecne (část bodů prošla); neovereno (nelze určit ze zápisu).",
+      "description": "Výsledek: prijato; neprijato (dostalo číslo, ale neprošlo); castecne (část bodů prošla); neovereno (nelze určit ze zápisu).",
       "constraints": {
        "enum": [
         "prijato",
@@ -403,7 +389,7 @@
      {
       "name": "n_present",
       "type": "integer",
-      "description": "Zastupitelů přítomných v okamžiku hlasování (podle prezence a příchodů/odchodů).",
+      "description": "Členů přítomných v okamžiku hlasování (podle prezence a příchodů/odchodů).",
       "constraints": {
        "required": true
       }
@@ -449,7 +435,7 @@
      {
       "name": "ballots_status",
       "type": "string",
-      "description": "Hlasy jednotlivých zastupitelů: complete = všechny známé; partial = jen jmenovaní; tallies_only = jen součty.",
+      "description": "Hlasy jednotlivých členů: complete = všechny známé; partial = jen jmenovaní; tallies_only = jen součty.",
       "constraints": {
        "enum": [
         "complete",
@@ -499,8 +485,8 @@
   },
   {
    "name": "ballots",
-   "title": "Hlasy zastupitelů",
-   "description": "Jak hlasoval jednotlivý zastupitel. Zápisy někdy jmenují jen menšinu; ostatní hlasy jsou pak odvozené (provenance).",
+   "title": "Hlasy členů",
+   "description": "Jak hlasoval jednotlivý člen. Zápisy MO V jmenují jen menšinu; ostatní hlasy jsou odvozené.",
    "path": "ballots.csv",
    "format": "csv",
    "mediatype": "text/csv",
@@ -518,7 +504,7 @@
      {
       "name": "member_id",
       "type": "string",
-      "description": "Zastupitel (members.id).",
+      "description": "Člen (members.id).",
       "constraints": {
        "required": true
       }
@@ -618,7 +604,7 @@
      {
       "name": "target_uid",
       "type": "string",
-      "description": "Rušené usnesení, je-li v databázi (nejstarší jednání v databázi viz meetings)."
+      "description": "Rušené usnesení, je-li v databázi (starší než 2018 nejsou)."
      },
      {
       "name": "scope",
@@ -650,8 +636,8 @@
   },
   {
    "name": "members",
-   "title": "Zastupitelé",
-   "description": "Zastupitelé po volebních obdobích, včetně členství v radě, s kandidátní listinou podle volby.cz.",
+   "title": "Členové",
+   "description": "Členové ZMO/RMO po volebních obdobích, s kandidátní listinou podle volby.cz.",
    "path": "members.csv",
    "format": "csv",
    "mediatype": "text/csv",
@@ -693,97 +679,6 @@
       "name": "in_rada",
       "type": "boolean",
       "description": "Byl v daném období členem rady."
-     },
-     {
-      "name": "role",
-      "type": "string",
-      "description": "Funkce v období: starosta, mistostarosta, rada = další člen rady; prázdné bez funkce.",
-      "constraints": {
-       "enum": [
-        "starosta",
-        "mistostarosta",
-        "rada"
-       ]
-      }
-     }
-    ]
-   }
-  },
-  {
-   "name": "places",
-   "title": "Místa usnesení",
-   "description": "Pozemky, adresy a ulice, kterých se usnesení týká, s geometrií z RÚIAN (ČÚZK). Obecná místa (Dukla, sídliště) nejsou zahrnuta; parcely jsou v dnešní podobě. Stejná data jako GeoJSON: places.geojson.",
-   "path": "places.csv",
-   "format": "csv",
-   "mediatype": "text/csv",
-   "encoding": "utf-8",
-   "schema": {
-    "fields": [
-     {
-      "name": "uid",
-      "type": "string",
-      "description": "Usnesení.",
-      "constraints": {
-       "required": true
-      }
-     },
-     {
-      "name": "number",
-      "type": "string",
-      "description": "Číslo usnesení."
-     },
-     {
-      "name": "kind",
-      "type": "string",
-      "description": "parcel = pozemek (polygon), address = adresní místo (bod), street = ulice (linie).",
-      "constraints": {
-       "enum": [
-        "parcel",
-        "address",
-        "street"
-       ],
-       "required": true
-      }
-     },
-     {
-      "name": "label",
-      "type": "string",
-      "description": "Úřední název podle RÚIAN.",
-      "constraints": {
-       "required": true
-      }
-     },
-     {
-      "name": "source_text",
-      "type": "string",
-      "description": "Místo, jak ho uvádí zápis (strojově vytěžené)."
-     },
-     {
-      "name": "lon",
-      "type": "number",
-      "description": "Zeměpisná délka těžiště (WGS84)."
-     },
-     {
-      "name": "lat",
-      "type": "number",
-      "description": "Zeměpisná šířka těžiště (WGS84)."
-     },
-     {
-      "name": "geometry",
-      "type": "string",
-      "description": "Geometrie jako GeoJSON (WGS84).",
-      "constraints": {
-       "required": true
-      }
-     }
-    ],
-    "foreignKeys": [
-     {
-      "fields": "uid",
-      "reference": {
-       "resource": "resolutions",
-       "fields": "uid"
-      }
      }
     ]
    }

@@ -1,18 +1,10 @@
 source_uid,source_number,type,target_number,target_uid,scope,detail,effective
 349-2018-r,349/2018 R,rusi,345/2018 R,345-2018-r,cele,,true
 18-2018-r,18/2018 R,rusi,356/2018 R,356-2018-r,cele,,true
-112-2021-z,112/2021 Z,rusi,102/2021 Z,102-2021-z,cele,,true
 244-2021-r,244/2021 R,rusi,229/2021 R,229-2021-r,cele,,true
 250-2022-r,250/2022 R,rusi,248/2022 R,248-2022-r,cele,,true
-140-2022-z,140/2022 Z,rusi,45/2016 Z,,cele,,false
-141-2022-z,141/2022 Z,rusi,45/2016 Z,,cele,,false
-142-2022-z,142/2022 Z,rusi,45/2016 Z,,cele,,true
-22-2022-z,22/2022 Z,rusi,3/2022 Z,3-2022-z,cast,v části volby členů kontrolního výboru volbu Evžena Erbana a volí dnem 21,true
 20-2023-r,20/2023 R,rusi,9/2022 R,9-2022-r,cele,,false
 28-2023-r,28/2023 R,rusi,4/2022 R,4-2022-r,cele,,true
-28-2023-z,28/2023 Z,rusi,13/2022 Z,13-2022-z,cele,,true
 43-2023-r,43/2023 R,rusi,39/2023 R,39-2023-r,cast,"bod 6, 16 a 17",true
-55-2023-z,55/2023 Z,rusi,101/2021 Z,101-2021-z,cele,,false
-66-2023-z,66/2023 Z,rusi,101/2021 Z,101-2021-z,cele,,true
 138-2024-r,138/2024 R,rusi,31/2023 R,31-2023-r,cast,části 2. a 3.,true
 219-2025-r,219/2025 R,rusi,212/2025 R,212-2025-r,cele,,true

@@ -5,7 +5,7 @@ import pytest
 
 from petka import db
 from petka.beh import pozadavky
-from petka.cli import bootstrap
+from petka.uredni_deska.cli import bootstrap
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def test_the_start_downloads_nothing(conn, monkeypatch, tmp_path, prazdna):
                         VALUES ('boot-1', 'mo5', 'https://ex.cz', 'x', '2026-12-20', 'jine', true)""")
     conn.commit()
     try:
-        bootstrap(None)
+        bootstrap()
     finally:
         conn.execute("DELETE FROM notices WHERE id = 'boot-1'")
         conn.commit()
