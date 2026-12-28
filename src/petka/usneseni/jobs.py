@@ -9,7 +9,7 @@ import logging
 import sys
 
 from .. import config, db, obvody
-from . import embed as embedder, members as reg, opendata_schema, pipeline, relations, store
+from . import embed as embedder, members as reg, opendata_schema, parse as parser, pipeline, relations, store
 from .text import fold
 
 log = logging.getLogger(__name__)
@@ -424,6 +424,9 @@ def update() -> None:
     changed = pipeline.fetch(failures=failures)
     todo = [mid for mid in pipeline.meeting_ids()
             if store.text_path(mid).exists() or pipeline.source(mid).get("needs_transcription")]
+    znovu = pipeline.prerozdel()
+    if znovu:
+        log.info("znovu rozdělené dokumenty: %s", ", ".join(znovu))
     enrich = pipeline.can_enrich()       # without a model the meetings load without derived titles
     todo = [mid for mid in todo if not (store.text_path(mid).exists() and store.extracted(mid, "parse")
                                         and (store.extracted(mid, "enrich") or not enrich))]
@@ -438,6 +441,7 @@ def update() -> None:
         try:
             m = pipeline.process(mid, via=llm.default().backend if enrich else "plain", enrich=enrich)
             log.info(pipeline.summarize(m))
+            znovu.append(mid)
             done, down, dole = done + 1, 0, None
             if enrich:
                 zivot.model_jede()
@@ -477,6 +481,10 @@ def update() -> None:
         review = [r["id"] for r in conn.execute("SELECT id FROM meetings WHERE status <> 'ok'")]
     if review:
         failures.append(f"needs review: {review}")
+    for mid in dict.fromkeys(znovu):         # said once, with the run that read the document
+        p = store.extracted(mid, "parse")
+        if p and p.get("via") == "plain" and (co := parser.nenavazuje([r["number"] for r in p["result"]["resolutions"]])):
+            b.pozornost(f"jednání {mid}: {co}")
     _report(changed, done, len(todo), failures)
     if failures:
         sys.exit(1)

@@ -96,6 +96,86 @@ def test_document_without_votes_is_split_by_numbers():
     assert lines[a["first_line"] - 1] == "156/10Z/23" and "T: 30. 4. 2024" in lines[b["last_line"] - 1]
 
 
+def _dok(*radky: str) -> str:
+    return "USNESENÍ\n" + "\n".join(radky)
+
+
+def _usn(cislo: str, nazev: str = "Název", *dal: str) -> str:
+    return "\n".join([cislo, nazev, "Rada městského obvodu po projednání", "schvaluje", "věc " + nazev, *dal, ""])
+
+
+def _cisla(text: str) -> list[str]:
+    return [r["number"] for r in split_plain(text, r"\d+/\d+R/\d{2}")]
+
+
+def test_a_misprint_in_a_number_is_still_a_heading():
+    """Real ones from Neštěmice: the resolution used to end up inside the one before it."""
+    for spatne in ("2/36R24", "2/36/24", "2/36/R/24", "2/3R6/24", "2/36 /24"):
+        t = _dok(_usn("1/36R/24", "První"), _usn(spatne, "Druhá"), _usn("3/36R/24", "Třetí"))
+        assert _cisla(t) == ["1/36R/24", "2/36R/24", "3/36R/24"], spatne
+        assert split_plain(t, r"\d+/\d+R/\d{2}")[0]["text"].endswith("věc První")
+    # a number that does not fill a gap is a part of the text
+    assert _cisla(_dok(_usn("1/36R/24", "První", "8/2024"), _usn("2/36R/24"))) == ["1/36R/24", "2/36R/24"]
+
+
+def test_references_and_annexes_are_no_resolutions():
+    t = _dok(_usn("1/45R/25", "První", "která byla schválena Usnesením č.", "1123/70R/22", "a) náklady uhradí oprávněný"),
+             _usn("2/45R/25", "Rozpočet", "starosta        místostarosta", "         Příloha č. 1 k usnesení č.", "         1/45R/24", "Příjmová část", "22 Doprava 560"))
+    a, b = split_plain(t, r"\d+/\d+R/\d{2}")
+    assert "1123/70R/22" in a["text"] and a["text"].endswith("oprávněný")
+    assert "Příloha" not in b["text"] and "Doprava" not in b["text"]
+    assert _cisla(_dok(_usn("1/1R/25"), _usn("2/1R/25"), "1/1R/25", "tabulka")) == ["1/1R/25", "2/1R/25"]
+
+
+def test_numbers_introduced_by_a_word():
+    t = _dok(_usn("usnesení č. 1/1R/26"), _usn("usenesení č. 2/1R/26"), _usn("Usnesení č. 3/1R/26"))
+    assert _cisla(t) == ["1/1R/26", "2/1R/26", "3/1R/26"]
+    # only in a document without bare numbers: elsewhere it is the end of a sentence
+    assert _cisla(_dok(_usn("1/1R/26", "První", "usnesení č. 7/9R/25"), _usn("2/1R/26"))) == ["1/1R/26", "2/1R/26"]
+    # the title above the number
+    t = _dok("1. Schválení programu", "   usnesení č. 1/16R/23", "   Rada městského obvodu po projednání", "   schvaluje program", "",
+             "2.  Přijetí daru", "    v hodnotě 12 Kč", "   usnesení č. 2/16R/23", "   Rada městského obvodu po projednání", "   přijímá dar")
+    a, b = split_plain(t, r"\d+/\d+R/\d{2}")
+    assert (a["title"], b["title"]) == ("Schválení programu", "Přijetí daru v hodnotě 12 Kč") and a["text"].endswith("schvaluje program")
+
+
+def test_a_gap_in_the_numbers_is_said():
+    from petka.usneseni.parse import nenavazuje
+    assert nenavazuje(["1/1R/26", "2/1R/26"]) is None and "žádné číslo" in nenavazuje([])
+    assert "před 4/1R/26" in nenavazuje(["1/1R/26", "2/1R/26", "4/1R/26"])
+
+
+def test_small_slips_of_the_model_do_not_cost_the_meeting():
+    from types import SimpleNamespace
+
+    from petka.usneseni import enrich
+    m = SimpleNamespace(resolutions=[{"number": "490/33R/24"}, {"number": "491/33R/24"}])
+    r = lambda n, t: {"number": n, "title": t, "topics": [next(iter(enrich.vocab()["topics"]))], "kind": next(iter(enrich.vocab()["kinds"]))}   # noqa: E731
+    e = enrich.uprav(m, {"resolutions": [r("490/33/R/24", "slovo " * 40), r("491/33R/24", "Krátký název")]})
+    assert enrich.check(m, e) == [] and e["resolutions"][1]["title"] == "Krátký název"
+    assert e["resolutions"][0]["title"].endswith("slovo…") and len(e["resolutions"][0]["title"]) <= 121
+    assert "missing ['491/33R/24']" in enrich.check(m, enrich.uprav(m, {"resolutions": [r("490/33R/24", "A")]}))[0]
+
+
+def test_documents_split_by_older_rules_are_split_again(tmp_path, monkeypatch):
+    from petka.usneseni import parse, pipeline, store
+    monkeypatch.setattr(store, "DATA", tmp_path)
+    src = {"body": "rmo", "organ": "rmo", "number": 36, "kind": "radne", "date": "2024-09-18", "url": "https://x", "title": "36."}
+    monkeypatch.setattr(pipeline, "meeting_ids", lambda: ["preklep", "dobry"])
+    monkeypatch.setattr(pipeline, "source", lambda mid: {**src, "id": mid})
+    monkeypatch.setattr(pipeline, "cislo", lambda key: r"\d+/\d+R/\d{2}")
+    for mid, druhe in (("preklep", "2/36R24"), ("dobry", "2/36R/24")):
+        store._write(store.text_path(mid), _dok(_usn("1/36R/24"), _usn(druhe), _usn("3/36R/24")))
+        p = parse.plain(store.text(mid), src, r"\d+/\d+R/\d{2}")
+        if mid == "preklep":
+            del p["resolutions"][1]                         # as the first version left it
+        store.save_extracted(mid, "parse", "plain-v1", p, "plain")
+        store.save_extracted(mid, "enrich", "enrich-v2", {"resolutions": [{"number": r["number"]} for r in p["resolutions"]], "agenda": []}, "api")
+    assert pipeline.prerozdel() == ["preklep"] and pipeline.prerozdel() == []
+    assert len(store.extracted("preklep", "parse")["result"]["resolutions"]) == 3
+    assert store.extracted("preklep", "enrich") is None and store.extracted("dobry", "enrich")      # only one is asked for again
+
+
 def test_configured_towns_have_their_document_pages():
     """Both example configurations say where their organs publish (no pardubice.eu in the code)."""
     from pathlib import Path

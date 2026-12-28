@@ -634,3 +634,16 @@ Vlastní nastavení se nemění: výsledek se znovu přečte a musí se rovnat p
 zůstane v historii.
 
 **Zatím ne:** Změny uvnitř částí, které už konfigurace má (třeba opravený selektor zdroje), a města bez vzoru.
+
+## 47. Usnesení s překlepy v dokumentech
+
+**Co:** Rozdělení dokumentu podle čísel zvládá překlepy v číslech, přílohy s číslem usnesení v záhlaví, odkazy na jiná usnesení a podobu „usnesení č.
+1/1Z/22“. Dlouhý název od jazykového modelu se zkrátí, jednání se kvůli němu nezahodí. Nesouvislou řadu čísel úloha ohlásí ke kontrole.
+
+**Proč:** Z 516 jednání (28. 12. 2026) jich 18 nemělo popisy, 4 z nich na webu chyběla úplně. Dalších 5 bylo na webu prázdných a v několika splynula dvě
+usnesení v jedno, aniž by to kdo ohlásil.
+
+Dokumenty rozdělené starší verzí pravidel se při dalším běhu rozdělí znovu, bez jazykového modelu. Porovnáno na 291 dokumentech tří obvodů: 16 vyšlo
+lépe, 275 stejně.
+
+**Zatím ne:** Oprava čísel, která dokument uvádí celá, ale chybně (259/23R/24 místo 359/23R/24): web je ukazuje, jak je úřad zveřejnil.

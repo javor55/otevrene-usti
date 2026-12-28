@@ -200,6 +200,8 @@ organy:
   (`parse.plain`). Každé usnesení dostane stav „přijato podle zveřejněného usnesení“, stránky
   neukazují hlasování, legendu ani docházku a napíšou proč. Bez klíče k modelu se pak
   zpracování obejde úplně (doplňky jako témata a místa se přeskočí).
+  Řádek „usnesení č. 1/1Z/22“ se bere také, překlep v čísle („538/36R24“) jen když přesně vyplní mezeru v řadě. Přílohy za podpisy a odkazy na
+  jiná usnesení se za usnesení nepovažují. Když čísla v dokumentu nejdou po sobě, úloha to napíše jako věc ke kontrole.
 - **Členové a období.** `sekce.usneseni.clenove` je složka s `members.yaml` (členové,
   funkce, přezdívky v zápisech) a `sekce.usneseni.data` složka s předzpracovanými daty
   (seed). Obojí je nepovinné: bez `members.yaml` se volební období odvodí z termínů

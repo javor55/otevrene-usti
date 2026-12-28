@@ -173,6 +173,27 @@ def can_enrich() -> bool:
     return llm.available()
 
 
+def prerozdel() -> list[str]:
+    """Documents split by an older version of the rules are split again (no model); returns those that came out
+    otherwise. Descriptions stay unless a resolution was added or left out: then the next processing asks for them."""
+    zmenene = []
+    for mid in meeting_ids():
+        p = store.extracted(mid, "parse")
+        if not p or p.get("via") != "plain" or p["version"] == parser.PLAIN_VERSION:
+            continue
+        src = source(mid)
+        if not (plain := cislo(src.get("organ") or src["body"])):
+            continue
+        novy = parser.plain(store.text(mid), src, plain)
+        store.save_extracted(mid, "parse", parser.PLAIN_VERSION, novy, "plain")
+        if novy["resolutions"] != p["result"]["resolutions"]:
+            zmenene.append(mid)
+        popis = store.extracted(mid, "enrich")
+        if popis and sorted(r["number"] for r in popis["result"]["resolutions"]) != sorted(r["number"] for r in novy["resolutions"]):
+            (store.DATA / "extracted" / f"{mid}.enrich.json").unlink()
+    return zmenene
+
+
 def process(mid: str, via: str, enrich: bool = True) -> builder.Meeting:
     """Parse (a document without votes: split by its numbers, no model) and enrich one meeting."""
     src = source(mid)
@@ -188,7 +209,7 @@ def process(mid: str, via: str, enrich: bool = True) -> builder.Meeting:
     m = meeting(mid)
     if enrich and not store.extracted(mid, "enrich"):
         lines, _ = number_lines(store.text(mid))
-        result = enricher.enrich(m, lines)
+        result = enricher.uprav(m, enricher.enrich(m, lines))
         problems = enricher.check(m, result)
         if problems:
             raise RuntimeError(f"{mid} enrich: {problems}")

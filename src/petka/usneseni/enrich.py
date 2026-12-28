@@ -6,6 +6,7 @@ Money amounts are copied as written (for search), never added up.
 """
 
 import json
+import re
 from functools import cache
 
 import yaml
@@ -97,6 +98,21 @@ def enrich(meeting, text_lines: list[str]) -> dict:
     return llm.default().structured(system(), payload(meeting, text_lines), SCHEMA, effort="medium")
 
 
+MAX_TITLE = 120
+
+
+def uprav(meeting, enriched: dict) -> dict:
+    """Small slips of the model that are no reason to throw a paid answer away: a title over the limit is cut at a
+    word, a number written otherwise („490/33/R/24“) gets the document's form."""
+    klic = lambda n: re.sub(r"\W", "", n).upper()              # noqa: E731
+    spravne = {klic(r["number"]): r["number"] for r in meeting.resolutions}
+    for r in enriched["resolutions"]:
+        r["number"] = spravne.get(klic(r["number"]), r["number"])
+        if len(r["title"]) > MAX_TITLE:
+            r["title"] = r["title"][:MAX_TITLE].rsplit(" ", 1)[0].rstrip(" ,;:–-(") + "…"
+    return enriched
+
+
 def check(meeting, enriched: dict) -> list[str]:
     problems = []
     got = [r["number"] for r in enriched["resolutions"]]
@@ -110,6 +126,6 @@ def check(meeting, enriched: dict) -> list[str]:
             problems.append(f"{r['number']}: bad topics {r['topics']}")
         if r["kind"] not in v["kinds"]:
             problems.append(f"{r['number']}: bad kind {r['kind']}")
-        if len(r["title"]) > 120:
+        if len(r["title"]) > MAX_TITLE + 1:
             problems.append(f"{r['number']}: title too long")
     return problems

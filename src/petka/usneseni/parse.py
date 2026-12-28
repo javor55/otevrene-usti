@@ -172,6 +172,45 @@ _PAGE = re.compile(r"^\s*Stránka\s+(\d+)(?:\s+z\s+(\d+))?\s*$")
 _ORGAN_LINE = re.compile(r"^\s*(Zastupitelstvo|Rada)\b.*\bpo projednání\s*$", re.I)
 
 
+_ODKAZ = re.compile(r"\bč\.?\s*$")                                  # „… schválena Usnesením č.“: the number below is a reference
+_PRILOHA = re.compile(r"^\s*Příloha\s+(?:usnesení\s+)?č\.\s*\d+\s+k\s+usnesení\b")
+
+
+def _hlavicky(lines: list[str], end: int, cislo: str) -> dict[int, str]:
+    """{line: number} of the lines that start a resolution. A number of its own line, or, in a document that has
+    none, „usnesení č. 1/1Z/22“. Not a reference that a wrapped sentence left alone on its line and not a number
+    that was already there (the heading of an annex). A misprint („538/36R24“, „7/1R22“) is a heading when it is the
+    very number missing between its neighbours; it gets the form of the others."""
+    out: dict[int, str] = {}
+    for predpona in ("", r"usnesení\s+č\.\s*"):
+        rx = re.compile(rf"\s*(?i:{predpona})({cislo})\s*")
+        for i in range(end):
+            if (m := rx.fullmatch(lines[i])) and m[1] not in out.values() and not (not predpona and i and _ODKAZ.search(lines[i - 1])):
+                out[i] = m[1]
+        if out:
+            break
+    rozdel = lambda n: re.match(r"(\d+)(.*)", n)                       # noqa: E731
+    volna = r"(?i:u\w{5,9}\s+č\.\s*)" if predpona else ""              # „usenesení č. 7/1Z/26“
+    znama = [(i, rozdel(n)) for i, n in sorted(out.items())]
+    for (i, a), (j, b) in zip(znama, znama[1:]):
+        if not (a and b and a[2] == b[2]):
+            continue
+        for k in range(i + 1, j):
+            m = re.fullmatch(rf"\s*{volna}(\d+)\s*/[\dA-Z/ ]{{2,10}}", lines[k])
+            if m and int(a[1]) < int(m[1]) < int(b[1]) and m[1] + a[2] not in out.values() and not _ODKAZ.search(lines[k - 1]):
+                out[k] = m[1] + a[2]
+    return dict(sorted(out.items()))
+
+
+def nenavazuje(cisla: list[str]) -> str | None:
+    """What is odd about the numbers of one document, for a person to look at; None when they go one after another."""
+    if not cisla:
+        return "v dokumentu nejde najít žádné číslo usnesení, na webu je jednání prázdné"
+    n = [int(m[0]) for c in cisla if (m := re.match(r"\d+", c))]
+    vadne = [cisla[i] for i in range(1, len(n)) if n[i] != n[i - 1] + 1] if len(n) == len(cisla) else []
+    return f"čísla usnesení na sebe nenavazují (před {', '.join(vadne[:4])}), nějaké může chybět" if vadne else None
+
+
 def split_plain(text: str, cislo: str) -> list[dict]:
     """Resolutions of a document that has only their wording, each under its number on a line of
     its own (`cislo`, the organ's `zapisy.cislo`): 156/10Z/23, then the title, then „Zastupitelstvo
@@ -184,11 +223,15 @@ def split_plain(text: str, cislo: str) -> list[dict]:
     lines = text.splitlines()
     end = next((i for i, l in enumerate(lines) if (m := _PAGE.match(l)) and m[2] and m[1] == m[2]), len(lines))
     head = next((l.strip() for l in lines if l.strip()), "")
-    rx = re.compile(rf"\s*({cislo})\s*")
-    starts = [i for i in range(end) if rx.fullmatch(lines[i])]
+    hlavicky = _hlavicky(lines, end, cislo)
+    starts = list(hlavicky)
+    # „3. Návrh na odpis …“ above „usnesení č. 247/16R/23“: the title of the resolution below, not the end of the one before
+    nad = {i: next((j for j in range(i - 1, max(i - 6, -1), -1) if re.match(r"\s*\d+\.\s+\S", lines[j])), i)
+           for i in starts if i and lines[i - 1].strip() and re.match(r"\s*usnesení", lines[i], re.I)}
     out = []
     for k, i in enumerate(starts):
-        stop = starts[k + 1] if k + 1 < len(starts) else end
+        stop = nad.get(starts[k + 1], starts[k + 1]) if k + 1 < len(starts) else next(
+            (j for j in range(i + 1, end) if _PRILOHA.match(lines[j])), end)
         body = [j for j in range(i + 1, stop) if not _PAGE.match(lines[j]) and lines[j].strip() != head]
         if k + 1 == len(starts):            # the signatures after the last one
             blank = 0
@@ -199,12 +242,15 @@ def split_plain(text: str, cislo: str) -> list[dict]:
                     break
         organ = next((n for n, j in enumerate(body[:8]) if _ORGAN_LINE.match(lines[j])), None)
         title_lines = body[:organ] if organ is not None else body[:1]
+        if organ == 0:
+            title_lines = [j for j in range(nad.get(i, i), i)]
         rest = body[organ:] if organ is not None else body[1:]
         while rest and not lines[rest[-1]].strip():
             rest.pop()
+        t = " ".join(" ".join(lines[j].split()) for j in title_lines if lines[j].strip())
         out.append({
-            "number": rx.fullmatch(lines[i])[1],
-            "title": " ".join(" ".join(lines[j].split()) for j in title_lines if lines[j].strip()),
+            "number": hlavicky[i],
+            "title": re.sub(r"^\d+\.\s+(?=\S)", "", t) if organ == 0 else t,
             "text": "\n".join(lines[j].rstrip() for j in rest).strip("\n"),
             "first_line": i + 1, "text_line": (rest[0] if rest else i) + 1,
             "last_line": (rest[-1] if rest else i) + 1,
@@ -212,7 +258,7 @@ def split_plain(text: str, cislo: str) -> list[dict]:
     return out
 
 
-PLAIN_VERSION = "plain-v1"
+PLAIN_VERSION = "plain-v2"     # v2: annexes, references, misprints and „usnesení č.“ (_hlavicky)
 
 
 def plain(text: str, doc: dict, cislo: str) -> dict:
