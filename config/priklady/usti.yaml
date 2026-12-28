@@ -52,7 +52,7 @@ organy:
       odkazy: "#data a[href]"
       vzor: '^(?P<num>\d+)\.\s*ZM\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
       cislo: '\d+/\d+Z/\d{2}'
-    # Zastupitelé (docs/ZDROJE.md, kap. 10): složení, hlasování podle jmen (od 11/2022), účast, videa, výbory.
+    # Stránka Zastupitelé (docs/ZDROJE.md, kap. 10): složení, hlasování podle jmen od 11/2022, účast, videa, výbory.
     clenove:
       stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/
       skupina: "#data h3"       # strana
@@ -80,6 +80,7 @@ organy:
     nazev: Rada města Ústí nad Labem
     jednotka: usti
     mandatu: 9
+    # Stránka Zastupitelé: kdo je v radě a jak chodí na jednání.
     clenove:
       stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/rada-mesta/
       skupina: "#data h2"       # funkce
@@ -399,9 +400,7 @@ zdroje:
       do: "tr:nth-child(2) td:nth-child(4)"     # lhůta pro nabídky, „28.12.2026 09:00“
       atributy: {rezim: "tr:nth-child(2) td:nth-child(1)", faze: "tr:nth-child(2) td:nth-child(2)"}
 
-  # --- dětská hřiště z GIS města (ArcGIS Server mapy.usti.cz, vrstva 23, GeoJSON v WGS84) ---
-  # Pole ověřena 20. 12. 2026 (vrstva „Dětská hřiště“, body). Poloha se bere z geometrie.
-  # --- akce: kalendář města má veřejné rozhraní (JSON); bez data od vrací i deset let zpátky ---
+  # Akce: kalendář města má veřejné rozhraní (JSON). Bez data „od“ by vrátil i deset let zpátky.
   - id: akce-mesto
     nazev: Kalendář akcí města
     druh: akce
@@ -433,6 +432,7 @@ zdroje:
       přednášky a besedy: [přednáška, beseda]
       další kultura: [kulturní]
     min_podil: 0.3
+  # Zastávky a jejich linky z mapového serveru města, pro Služby u vás na stránce ulice.
   - id: zastavky-mhd
     nazev: Zastávky MHD (GIS města)
     druh: misto
@@ -444,6 +444,8 @@ zdroje:
       format: geojson
       parametry: {where: "1=1", outFields: "OBJECTID,NAZEV,LINKA_MHD,AKTUALIZACE", outSR: "4326", f: geojson}
     mapovani: {klic: properties.OBJECTID, titulek: properties.NAZEV, atributy: {linky: properties.LINKA_MHD, aktualizace: properties.AKTUALIZACE}}
+  # --- dětská hřiště z GIS města (ArcGIS Server mapy.usti.cz, vrstva 23, GeoJSON v WGS84) ---
+  # Pole ověřena 20. 12. 2026 (vrstva „Dětská hřiště“, body). Poloha se bere z geometrie.
   - id: hriste
     nazev: Dětská hřiště (GIS města)
     druh: misto

@@ -621,3 +621,16 @@ má i pět.
 „nepodařilo se stáhnout“ o zdroji, který ještě neběžel.
 
 **Proč:** Týdenní nebo měsíční zdroj jinak čekal na svůj rozvrh a web mezitím hlásil chybu, která nenastala (dětská hřiště, 26. 12. 2026).
+
+## 46. Novinky ze vzoru jedním klepnutím
+
+**Co:** Když vzorová konfigurace města (`config/priklady`) obsahuje části, které konfigurace portálu nemá, administrace to napíše a na stránce
+„Co má vzor navíc“ je ukáže i s textem. Vybrané se doplní na správné místo i s komentáři. Porovnávají se celé zdroje, sekce a u orgánů `zapisy` a
+`clenove`. Vzor se pozná podle kódu obce v RÚIAN.
+
+**Proč:** Každá větší novinka znamenala vložit ručně několik bloků na správná místa v YAML. Aktualizace konfiguraci portálu nemění, je správcova.
+
+Vlastní nastavení se nemění: výsledek se znovu přečte a musí se rovnat původní konfiguraci s přidanou částí, jinak se nic neuloží. Předchozí verze
+zůstane v historii.
+
+**Zatím ne:** Změny uvnitř částí, které už konfigurace má (třeba opravený selektor zdroje), a města bez vzoru.

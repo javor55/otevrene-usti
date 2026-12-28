@@ -80,7 +80,9 @@ app.include_router(_admin)
 from .prehled import router as _prehled       # noqa: E402
 app.include_router(_prehled)
 from .zdroj import router as _zdroj           # noqa: E402
+from .vzor import router as _vzor             # noqa: E402
 app.include_router(_zdroj)
+app.include_router(_vzor)
 from ..ohlasy import pages as _ohlasy         # noqa: E402  („Něco je tu špatně“)
 app.include_router(_ohlasy)
 from ..hledani import pages as _hledani       # noqa: E402  (one search over every section)

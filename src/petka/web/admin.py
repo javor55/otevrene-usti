@@ -257,6 +257,7 @@ def _cekajici_karty() -> int | None:
 @router.get("/konfigurace", response_class=HTMLResponse)
 def editor(request: Request, stav: str = ""):
     prihlaseny(request)
+    from . import vzor
     p = config.path()
     data = p.read_bytes() if p.exists() else None
     text = data.decode("utf-8") if data else ""
@@ -270,7 +271,9 @@ def editor(request: Request, stav: str = ""):
         "jde_pouzit": prevzeti.server is not None, "text": text, "path": p, "writable": os.access(p.parent, os.W_OK), "versions": versions()[:30],
         "errors": _errors(text) if text else [], "pole": formular.pole(), "sekce_pole": formular.sekce_pole(),
         "hodnoty": formular.hodnoty(text), "runs": runs, "sources": config.get().zdroje,
-        "zprava": "Zdroj je v konfiguraci. Začne se stahovat sám, na webu se objeví po tlačítku Použít změny." if stav == "zdroj" else None,
+        "zprava": {"zdroj": "Zdroj je v konfiguraci. Začne se stahovat sám, na webu se objeví po tlačítku Použít změny.",
+                   "vzor": "Doplněno. Klepněte na Použít změny, ať se nové části objeví na webu. Data k nim se začnou stahovat sama do několika minut."}.get(stav),
+        "vzor": vzor.pocet(),
     }, headers={"Cache-Control": "no-store"})
 
 

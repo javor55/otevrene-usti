@@ -14,6 +14,9 @@
     {% if jde_pouzit %}<button type="button" id="pouzit">Použít změny</button> <small>Web se znovu spustí, pár sekund nebude dostupný.</small>{% endif %}
   </div>
 
+  {% if vzor %}<div class="adm-box"><p><b>Vzor pro vaše město má {{ vzor }} {{ cl_plural(vzor, 'část', 'části', 'částí') }}, které vaše konfigurace nemá.</b> Přibyly s aktualizací portálu,
+    nebo jste je dřív odebrali.</p><a class="adm-btn" href="/admin/konfigurace/vzor">Prohlédnout a doplnit</a></div>{% endif %}
+
   {% macro vstup(p) %}{% set v = hodnoty.get(p.kde, '') %}{% set id = 'f-' ~ p.kde|replace('.', '-') %}
   <div class="adm-pole{{ ' adm-volba' if p.druh == 'volba' }}" data-pole="{{ p.kde }}">
     {% if p.druh == 'volba' %}<label for="{{ id }}"><input type="checkbox" id="{{ id }}" name="{{ p.kde }}" aria-describedby="{{ id }}-p {{ id }}-e"{{ ' checked' if v }}> {{ p.nazev }}</label>

@@ -1,0 +1,29 @@
+{#- Parts of the example configuration this portal doesn't have (petka.web.vzor). -#}
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Novinky ze vzoru – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block main %}
+<section class="adm">
+  {{ nav("config") }}
+  <p><a href="/admin/konfigurace">← Konfigurace</a></p>
+  <h1>Co má vzor navíc</h1>
+  {% if chyba %}<p class="adm-box adm-err" role="alert">{{ chyba }}</p>{% endif %}
+  {% if casti %}
+  <p class="adm-note">S aktualizací portálu přibývají ve vzorové konfiguraci vašeho města nové zdroje a sekce. Vyberte, co chcete doplnit. Vaše vlastní nastavení se
+    nezmění, předchozí verze zůstane v historii. Co jste si dřív záměrně odebrali, odškrtněte.</p>
+  <form method="post" action="/admin/konfigurace/vzor" class="adm-form adm-vzor">
+    <input type="hidden" name="otisk" value="{{ otisk }}">
+    {% for c in casti %}
+    <div class="adm-pole adm-volba">
+      <label><input type="checkbox" name="cast" value="{{ c.id }}"{% if vybrano is none or c.id in vybrano %} checked{% endif %}> {{ c.nazev }}</label>
+      {% if c.popis %}<small>{{ c.popis }}</small>{% endif %}
+      <details><summary>Co se vloží</summary><pre>{{ c.text }}</pre></details>
+    </div>
+    {% endfor %}
+    <div class="adm-bar"><button type="submit">Doplnit vybrané</button></div>
+  </form>
+  {% elif je_vzor %}<p>Vaše konfigurace má všechno, co vzor.</p>
+  {% elif not chyba %}<p>Pro vaše město portál vzor nemá. Popis všeho, co jde nastavit, je v <a href="{{ PORTAL.repozitar }}/blob/main/docs/NOVE-MESTO.md">návodu</a>.</p>{% endif %}
+</section>
+{% endblock %}
