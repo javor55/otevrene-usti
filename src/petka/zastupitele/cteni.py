@@ -24,8 +24,8 @@ _HLAS = "|".join(sorted(filter(None, HLASY), key=len, reverse=True))
 
 # how the meeting runs, not what the town does
 _PROCEDURNI = re.compile(
-    r"schválení (návrhové|pracovní|volební) komise|(schválení|doplnění|změna) programu|doplnit program|programu? jako cel|"
-    r"ověřovatel|ukončení (diskuz|diskus|rozprav)|zařazení bodu|vyřazení bodu|technick\w+ přestávk", re.I)
+    r"schválení (návrhové|pracovní|volební) komise|(schválení|doplnění|změna) (upraveného |doplněného )?programu|doplnit program|programu? jako cel|"
+    r"ověřovatel|ukončení (diskuz|diskus|rozprav)|(za|vy|před)řazení bod[uů]|technick\w+ přestávk", re.I)
 
 
 # --- people -----------------------------------------------------------------------------------
@@ -180,22 +180,28 @@ def _kluby(text: str) -> Dokument:
 
 def _zaznam(text: str) -> Dokument:
     """„Jmenovitý záznam“ (Ústí since 11/2026): a page per vote with its wording and two columns
-    „Ing. Jan Novák (Klub)   Pro“."""
+    „Ing. Jan Novák (Klub)   Pro“. The heading is „Hlasování č. 4 / Bod 2 · 15:33:10 · kód…“, or since 12/2026
+    „Hlasování · 15:33:10 · kód…“: then the votes are numbered as they stand and what they were about is said below the names."""
     out = Dokument()
-    for blok in re.split(r"(?=^Hlasování č\. \d+ )", text, flags=re.M)[1:]:
+    for i, blok in enumerate(re.split(r"(?=^Hlasování\b[^\n]*· \d{1,2}:\d\d:\d\d\b)", text, flags=re.M)[1:], 1):
         hlava, _, zaznam = blok.partition("Jmenovitý záznam")
         prvni, _, zbytek = hlava.partition("\n")
         vysledek = re.search(r"^Návrh (byl|nebyl) schválen", zbytek, re.M)
         soucty = re.search(r"Pro\s+Proti\s+Zdržel se.*?\n\s*(\d+)\s+(\d+)\s+(\d+)", zbytek)
         if not (vysledek and soucty and zaznam):
             continue
-        bod = re.search(r"/ Bod (\S+)", prvni)
-        navrh = zbytek.partition("Znění hlasovaného návrhu")[2]
+        cislo, bod = re.search(r"č\. (\d+)", prvni), re.search(r"/ Bod (\S+)", prvni)
+        navrh = clean_block(zbytek.partition("Znění hlasovaného návrhu")[2].splitlines())
+        if not navrh and (m := re.search(r"^(?:Předmět hlasování|Upřesnění záznamu)[^\n]*\n(.*?)(?=^Zdroj výsledků|\Z)", zaznam, re.M | re.S)):
+            # the last line says where the wording comes from („Návrh usnesení v materiálu k bodu 7“)
+            *veta, odkud = [r for r in m[1].splitlines() if r.strip()] or [""]
+            navrh = "\n\n".join(filter(None, [" ".join(" ".join(veta).split()), odkud.strip()]))
+            bod = bod or re.search(r"\bk bodu (\d+)", odkud)
         out.hlasovani.append(Hlasovani(
-            int(re.search(r"\d+", prvni)[0]), bod[1] if bod else None, " ".join(zbytek[:vysledek.start()].split()) or "Hlasování",
+            int(cislo[1]) if cislo else i, bod[1] if bod else None, " ".join(zbytek[:vysledek.start()].split()) or "Hlasování",
             vysledek[1] == "byl", (int(soucty[1]), int(soucty[2]), int(soucty[3])),
             [(" ".join(j.split()), k, HLASY[h]) for j, k, h in re.findall(rf"(\S[^\n(]*?) \(([^)\n]+)\)\s+({_HLAS})(?=\s|$)", zaznam)],
-            clean_block(navrh.splitlines()) or None))
+            navrh or None))
     return out
 
 

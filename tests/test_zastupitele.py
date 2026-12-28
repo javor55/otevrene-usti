@@ -125,6 +125,23 @@ def test_votes_of_the_new_record():
     assert ("Mgr. Jana Nová Bílá, Ph.D.", "Modří", "pro") in h.hlasy and ("Eva Lípová", "Z+L", "nehlasoval") in h.hlasy
 
 
+def test_votes_of_the_record_without_numbers():
+    """Since 12/2026: no number and no point in the heading, what the vote was about stands below the names."""
+    def blok(cas, nazev, pod):
+        t = ZAZNAM.split("\f")[1].replace("Hlasování č. 1 / Bod 2 · 15:25:30", f"Hlasování · {cas}").replace("Volba primátora", nazev)
+        hlava, _, zbytek = t.partition("Znění hlasovaného návrhu")
+        return hlava + zbytek[zbytek.index("Jmenovitý záznam"):].replace("Zdroj výsledků", pod + "\n\nZdroj výsledků")
+    d = cteni.hlasovani("\f".join([
+        ZAZNAM.split("\f")[0].replace("Prezence / Zahájení", "Prezence"),
+        blok("15:22:02", "Předřazení bodů 7 a 10", "Předmět hlasování\nNávrh projednat nejprve bod 7.\nZáznam jednání"),
+        blok("20:05:21", "Zrušení městských obvodů", "Předmět hlasování – Zrušení čtyř obvodů\nRozhodnutí ze dne 4.\n11. 2026 o zrušení obvodů.\nNávrh usnesení v materiálu k bodu 2")]))
+    a, b = d.hlasovani
+    assert (a.poradi, a.bod, a.nazev, a.procedurni, a.sedi) == (1, None, "Předřazení bodů 7 a 10", True, True)
+    assert (b.poradi, b.bod, b.nazev, b.procedurni, len(b.hlasy)) == (2, "2", "Zrušení městských obvodů", False, 5)
+    assert a.navrh == "Návrh projednat nejprve bod 7.\n\nZáznam jednání"
+    assert b.navrh == "Rozhodnutí ze dne 4. 11. 2026 o zrušení obvodů.\n\nNávrh usnesení v materiálu k bodu 2"
+
+
 def test_a_vote_that_does_not_add_up_is_known():
     h = cteni.hlasovani(KLUBY.format(c=16).replace("Starý Petr: Proti", "Starý Petr: Pro  ")).hlasovani[1]
     assert not h.sedi

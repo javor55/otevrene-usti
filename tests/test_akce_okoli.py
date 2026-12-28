@@ -230,7 +230,7 @@ def test_the_pages(tmp_path):
     assert "SUMMARY:Zítřejší koncert" in s["/akce/kal-1.ics"] and "Loňský" not in s["/akce.ics"]
     assert "Kam ve městě" in s["/"] and "Dlouhá výstava" not in s["/"]
     assert "Zítřejší koncert" not in s["/novinky"] + s["/radnice/terminy"] and "nepodařilo stáhnout" not in s["/novinky"]
-    assert "https://gis.cz/2" in s["/zdroje"]
+    assert "https://gis.cz/2" in s["/zdroje"] and '<a href="/akce">Akce</a>' in s["/zdroje"].split("Kalendář", 1)[1][:900]
     assert set(d["nove"]) == {"zdroj-kal", "zdroj-zast", "okoli", "zastupitele"} and d["znovu"] == []          # asked for once
 
 

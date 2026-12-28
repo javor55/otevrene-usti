@@ -283,7 +283,7 @@ organy:
 - **Stažení:** úloha `zastupitele` denně v 5:35, hned přes **Spustit teď** v `/admin/ulohy`. Stahují se jen nová jednání a pro případné
   opravy znovu dvě poslední. Co se stáhnout nepodaří, zůstane v posledním dobrém stavu a úloha to nahlásí.
 - **Tvary hlasování.** Portál umí dva: výpis hlasovacího systému po klubech („Novák Jan: Pro“) a „Jmenovitý záznam“ ve dvou sloupcích
-  („Ing. Jan Novák (Klub)   Pro“). Jiný tvar úloha ohlásí a neuloží. Přidat ho znamená napsat jednu čtečku do `CTECKY` v
+  („Ing. Jan Novák (Klub)   Pro“), s čísly hlasování i bez nich. Jiný tvar úloha ohlásí a neuloží. Přidat ho znamená napsat jednu čtečku do `CTECKY` v
   `src/petka/zastupitele/cteni.py`; to je programování, ne konfigurace.
 - **Kontrola.** Hlasování se ukáže, jen když počty jmen pro, proti a zdržel se sedí se součty v dokumentu. Jinak u jednání stojí, že chybí.
 - **Stejní lidé** se poznají podle jména bez titulů a pořadí. Dva členové téhož jména by splynuli; změnu příjmení řekne `jmena`.
