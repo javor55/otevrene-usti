@@ -120,3 +120,10 @@ def test_a_town_without_an_example(c):
     web, p = c
     p.write_text(USTI.replace("ruian: 554804", "ruian: 999999", 1), encoding="utf-8")
     assert "vzor nemá" in web.get("/admin/konfigurace/vzor").text and "Prohlédnout a doplnit" not in web.get("/admin/konfigurace").text
+
+
+def test_text_on_a_light_box_is_dark():
+    """The web's own <pre> is light on dark: a rule that changes its background has to change the text too."""
+    css = (config.ROOT / "src/petka/web/static/admin.css").read_text(encoding="utf-8")
+    pravidla = re.findall(r"([^{}]*\bpre\s*)\{([^}]*)\}", css)
+    assert pravidla and not [s.strip() for s, telo in pravidla if "background:" in telo and not re.search(r"(?<!-)\bcolor:", telo)]
