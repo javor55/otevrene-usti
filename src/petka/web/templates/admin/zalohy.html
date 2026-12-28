@@ -7,12 +7,24 @@
 <section class="adm" id="ulohy" data-uloha="zaloha" data-otisk="{{ u.otisk }}">
   {{ nav("zalohy") }}
   <h1>Zálohy</h1>
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
   <p class="adm-note">Databáze, hotové karty a usnesení a konfigurace v jednom souboru. Portál si nechává posledních {{ KEEP }}.
     <b>Leží na stejném disku jako portál, proto si občas jednu stáhněte k sobě.</b> Chybí v ní jen <code>.env</code> s hesly a klíči,
     ten si uložte zvlášť. Obsahuje i neveřejná data, neposílejte ji dál.</p>
   {% if u.bezi %}{{ prubeh(u) }}{% endif %}
   <div class="adm-bar">{% if not u.bezi %}{% if u.ceka %}<span>Čeká na plánovač, záloha tu bude za chvíli.</span>{% else %}{{ tlacitko("spustit", "zaloha", "Zálohovat teď", u.popis, "zalohy") }}{% endif %}{% endif %}
-    <span>{% if u.druh == "vypnuta" %}Pravidelná záloha je pozastavená, zapnete ji v <a href="/admin/ulohy#zaloha">úlohách</a>.{% else %}Příští sama {{ u.pristi.strftime("%-d. %-m. %H:%M") }}.{% endif %}</span></div>
+    <span>{% if u.druh == "vypnuta" %}Pravidelné zálohy jsou vypnuté.{% else %}Příští sama {{ u.pristi.strftime("%-d. %-m. %H:%M") }}.{% endif %}</span></div>
+  {% set ted = "vypnuto" if u.druh == "vypnuta" else u.rozvrh %}
+  <form method="post" action="/admin/zalohy/rozvrh" class="adm-bar">
+    <label for="jak">Zálohovat samo</label>
+    <select id="jak" name="jak">
+      {% if ted != "vypnuto" and ted not in CASTO %}<option value="" selected disabled>{{ u.slovy }}</option>{% endif %}
+      {% for k, nazev in CASTO.items() %}<option value="{{ k }}"{% if k == ted %} selected{% endif %}>{{ nazev }}</option>{% endfor %}
+      <option value="vypnuto"{% if ted == "vypnuto" %} selected{% endif %}>vypnuto, jen ručně</option>
+    </select>
+    <button type="submit" class="adm-druhe">Uložit</button> <a href="/admin/ulohy/zaloha#rozvrh">Jiný den nebo hodina</a>
+  </form>
+  <p class="adm-note">V záloze jsou i karty a usnesení, které psal placený jazykový model. Bez zálohy by se po poruše disku platily znovu.</p>
   {% if u.beh and not u.beh.ok %}<div class="adm-box">{{ posledni(u) }}</div>{% endif %}
   {% if zalohy %}
   <div class="adm-table"><table>

@@ -579,3 +579,17 @@ nepřítomnost.
 
 **Proč:** Pomocné vlákno je načítalo zároveň s webem. Když se potkaly, Python start přerušil („deadlock detected“) a web naběhl až na další
 pokus Dockeru. Stalo se to 28. 12. 2026 při zkoušení, na serveru to mohlo start občas prodloužit.
+
+## 42. Kdy se úlohy spouští, jde nastavit v administraci
+
+**Co:** Každá úloha má na své stránce (`/admin/ulohy/<úloha>`) formulář „Kdy se spouští“: každých pár minut, každou hodinu, denně, týdně nebo
+měsíčně, s hodinou a dnem. Kdo potřebuje něco zvláštního, napíše cron. Ukazuje tři příští běhy a umí vrátit výchozí rozvrh. Přehled úloh
+říká rozvrh slovy („denně v 6:15“) místo cronu. Na stránce Zálohy je navíc rychlá volba: každý den, jednou týdně, vypnuto.
+
+Uloží se do konfigurace (`ulohy: {<úloha>: {rozvrh: …}}`) s historií jako každá jiná změna a plánovač ji převezme do minuty. „Zálohovat teď“
+funguje i při vypnutých zálohách a Přehled hlásí starou zálohu podle zvoleného rozvrhu, při vypnutých vůbec.
+
+**Proč:** Rozvrh šel změnit jen ručně v konfiguraci a znalostí cronu. Týdenní zálohu by navíc Přehled po třech dnech hlásil jako chybu.
+
+**Zatím ne:** Častěji než po 5 minutách, ať portál nezahlcuje weby úřadů. Víc časů denně musí mít stejnou minutu (cron to jinak v jednom
+rozvrhu neumí). Úřední desky stahuje dohromady úloha `deska`, jednotlivé desky vlastní rozvrh nemají. Počet uchovaných záloh zůstává 7.

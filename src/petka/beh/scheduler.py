@@ -40,7 +40,7 @@ class Polozka:
 
 
 def plan(tasks: list[ulohy.Uloha] | None = None, hlidac: bool = True) -> list[Polozka]:
-    tasks = [*ulohy.ULOHY, *ulohy.NA_VYZADANI] if tasks is None else tasks
+    tasks = [*ulohy.ULOHY, *ulohy.NA_VYZADANI, *ulohy.VYPNUTE_RUCNE] if tasks is None else tasks
     out = [Polozka(u.name, ["beh", u.name], cron.parse(u.rozvrh) if u.rozvrh else None, u.skupina) for u in tasks]
     if hlidac:
         out.append(Polozka("hlidac", ["hlidac"], cron.parse(ulohy.HLIDAC_ROZVRH)))

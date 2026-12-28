@@ -64,7 +64,7 @@ ulohy:
   zdroj-deska-strekov: {rozvrh: "*/30 * * * *"}
 ```
 
-Rozvrh je cron s pěti poli: minuta, hodina, den v měsíci, měsíc, den v týdnu (`*`, čísla,
+Rozvrh jde nastavit i bez editoru na stránce úlohy v `/admin/ulohy` (*Kdy se spouští*), zapíše se sem. Rozvrh je cron s pěti poli: minuta, hodina, den v měsíci, měsíc, den v týdnu (`*`, čísla,
 rozsahy `1-5`, kroky `*/15`, seznamy `2,14`; neděle je 0 i 7).
 
 ### Úlohy
@@ -101,5 +101,5 @@ kvůli ní skončil nebo ho přerušila aktualizace portálu, si do `beh_pozadav
 
 ### Zálohy a aktualizace
 
-- Zálohy: `/admin/zalohy`, denně samy; obsah a obnova v [NASAZENI.md](NASAZENI.md#8-provoz).
+- Zálohy: `/admin/zalohy`, denně samy, tam jde nastavit i jednou týdně nebo vypnout; obsah a obnova v [NASAZENI.md](NASAZENI.md#8-provoz).
 - Aktualizace: `git pull && docker compose up -d --build`.

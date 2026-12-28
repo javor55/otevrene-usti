@@ -181,10 +181,22 @@ def zapis(text: str, zmeny: dict[str, object]) -> str:
 
 def prepni_ulohu(text: str, uloha: str, zapnout: bool) -> str:
     """The text with the task switched on or off (`ulohy: {<uloha>: {zapnuto}}`); raises NejdeUpravit."""
-    cesta = ["ulohy", uloha, "zapnuto"]
+    return _uloha_pole(text, uloha, "zapnuto", zapnout)
+
+
+def rozvrh_ulohy(text: str, uloha: str, rozvrh: str) -> str:
+    """The text with the task on and running on `rozvrh` (cron); raises NejdeUpravit."""
+    ted = ((_nacti(text) or {}).get("ulohy") or {}).get(uloha) or {}
+    if ted.get("zapnuto") is False:
+        text = _uloha_pole(text, uloha, "zapnuto", True)
+    return _uloha_pole(text, uloha, "rozvrh", rozvrh)
+
+
+def _uloha_pole(text: str, uloha: str, pole: str, v) -> str:
+    cesta = ["ulohy", uloha, pole]
     try:
-        novy = _uprav(text, cesta, zapnout)
-        if _nacti(novy) == _s_hodnotou(_nacti(text), cesta, zapnout):
+        novy = _uprav(text, cesta, v)
+        if _nacti(novy) == _s_hodnotou(_nacti(text), cesta, v):
             return novy
     except (yaml.YAMLError, TypeError, AttributeError):
         pass

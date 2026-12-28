@@ -363,7 +363,7 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
   novou konfiguraci převezme sám do minuty a běžící úlohy nepřeruší. Restart na serveru není potřeba.
 - **Dva správci najednou:** když soubor mezitím změnil někdo jiný, uložení se zastaví a ukáže rozdíl. Pak jde
   cizí verzi načíst, nebo přepsat (zůstane v historii).
-- **Úlohy** (`/admin/ulohy`): rozvrh, poslední a příští běh, chyby, co čeká na člověka a kolik tokenů si úloha
+- **Úlohy** (`/admin/ulohy`): rozvrh (jde změnit na stránce úlohy), poslední a příští běh, chyby, co čeká na člověka a kolik tokenů si úloha
   vzala. **Spustit teď** předá úlohu plánovači, ten ji spustí do pár sekund. Běžící úloha ukazuje, kolikátou položku dělá, a jde
   **Zastavit** (hotové zůstane). **Pozastavit** ji vypne v konfiguraci. Klepnutí na název otevře záznam: u běžící úlohy se
   sám doplňuje, starších deset jde stáhnout. Hodnoty klíčů a hesel se do záznamu nepíšou. Dokumenty usnesení, které se opakovaně
@@ -383,6 +383,7 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
 **Zálohy.** Portál se zálohuje sám každý den ve 2:30 (úloha `zaloha`) a v `/admin/zalohy` jsou poslední zálohy ke stažení
 i tlačítko **Zálohovat teď**. V jednom souboru je databáze, data (hotové karty a usnesení, za které se platilo modelu) a
 konfigurace s historií. Není v něm to, co se stáhne samo (PDF zápisů, mapový podklad), a není v něm `.env`: ten si uložte zvlášť.
+Jak často, se volí na téže stránce: každý den, jednou týdně, nebo vypnuto. Přesný den a hodina se nastaví na stránce úlohy. Vypnuté se dají dál spouštět ručně a Přehled na starou zálohu neupozorňuje.
 
 Zálohy leží ve svazku `data` na stejném disku jako portál. Když selže disk, přijdete i o ně, proto si občas jednu stáhněte
 k sobě. Pravidelně je jinam zkopíruje cron serveru, např.

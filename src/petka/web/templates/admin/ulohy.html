@@ -7,7 +7,7 @@
 <section class="adm" id="ulohy" data-otisk="{{ otisk }}">
   {{ nav("ulohy") }}
   <h1>Úlohy</h1>
-  <p class="adm-note">Co portál stahuje a zpracovává sám podle rozvrhu (<code>ulohy:</code> a <code>zdroje:</code> v konfiguraci).
+  <p class="adm-note">Co portál stahuje a zpracovává sám podle rozvrhu (jde změnit u každé úlohy).
     Časy jsou v pásmu {{ pasmo }}. Záznam běhu je pod názvem úlohy.</p>
   {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
   {% if planovac_chybi %}<p class="adm-box adm-err" role="alert">Plánovač se {% if videl %}naposledy ozval {{ videl }}{% else %}ještě neozval{% endif %}, má se hlásit každých
@@ -29,7 +29,7 @@
     <tr id="{{ u.id }}">
       <th scope="row"><a href="/admin/ulohy/{{ u.id }}">{{ u.popis }}</a><br><small><code>{{ u.id }}</code></small></th>
       <td>{% if u.bezi %}{{ prubeh(u) }}{% endif %}{{ posledni(u, 3) }}</td>
-      <td>{% if u.druh == "vypnuta" %}Pozastavená{% else %}{{ u.pristi.strftime("%-d. %-m. %H:%M") }}<br><small><code>{{ u.rozvrh }}</code></small>{% endif %}</td>
+      <td>{% if u.druh == "vypnuta" %}Pozastavená{% else %}{{ u.pristi.strftime("%-d. %-m. %H:%M") }}<br><small>{{ u.slovy }}</small>{% endif %}<br><small><a href="/admin/ulohy/{{ u.id }}#rozvrh">Změnit<span class="sr"> rozvrh: {{ u.popis }}</span></a></small></td>
       <td class="adm-akce">{{ akce(u) }}</td>
     </tr>
     {% endfor %}

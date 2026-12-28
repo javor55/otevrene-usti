@@ -135,6 +135,80 @@ def test_a_task_is_paused_and_switched_on_again(c, cfg_file):
     assert c.post("/admin/ulohy/prepnout", data={"uloha": "rm", "zapnout": "false"}).status_code == 404
 
 
+def test_how_often_a_backup_is_made(c, cfg_file):
+    from petka import config
+    page = c.get("/admin/zalohy").text
+    assert '<option value="30 2 * * *" selected>' in page and "Příští sama" in page
+    r = c.post("/admin/zalohy/rozvrh", data={"jak": "30 2 * * 0"}, follow_redirects=False)
+    assert r.headers["location"] == "/admin/zalohy?stav=rozvrh" and config.load().ulohy["zaloha"].rozvrh == "30 2 * * 0"
+    page = c.get("/admin/zalohy?stav=rozvrh").text
+    assert '<option value="30 2 * * 0" selected>' in page and "platí do minuty" in page
+    c.post("/admin/zalohy/rozvrh", data={"jak": "vypnuto"})
+    page = c.get("/admin/zalohy").text
+    assert config.load().ulohy["zaloha"].zapnuto is False and '<option value="vypnuto" selected>' in page and "Pravidelné zálohy jsou vypnuté" in page
+    # by hand it still works
+    assert "Zálohovat teď" in page and c.post("/admin/ulohy/spustit", data={"uloha": "zaloha", "odkud": "zalohy"}, follow_redirects=False).status_code == 303
+    c.post("/admin/zalohy/rozvrh", data={"jak": "30 2 * * *"})
+    u = config.load().ulohy["zaloha"]
+    assert u.zapnuto and u.rozvrh == "30 2 * * *"
+    assert c.post("/admin/zalohy/rozvrh", data={"jak": "* * * * *"}).status_code == 400
+    assert c.post("/admin/zalohy/rozvrh", data={"jak": "vypnuto"}, headers={"Origin": "https://cizi.example"}).status_code == 403
+    assert config.load().ulohy["zaloha"].zapnuto
+
+
+def test_a_switched_off_backup_stays_in_the_scheduler_without_a_schedule(monkeypatch):
+    from petka import config
+    from petka.beh import scheduler, ulohy
+    cfg = config.get().model_copy(update={"ulohy": {n: config.Uloha(zapnuto=False) for n in ("zaloha", "mista")}})
+    monkeypatch.setattr(config, "get", lambda: cfg)
+    monkeypatch.setattr(ulohy, "VYPNUTE_RUCNE", ulohy._rucne_i_vypnute())
+    monkeypatch.setattr(ulohy, "ULOHY", ulohy._build())
+    items = {i.name: i for i in scheduler.plan()}
+    assert items["zaloha"].rozvrh is None and "mista" not in items
+
+
+def test_when_a_task_runs_is_set_on_its_page(c, cfg_file):
+    from petka import config
+    page = c.get("/admin/ulohy/mista").text
+    assert "Spouští se denně ve 4:40" in page and "Vrátit výchozí" not in page and "denně ve 4:40" in c.get("/admin/ulohy").text
+    r = c.post("/admin/ulohy/rozvrh", data={"uloha": "mista", "jak": "tyden", "den_t": "3", "casy": "4:10", "cron": "nesmysl"}, follow_redirects=False)
+    assert r.headers["location"] == "/admin/ulohy/mista?stav=rozvrh" and config.load().ulohy["mista"].rozvrh == "10 4 * * 3"
+    page = c.get("/admin/ulohy/mista?stav=rozvrh").text
+    assert "každý týden ve středu ve 4:10" in page and "platí do minuty" in page and "Vrátit výchozí: denně ve 4:40" in page
+    # the scheduler takes it over by itself: nobody is asked to restart the web, another change is another matter
+    from petka.web import prehled
+    assert config.otisk() != config.otisk_behu() and not prehled._nepouzita()
+    puvodni = cfg_file.read_bytes()
+    cfg_file.write_bytes(puvodni.replace(b"\nportal:\n", b"\nportal:\n  kontakt: a@b.cz\n", 1).replace(b'  kontakt: ""', b"", 1))
+    zmeneno = prehled._nepouzita()
+    cfg_file.write_bytes(puvodni)
+    assert zmeneno
+    # a mistake: nothing is saved, the form keeps what was written
+    r = c.post("/admin/ulohy/rozvrh", data={"uloha": "mista", "jak": "den", "casy": "kolem poledne"})
+    assert r.status_code == 400 and "není čas" in r.text and "kolem poledne" in r.text and config.load().ulohy["mista"].rozvrh == "10 4 * * 3"
+    # saving switches a paused task on, „výchozí“ goes back
+    c.post("/admin/ulohy/prepnout", data={"uloha": "mista", "zapnout": "false"})
+    assert "se úloha zase zapne" in c.get("/admin/ulohy/mista").text
+    c.post("/admin/ulohy/rozvrh", data={"uloha": "mista", "jak": "den", "casy": "x", "vychozi": "1"})
+    u = config.load().ulohy["mista"]
+    assert u.zapnuto and u.rozvrh == "40 4 * * *"
+    assert c.post("/admin/ulohy/rozvrh", data={"uloha": "rm", "jak": "den"}).status_code == 404
+    assert c.post("/admin/ulohy/rozvrh", data={"uloha": "model-zkouska", "jak": "den"}).status_code == 404       # only on request
+    assert 'data-rozvrh' not in c.get("/admin/ulohy/model-zkouska").text
+
+
+def test_the_schedule_of_a_source_is_changed_too(c, cfg_file):
+    from petka import config
+    zdroj = ('zdroje:\n  - {id: zpravy, nazev: Zprávy, druh: zprava, rozvrh: "5 * * * *", stahovani: {url: "https://mesto.cz/rss", format: rss}, '
+             'mapovani: {klic: guid, titulek: title}}\n')
+    cfg_file.write_text(cfg_file.read_text().replace("\nzdroje:\n", "\n" + zdroj, 1))
+    assert "každou hodinu v :05" in c.get("/admin/ulohy").text
+    c.post("/admin/ulohy/rozvrh", data={"uloha": "zdroj-zpravy", "jak": "hodina", "minuta": "20", "od": "6", "do": "22"})
+    assert config.load().ulohy["zdroj-zpravy"].rozvrh == "20 6-22 * * *" and config.load().zdroje[0].rozvrh == "5 * * * *"      # the source keeps its own
+    page = c.get("/admin/ulohy/zdroj-zpravy").text
+    assert "od 6 do 22 h" in page and "Vrátit výchozí: každou hodinu v :05" in page
+
+
 def test_the_log_of_a_run_and_stopping_it(c, monkeypatch):
     import logging
 

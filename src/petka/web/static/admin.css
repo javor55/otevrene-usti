@@ -101,3 +101,7 @@
 .adm-form.adm-vic { padding-bottom: 1.2rem; }
 .adm-hledej button { font: inherit; cursor: pointer; padding: .5rem .9rem; border-radius: 6px; border: 1px solid #191c1f; background: #191c1f; color: #fff; }
 @media (max-width: 600px) { .adm-ceka li { grid-template-columns: minmax(0, 1fr); } .adm-ceka li > .adm-btn { justify-self: start; } .adm-fakt { grid-template-columns: minmax(0, 1fr); padding-bottom: .6rem; } }
+.adm-rozvrh { margin: .8rem 0 2rem; }
+.adm-rozvrh-pole { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1.1rem 1.5rem; align-items: start; }
+.adm-rozvrh-pole [hidden] { display: none; }
+.adm-rozvrh .adm-bar { margin: 1.1rem 0 .6rem; }

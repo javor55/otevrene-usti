@@ -42,6 +42,10 @@ def test_what_waits_the_worst_first():
                    ("ukol", "Uložená konfigurace se ještě nepoužívá"), ("ukol", "2 karty čekají na vydání"),
                    ("ukol", "1 nové hlášení od čtenářů"), ("ukol", "1 odložený dokument usnesení")]
     assert nadpisy(zaloha=TED - dt.timedelta(days=4)) == [("chyba", "Chybí čerstvá záloha")]
+    # by the schedule somebody chose: weekly backups are not late after four days, none are missed when they are off
+    po = [prehled._zaloha_po([{"id": "zaloha", "druh": d, "rozvrh": r}]) for d, r in (("", "30 2 * * *"), ("", "30 2 * * 0"), ("vypnuta", "30 2 * * *"))]
+    assert po == [dt.timedelta(days=3), dt.timedelta(days=9), None]
+    assert nadpisy(zaloha=TED - dt.timedelta(days=4), zaloha_po=po[1]) == [] == nadpisy(zaloha=None, zaloha_po=None)
 
 
 # --- the message on the web ---------------------------------------------------------------------

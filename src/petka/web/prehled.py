@@ -38,7 +38,8 @@ def _uk(uroven: str, nadpis: str, text: str, kam: str, tlacitko: str) -> dict:
 
 
 def nalezy(rows: list[dict], planovac: dt.datetime | None, model: dict, *, karty: int | None, hlaseni: list[dict], odlozene: list,
-           zdroje: list[tuple[str, str]], zaloha: dt.datetime | None, volno: int | None, nepouzita: bool, ted: dt.datetime) -> list[dict]:
+           zdroje: list[tuple[str, str]], zaloha: dt.datetime | None, volno: int | None, nepouzita: bool, ted: dt.datetime,
+           zaloha_po: dt.timedelta | None = ZALOHA_STARA) -> list[dict]:
     """What waits, the worst first: „chyba“ (something doesn't work), „ukol“ (somebody has to decide)."""
     out = []
     if planovac is None or ted - planovac > dt.timedelta(minutes=20):
@@ -64,9 +65,9 @@ def nalezy(rows: list[dict], planovac: dt.datetime | None, model: dict, *, karty
                        "/zdroje", "Ukázat zdroje"))
     if volno is not None and volno < DISK_MALO:
         out.append(_uk("chyba", "Na disku dochází místo", f"Zbývá {volno / 10**9:.1f} GB.".replace(".", ",", 1), "/admin/zalohy", "Ukázat zálohy"))
-    if zaloha is None or ted - zaloha > ZALOHA_STARA:
+    if zaloha_po is not None and (zaloha is None or ted - zaloha > zaloha_po):       # None: switched off on purpose
         out.append(_uk("chyba" if zaloha else "ukol", "Chybí čerstvá záloha" if zaloha else "Zatím není žádná záloha",
-                       f"Poslední je z {admin._hm(zaloha)}." if zaloha else "Portál ji dělá sám každou noc, nebo ji spusťte teď.", "/admin/zalohy", "Otevřít zálohy"))
+                       f"Poslední je z {admin._hm(zaloha)}." if zaloha else "Portál ji udělá sám podle rozvrhu, nebo ji spusťte teď.", "/admin/zalohy", "Otevřít zálohy"))
     if nepouzita:
         out.append(_uk("ukol", "Uložená konfigurace se ještě nepoužívá", "Web běží se starší verzí.", "/admin/konfigurace", "Použít změny"))
     if karty:
@@ -97,6 +98,26 @@ def _tyden(conn) -> list[tuple[str, str]]:
     return [*out, ("Spuštěné úlohy", cislo(r["behy"]) + (f", z toho {r['spatne']} s chybou" if r["spatne"] else "")), ("Tokeny jazykového modelu", cislo(r["tokeny"]))]
 
 
+def _zaloha_po(rows: list[dict]) -> dt.timedelta | None:
+    """How old the last backup may be: two missed days more than its schedule leaves; None when backups are off."""
+    from ..beh import cron
+    u = next((r for r in rows if r["id"] == "zaloha"), None)
+    if u is None:
+        return ZALOHA_STARA
+    return None if u["druh"] == "vypnuta" else max(ZALOHA_STARA, cron.parse(u["rozvrh"]).max_gap() + dt.timedelta(days=2))
+
+
+def _nepouzita() -> bool:
+    """Is there a saved configuration the web doesn't run yet? A change of the tasks alone is none: the scheduler
+    has taken it over by itself and these pages read it from the file."""
+    if not config.path().exists() or config.otisk() == config.otisk_behu():
+        return False
+    try:
+        return config.load().model_copy(update={"ulohy": {}}) != config.get().model_copy(update={"ulohy": {}})
+    except (config.ConfigError, OSError):
+        return True
+
+
 def _stav() -> dict:
     from .. import db, zaloha
     from ..zdroje import queries
@@ -120,11 +141,10 @@ def _stav() -> dict:
         zal = max((z["kdy"] for z in zaloha.seznam()), default=None)
     with _zkus("disk"):
         volno = shutil.disk_usage(zaloha.DATA).free
-    p = config.path()
-    nepouzita = p.exists() and config.otisk() != config.otisk_behu()
+    nepouzita = _nepouzita()
     if k["db"]:
         k["ceka"] = nalezy(k["rows"], k["planovac"], k["model"], karty=karty, hlaseni=hlaseni, odlozene=odlozene, zdroje=spatne,
-                           zaloha=zal, volno=volno, nepouzita=nepouzita, ted=ted)
+                           zaloha=zal, volno=volno, nepouzita=nepouzita, ted=ted, zaloha_po=_zaloha_po(k["rows"]))
     else:
         k["ceka"] = [_uk("chyba", "Databáze neodpovídá", "Stav úloh, karet a hlášení teď nejde zjistit. Na serveru: docker compose ps.", "/admin", "Zkusit znovu")]
     m = k["model"]

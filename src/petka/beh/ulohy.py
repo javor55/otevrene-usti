@@ -109,6 +109,12 @@ def vypnute(cfg, have: set[str]) -> list[Uloha]:
     return [u for u in sestavit(cfg.model_copy(update={"ulohy": on}), have) if u.name in off]
 
 
+def vychozi_rozvrh(cfg, name: str) -> str | None:
+    """The schedule a task has before `ulohy:` changes it: the code's, or the source's own."""
+    return next((u.rozvrh for u in VSECHNY if u.name == name), None) \
+        or next((z.rozvrh for z in cfg.zdroje if f"zdroj-{z.id}" == name), None)
+
+
 def rucni(have: set[str]) -> list[Uloha]:
     return [u for u in RUCNI if u.prikaz[0] in have]
 
@@ -124,6 +130,14 @@ def _build() -> list[Uloha]:
     return sestavit(config.get(), _provided())
 
 
+def _rucne_i_vypnute() -> list[Uloha]:
+    """Tasks a person can still run when their schedule is off (without a schedule here)."""
+    from .. import config
+    return [replace(u, rozvrh="") for u in vypnute(config.get(), _provided()) if u.name in RUCNE_VZDY]
+
+
+RUCNE_VZDY = {"zaloha"}         # „Zálohovat teď“ works also with regular backups off
 ULOHY = _build()
 NA_VYZADANI = rucni(_provided())
-BY_NAME = {u.name: u for u in [*ULOHY, *NA_VYZADANI]}
+VYPNUTE_RUCNE = _rucne_i_vypnute()
+BY_NAME = {u.name: u for u in [*ULOHY, *NA_VYZADANI, *VYPNUTE_RUCNE]}

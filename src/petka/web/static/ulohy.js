@@ -23,7 +23,8 @@
       if (r.status === 401) { pauza = 0; return; }       // signed out: the page stays as it is
       if (!r.ok) throw new Error(r.status);
       const { otisk, bezi, text } = await r.json();
-      if (otisk !== puvodni && document.activeElement?.tagName !== "SELECT") { pauza = 0; return znovu(); }
+      const pise = /^(SELECT|INPUT)$/.test(document.activeElement?.tagName) || root.querySelector("form[data-zmeneno]");
+      if (otisk !== puvodni && !pise) { pauza = 0; return znovu(); }
       for (const e of root.querySelectorAll("[data-bezi]")) {
         const b = bezi[e.dataset.bezi];
         if (!b) continue;
@@ -43,4 +44,13 @@
     }
   }
   setTimeout(obnov, 1500);
+
+  // the schedule: only the fields of the chosen kind
+  for (const form of root.querySelectorAll("[data-rozvrh]")) {
+    const jak = form.elements.jak;
+    const ukaz = () => { for (const e of form.querySelectorAll("[data-pro]")) e.hidden = !e.dataset.pro.split(" ").includes(jak.value); };
+    jak.addEventListener("change", ukaz);
+    form.addEventListener("input", () => { form.dataset.zmeneno = "1"; });      // no reload over what is being filled in
+    ukaz();
+  }
 })();

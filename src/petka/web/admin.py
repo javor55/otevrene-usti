@@ -412,7 +412,7 @@ def _bezi(name: str, now: dt.datetime) -> dict | None:
 def ulohy_stav(conn, now: dt.datetime | None = None) -> list[dict]:
     """Every task: schedule, next run, last run, a request that waits, what it is doing. Those the
     configuration switched off and those run only on request come with `druh` vypnuta | rucni."""
-    from ..beh import cron, pozadavky, ulohy
+    from ..beh import cron, pozadavky, rozvrh, ulohy
     now = now or cas.ted()
     last = {r["uloha"]: r for r in conn.execute(
         "SELECT DISTINCT ON (uloha) uloha, zacatek, konec, ok, souhrn, polozky, chyby FROM beh "
@@ -427,7 +427,7 @@ def ulohy_stav(conn, now: dt.datetime | None = None) -> list[dict]:
         naveze = p["od"] if ceka and p["od"] and p["od"] > now else None
         ceka = ceka and not naveze
         out.append({
-            "id": u.name, "popis": u.popis, "rozvrh": u.rozvrh, "druh": druh, "model": u.model,
+            "id": u.name, "popis": u.popis, "rozvrh": u.rozvrh, "slovy": rozvrh.slovy(u.rozvrh) if u.rozvrh else "", "druh": druh, "model": u.model,
             "pristi": cron.parse(u.rozvrh).next(now) if u.rozvrh else None,
             "beh": b and {**b, "kdy": _hm(b["zacatek"]), "trvani": _trvani(b)},
             "pozde": bool(not druh and b and b["konec"] and now - b["konec"] > u.mezera),
@@ -483,6 +483,8 @@ STAVY = {"zadano": "Úloha čeká na plánovač, spustí ji do minuty.", "ceka":
          "zastavuje": "Úloha se zastavuje, co už je hotové, zůstane.", "nebezi": "Úloha už neběží.",
          "pozastaveno": "Úloha je pozastavená, sama se nespustí. Zapsalo se to do konfigurace.",
          "zapnuto": "Úloha se zase spouští podle rozvrhu. Zapsalo se to do konfigurace.",
+         "rozvrh": "Uloženo, nový rozvrh platí do minuty. Zapsal se do konfigurace.",
+         "nejde-rozvrh": "Rozvrh nejde ve vašem souboru změnit tlačítkem, upravte ulohy: v editoru konfigurace.",
          "nejde": "Úlohu nejde přepnout tlačítkem, upravte ulohy: v editoru konfigurace.",
          "zmeneno": "Konfiguraci mezitím někdo změnil, zkuste to znovu."}
 
@@ -518,7 +520,12 @@ def _uloha(name: str) -> dict:
 @router.get("/ulohy/{uloha}", response_class=HTMLResponse)
 def task_page(request: Request, uloha: str, stav: str = "", zaznam: str = ""):
     prihlaseny(request)
-    from ..beh import zivot
+    return _stranka_ulohy(request, uloha, stav, zaznam)
+
+
+def _stranka_ulohy(request: Request, uloha: str, stav: str = "", zaznam: str = "", vyplneno: dict | None = None, chyba: str = ""):
+    """One task; `vyplneno` and `chyba`: a schedule that could not be saved comes back as it was filled in."""
+    from ..beh import cron, rozvrh, zivot
     u = _uloha(uloha)
     logy = zivot.logy(uloha)
     nazev = zaznam or (logy[0]["nazev"] if logy else "")
@@ -526,10 +533,24 @@ def task_page(request: Request, uloha: str, stav: str = "", zaznam: str = ""):
     if zaznam and text is None:
         raise HTTPException(404)
     po = {f"{b['zacatek'].astimezone(dt.UTC):%Y%m%dT%H%M%S}.log": b for b in u["behy"]}
+    dalsi, t = [], cas.ted()
+    if u["rozvrh"] and u["druh"] != "vypnuta":
+        for _ in range(3):
+            dalsi.append(t := cron.parse(u["rozvrh"]).next(t))
+    try:
+        vychozi = _vychozi_rozvrh(uloha)
+    except (config.ConfigError, OSError):
+        vychozi = None
     return tpl.TemplateResponse(request, "admin/uloha.html", {
-        "u": u, "nazev": nazev, "text": text, "zprava": STAVY.get(stav),
+        "u": u, "nazev": nazev, "text": text, "zprava": STAVY.get(stav), "dalsi": dalsi, "pasmo": cas.pasmo().key,
         "logy": [{**x, "kdy": _hm(x["zacatek"]), "beh": po.get(x["nazev"])} for x in logy],
-    }, headers={"Cache-Control": "no-store"})
+        "R": rozvrh, "vychozi": vychozi, "pole": {**rozvrh.pole(u["rozvrh"]), **(vyplneno or {})} if vychozi else None, "chyba": chyba,
+    }, status_code=400 if chyba else 200, headers={"Cache-Control": "no-store"})
+
+
+def _vychozi_rozvrh(uloha: str) -> str | None:
+    from ..beh import ulohy
+    return ulohy.vychozi_rozvrh(config.load(), uloha)
 
 
 @router.get("/ulohy/{uloha}/zaznam/{nazev}")
@@ -572,7 +593,8 @@ def run_task(request: Request, uloha: str = Form(), odkud: str = Form("")):
     kdo = prihlaseny(request)
     _own_origin(request)
     from ..beh import pozadavky, ulohy
-    if uloha not in {u.name for u in [*_ulohy_ted()[0], *ulohy.NA_VYZADANI]}:
+    zapnute, vypnute = _ulohy_ted()
+    if uloha not in {u.name for u in [*zapnute, *ulohy.NA_VYZADANI]} | ({u.name for u in vypnute} & ulohy.RUCNE_VZDY):
         raise HTTPException(404)
     return _zpet(uloha, "zadano" if pozadavky.pridat(uloha, kdo) else "ceka", odkud)
 
@@ -613,6 +635,43 @@ def switch_task(request: Request, uloha: str = Form(), zapnout: bool = Form(), o
     return _zpet(uloha, "zapnuto" if zapnout else "pozastaveno", odkud)
 
 
+def _uloz_rozvrh(uloha: str, text: str) -> str:
+    """`ulohy: {<task>: {rozvrh}}` in the configuration, saved like any other change; the scheduler takes it
+    over within a minute. Returns the message (STAVY)."""
+    data = config.path().read_bytes()
+    try:
+        save(formular.rozvrh_ulohy(data.decode("utf-8"), uloha, text), config.otisk_dat(data))
+    except Zmeneno:
+        return "zmeneno"
+    except (formular.NejdeUpravit, config.ConfigError) as e:
+        log.warning("rozvrh úlohy %s nejde uložit: %s", uloha, e)
+        return "nejde-rozvrh"
+    return "rozvrh"
+
+
+@router.post("/ulohy/rozvrh")
+async def task_schedule(request: Request):
+    """When a task runs, from the form on its page; saving also switches a paused one on."""
+    prihlaseny(request)
+    _own_origin(request)
+    from fastapi.concurrency import run_in_threadpool
+
+    from ..beh import rozvrh
+    form = {k: str(v)[:200] for k, v in (await request.form()).items()}
+
+    def uloz():
+        uloha = form.get("uloha", "")
+        vychozi = _vychozi_rozvrh(uloha)
+        if not vychozi or uloha not in {u.name for u in sum(_ulohy_ted(), [])}:
+            raise HTTPException(404)
+        try:
+            text = vychozi if "vychozi" in form else rozvrh.z_poli({k: v for k, v in form.items() if k in rozvrh.VYCHOZI})
+        except rozvrh.Spatne as e:
+            return _stranka_ulohy(request, uloha, vyplneno={k: v for k, v in form.items() if k in rozvrh.VYCHOZI}, chyba=str(e))
+        return _zpet(uloha, _uloz_rozvrh(uloha, text), "uloha")
+    return await run_in_threadpool(uloz)
+
+
 def _nenalezeno():
     raise HTTPException(404)
 
@@ -625,8 +684,23 @@ def backups_page(request: Request, stav: str = ""):
     from .. import zaloha
     return tpl.TemplateResponse(request, "admin/zalohy.html", {
         "zalohy": [{**z, "kdy": _hm(z["kdy"]), "mb": f"{z['velikost'] / 10**6:.1f}".replace(".", ",")} for z in zaloha.seznam()],
-        "u": _uloha("zaloha"), "KEEP": zaloha.KEEP, "zprava": STAVY.get(stav),
+        "u": _uloha("zaloha"), "KEEP": zaloha.KEEP, "zprava": STAVY.get(stav), "CASTO": ZALOHY_CASTO,
     }, headers={"Cache-Control": "no-store"})
+
+
+# how often a backup is made: the choices of /admin/zalohy; anything else can be written into `ulohy:`
+ZALOHY_CASTO = {"30 2 * * *": "každý den ve 2:30", "30 2 * * 0": "jednou týdně, v neděli ve 2:30"}
+
+
+@router.post("/zalohy/rozvrh")
+def backups_schedule(request: Request, jak: str = Form()):
+    prihlaseny(request)
+    _own_origin(request)
+    if jak == "vypnuto":
+        return switch_task(request, "zaloha", False, "zalohy")
+    if jak not in ZALOHY_CASTO:
+        raise HTTPException(400)
+    return _zpet("zaloha", _uloz_rozvrh("zaloha", jak), "zalohy")
 
 
 @router.get("/zalohy/{nazev}")

@@ -9,9 +9,31 @@
   <p><a href="/admin/ulohy#{{ u.id }}">← Všechny úlohy</a></p>
   <h1>{{ u.popis }}</h1>
   {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
-  <p>{% if u.druh == "vypnuta" %}Pozastavená, sama se nespustí.{% elif u.pristi %}Příští běh {{ u.pristi.strftime("%-d. %-m. %H:%M") }}, rozvrh <code>{{ u.rozvrh }}</code>.{% else %}Spouští se jen na vyžádání.{% endif %}{% if u.model %} Ptá se jazykového modelu.{% endif %}</p>
+  <p>{% if u.druh == "vypnuta" %}Pozastavená, sama se nespustí.{% elif u.pristi %}Spouští se {{ u.slovy }}. Příště {% for d in dalsi %}{{ d.strftime("%-d. %-m. %H:%M") }}{{ ', ' if not loop.last }}{% endfor %}.{% else %}Spouští se jen na vyžádání.{% endif %}{% if u.model %} Ptá se jazykového modelu.{% endif %}</p>
   {% if u.bezi %}{{ prubeh(u) }}{% endif %}
   <div class="adm-bar">{{ akce(u, "uloha") }}</div>
+
+  {% if pole %}
+  <h2 id="rozvrh">Kdy se spouští</h2>
+  <form method="post" action="/admin/ulohy/rozvrh" class="adm-form adm-rozvrh" data-rozvrh>
+    <input type="hidden" name="uloha" value="{{ u.id }}">
+    {% if chyba %}<p class="adm-err" role="alert">{{ chyba }}</p>{% endif %}
+    <div class="adm-rozvrh-pole">
+      <div class="adm-pole"><label for="r-jak">Jak často</label><select id="r-jak" name="jak">{% for k, n in R.JAK.items() %}<option value="{{ k }}"{% if k == pole.jak %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="adm-pole" data-pro="minuty"><label for="r-po">Po kolika minutách</label><select id="r-po" name="po">{% for m in R.PO_MINUTACH %}<option{% if m|string == pole.po %} selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+      <div class="adm-pole" data-pro="hodina"><label for="r-minuta">V kolikáté minutě</label><input id="r-minuta" name="minuta" inputmode="numeric" value="{{ pole.minuta }}"></div>
+      <div class="adm-pole" data-pro="minuty hodina"><label for="r-od">Od které hodiny</label><input id="r-od" name="od" inputmode="numeric" value="{{ pole.od }}"></div>
+      <div class="adm-pole" data-pro="minuty hodina"><label for="r-do">Do které hodiny</label><input id="r-do" name="do" inputmode="numeric" value="{{ pole.do }}"></div>
+      <div class="adm-pole" data-pro="tyden"><label for="r-den-t">Který den</label><select id="r-den-t" name="den_t">{% for i in [1, 2, 3, 4, 5, 6, 0] %}<option value="{{ i }}"{% if i|string == pole.den_t %} selected{% endif %}>{{ R.DNY[i] }}</option>{% endfor %}</select></div>
+      <div class="adm-pole" data-pro="mesic"><label for="r-den-m">Kolikátý den v měsíci</label><input id="r-den-m" name="den_m" inputmode="numeric" value="{{ pole.den_m }}"></div>
+      <div class="adm-pole" data-pro="den tyden mesic"><label for="r-casy">V kolik hodin</label><input id="r-casy" name="casy" value="{{ pole.casy }}" autocomplete="off"><small>Třeba 6:15. Víc časů oddělte čárkou: 7:15, 14:15.</small></div>
+      <div class="adm-pole" data-pro="cron"><label for="r-cron">Rozvrh cron</label><input id="r-cron" name="cron" value="{{ pole.cron }}" autocomplete="off" spellcheck="false"><small>Minuta, hodina, den v měsíci, měsíc, den v týdnu.</small></div>
+    </div>
+    <div class="adm-bar"><button type="submit">Uložit rozvrh</button>
+      {% if u.rozvrh != vychozi or u.druh == "vypnuta" %}<button type="submit" name="vychozi" value="1" class="adm-druhe" formnovalidate>Vrátit výchozí: {{ R.slovy(vychozi) }}</button>{% endif %}</div>
+    <p class="adm-note">Čas je v pásmu {{ pasmo }}. {% if u.druh == "vypnuta" %}Uložením se úloha zase zapne. {% endif %}{% if u.model %}Častější běh neznamená vyšší cenu: modelu se posílá jen to, co ještě není zpracované. {% endif %}Zapíše se do konfigurace a platí do minuty.</p>
+  </form>
+  {% endif %}
 
   <h2>Poslední běh</h2>
   <div>{{ posledni(u, 50) }}</div>
