@@ -13,6 +13,7 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
+  --proti: #de091c; --proti-ink: #ad0716; /* votes against: red whatever the brand is */
   --red: #de091c;        /* city signature */
   --red-ink: #b00716;    /* red as text on white, 6.0:1 */
   --grey: #e8ecf0;       /* city surface */
@@ -138,7 +139,7 @@ sup { font-size: .7em; color: var(--muted); }
 .band .no-revoked { text-decoration-style: double; }
 .st { font-weight: 650; color: var(--ink); }
 .st-ok { color: var(--pro); }
-.st-no { color: var(--red-ink); }
+.st-no { color: var(--proti-ink); }
 .st-part { color: var(--abst); }
 
 /* seat strip */
@@ -146,7 +147,7 @@ sup { font-size: .7em; color: var(--muted); }
 .seats i { display: block; width: var(--tile); height: var(--tile); border-radius: 2px; font-style: normal; }
 .t-pro { background: var(--pro-tile); }
 /* proti carries a minus so it never depends on red vs green alone */
-.t-proti { background: linear-gradient(#fff, #fff) center / 60% 2px no-repeat, var(--red); }
+.t-proti { background: linear-gradient(#fff, #fff) center / 60% 2px no-repeat, var(--proti); }
 .t-zdrzel { background: repeating-linear-gradient(135deg, var(--abst-tile) 0 2px, #fff 2px 4px); box-shadow: inset 0 0 0 1.5px var(--abst-tile); }
 .t-nehl { box-shadow: inset 0 0 0 1.5px var(--field); background: #fff; }
 /* an empty chair: a dot where the member would sit */
@@ -163,7 +164,7 @@ sup { font-size: .7em; color: var(--muted); }
 .seats-l .t-zdrzel, .seats-l .t-nehl { color: var(--ink); }
 .seats-l .t-zdrzel { text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 .seats-l .t-off { color: var(--muted); background: radial-gradient(circle at 50% 82%, var(--field) 0 2.5px, transparent 3px); box-shadow: inset 0 0 0 1px var(--rule); }
-.seats-l .t-proti { background: linear-gradient(#fff, #fff) 50% 84% / 50% 2px no-repeat, var(--red); }
+.seats-l .t-proti { background: linear-gradient(#fff, #fff) 50% 84% / 50% 2px no-repeat, var(--proti); }
 .seats-l .t-zdrzel { background: repeating-linear-gradient(135deg, #f1d6a8 0 3px, #fff 3px 6px); box-shadow: inset 0 0 0 2px var(--abst-tile); }
 .seats-l.bare i { font-size: 0; }
 .seats-l .notch { top: -6px; bottom: -6px; width: 3px; }
@@ -203,12 +204,12 @@ sup { font-size: .7em; color: var(--muted); }
 .vote { margin: 0 0 2.4rem; }
 .vote-title { font-weight: 650; font-size: 1.05rem; margin: 0 0 .5rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: baseline; }
 .vote-out { font-size: .95rem; }
-.o-prijato { color: var(--pro); } .o-neprijato { color: var(--red-ink); } .o-none { color: var(--muted); }
+.o-prijato { color: var(--pro); } .o-neprijato { color: var(--proti-ink); } .o-none { color: var(--muted); }
 .vote-sum { margin: .2rem 0 .7rem; color: var(--ink-2); }
 .rollcall { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1rem; margin: 0; }
 .rollcall dt { font-weight: 650; }
 .rollcall dd { margin: 0; color: var(--ink-2); line-height: 1.9; }
-.rc-pro { color: var(--pro); } .rc-proti { color: var(--red-ink); } .rc-zdrzel { color: var(--abst); }
+.rc-pro { color: var(--pro); } .rc-proti { color: var(--proti-ink); } .rc-zdrzel { color: var(--abst); }
 .rc-nehlasoval, .rc-omluven, .rc-nepritomen { color: var(--muted); }
 .raw { margin-top: .6rem; font-size: .9rem; color: var(--muted); }
 .raw summary { cursor: pointer; }
@@ -248,7 +249,7 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .ledger td a:hover { text-decoration: underline; }
 .inferred { text-decoration: underline dotted 1.5px var(--muted); text-underline-offset: .2em; cursor: help; }
 .choice { font-weight: 650; }
-.c-pro { color: var(--pro); } .c-proti { color: var(--red-ink); } .c-zdrzel { color: var(--abst); } .c-nehlasoval { color: var(--muted); }
+.c-pro { color: var(--pro); } .c-proti { color: var(--proti-ink); } .c-zdrzel { color: var(--abst); } .c-nehlasoval { color: var(--muted); }
 
 .empty { background: var(--grey); padding: 1.2rem 1.4rem; max-width: 68ch; }
 .pager { display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 0; }
@@ -307,7 +308,7 @@ footer p { max-width: 80ch; }
 .club-people { list-style: none; margin: 0; padding: 0; columns: 2 16rem; column-gap: 2rem; }
 .club-people li { break-inside: avoid; padding: .3rem 0 .45rem; }
 @media (max-width: 640px) { .club { grid-template-columns: 1fr; } .club-people li { border-bottom: 1px solid var(--grey); } }
-.seats-l.bare .t-proti { background: linear-gradient(#fff, #fff) center / 50% 3px no-repeat, var(--red); }
+.seats-l.bare .t-proti { background: linear-gradient(#fff, #fff) center / 50% 3px no-repeat, var(--proti); }
 .seats-l.bare .t-off { background: radial-gradient(circle, var(--field) 0 2.5px, transparent 3px); }
 
 /* big number in the band: underlines collide with the h1 below, so partial states are
