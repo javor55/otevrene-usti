@@ -1,0 +1,24 @@
+{#- One meeting's votes in their order (petka.zastupitele.web.jednani_page). -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% from "zastupitele/_zast.html" import vysledek, soucty, policka, odkud %}
+{% set n = j.hlasovani|length %}
+{% block title %}{{ j.organ_nazev }}, {{ j.cislo }}. jednání {{ j.datum|d }}: hlasování{% endblock %}
+{% block hero %}{% set lead %}{{ j.organ_nazev }}. {% if n %}{{ n }} hlasování, na každém řádku políčko za každého člena.{% endif %} <a href="{{ j.url }}">Původní dokument</a>{% if j.video %}, <a href="{{ j.video }}">videozáznam</a>{% endif %}{% endset %}{{ band(j.cislo ~ '. jednání ' ~ j.datum|d, lead, tabs=section_tabs(request.url.path), label='Zastupitelé') }}{% endblock %}
+{% block main %}
+{% if j.poznamka or not n %}<div class="empty"><p>{% if j.poznamka %}Město k tomuto jednání hlasování podle jmen nezveřejnilo a uvádí: „{{ j.poznamka }}“{% else %}K tomuto jednání hlasování nemáme.{% endif %}</p></div>{% endif %}
+{% if j.vynechano %}<p class="note">{{ j.vynechano }} hlasování vynecháváme: jména v dokumentu nesedí se součty. Podívejte se do <a href="{{ j.url }}">původního dokumentu</a>.</p>{% endif %}
+{% if n %}
+<p class="legend"><span><i class="t-pro"></i>pro</span><span><i class="t-proti"></i>proti</span><span><i class="t-zdrzel"></i>zdrželi se</span><span><i class="t-off"></i>nehlasovali nebo chyběli</span><span>čárka: k přijetí je potřeba {{ kvorum(j.organ) }} hlasů</span></p>
+<ol class="zs-hlasovani">
+  {% for h in j.hlasovani %}
+  <li{% if h.procedurni %} class="zs-proc"{% endif %}>
+    <h2><a href="/radnice/zastupitele/hlasovani/{{ j.id }}/{{ h.poradi }}">{{ h.nazev }}</a></h2>
+    {{ policka(h, ORGANY[j.organ].mandatu, kvorum(j.organ)) }}
+    <p class="row-meta">{% if h.bod %}Bod {{ h.bod }} · {% endif %}{{ vysledek(h) }} · {{ soucty(h) }}</p>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+{{ odkud(zdroj_url, zdroj_web, stav) }}
+{% endblock %}

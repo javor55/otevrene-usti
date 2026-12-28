@@ -47,6 +47,7 @@ Všechny sekce fungují v kterémkoli městě. Co nechcete, vypnete (`sekce: {uz
 | Místa | OpenStreetMap | nic (`uzemi.obec.nazev`, `mapa.max`) |
 | Úřední deska pro lidi | zdroje desek | `sekce.uredni-deska.zdroje` (krok 6); karty pro lidi jen s `ANTHROPIC_API_KEY`, bez něj se úloha `deska-karty` přeskočí |
 | Usnesení | dokumenty orgánů | `organy` se `zapisy` (krok 4) |
+| Zastupitelé | stránky a PDF orgánů | `organy[].clenove` ([ZDROJE.md, kap. 10](ZDROJE.md#10-zastupitelé-kdo-tam-je-a-jak-hlasuje)); bez něj stránka ukáže, co je v zápisech s hlasováním |
 | Vlastní sekce, aktuality, zakázky… | zdroje | `zdroje` (krok 7) |
 
 ## 4. Orgány a usnesení

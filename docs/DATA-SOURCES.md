@@ -7,6 +7,7 @@ Vlastní zdroje (aktuality, seznamy, mapy, cokoli s API nebo souborem) popisuje 
 | Sekce | Zdroj | Vlastník | Co je potřeba | Hlavní vada |
 |---|---|---|---|---|
 | [Usnesení](#usnesení) | PDF zápisů a usnesení na webu úřadu | obec, obvody | adresy stránek v `organy` | jen PDF, jmenovité hlasování často chybí |
+| [Zastupitelé](#zastupitelé) | stránky a PDF orgánů na webu úřadu | obec | `organy[].clenove` | každé město má dokument s hlasováním v jiném tvaru |
 | [Úřední deska](#úřední-deska) | export OFN, RSS nebo stránka desky | obec, obvody | zdroje v `sekce.uredni-deska.zdroje` | oznámení nemá místo ani obec |
 | [Rozpočet](#rozpočet) | Monitor státní pokladny | Ministerstvo financí | IČO obce | bez dodavatelů a faktur |
 | [Uzavírky](#uzavírky) | NDIC, DATEX II | ŘSD | předplatné (zdarma), `NDIC_*` v `.env` | jen to, co se do NDIC hlásí |
@@ -16,6 +17,14 @@ Vlastní zdroje (aktuality, seznamy, mapy, cokoli s API nebo souborem) popisuje 
 | [Ankety](#ankety) | vlastní data portálu | provozovatel | nic | – |
 
 Konkrétní města: [Ústí nad Labem](ZDROJE-USTI.md), v archivu [Pardubice V](archiv/zdroje-pardubice.md).
+
+## Zastupitelé
+
+- **Odkud:** `organy[].clenove`: stránka se složením, PDF s hlasováním podle jmen, PDF s tabulkou účasti, videa a výbory
+  ([ZDROJE.md, kap. 10](ZDROJE.md#10-zastupitelé-kdo-tam-je-a-jak-hlasuje); `src/petka/zastupitele`).
+- **Zpracování:** čte program, ne jazykový model. Hlasování se ukáže, jen když jména sedí se součty v dokumentu.
+- **Vady:** starší dokumenty Ústí nechávají u jména prázdno a neříkají, jestli člověk chyběl, nebo nehlasoval (web píše „bez hlasu“).
+  Rada hlasování podle jmen nezveřejňuje.
 
 ## Usnesení
 

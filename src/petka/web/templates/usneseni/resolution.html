@@ -49,7 +49,7 @@
     {% endif %}
 
     <h2>Hlasování</h2>
-    {% for v in r.votes %}{{ vote(v, r.organ or r.body, r.votes|length > 1) }}{% else %}<p class="note">{% if r.status == 'prijato' %}Dokument, ze kterého usnesení máme, hlasování neuvádí: obsahuje jen přijatá usnesení. Jak kdo hlasoval, tu proto není.{% else %}K usnesení se v zápisu nenašlo hlasování.{% endif %}</p>{% endfor %}
+    {% for v in r.votes %}{{ vote(v, r.organ or r.body, r.votes|length > 1) }}{% else %}<p class="note">{% if zast %}{{ zast.pro }} pro, {{ zast.proti }} proti, {{ zast.zdrzel }} se zdrželo. <a href="/radnice/zastupitele/hlasovani/{{ zast.zasedani }}/{{ zast.poradi }}">Jak hlasovali jednotliví zastupitelé</a>. Hlasování jsme k usnesení přiřadili podle data a názvu bodu.{% elif r.status == 'prijato' %}Dokument, ze kterého usnesení máme, hlasování neuvádí: obsahuje jen přijatá usnesení. Jak kdo hlasoval, tu proto není.{% else %}K usnesení se v zápisu nenašlo hlasování.{% endif %}</p>{% endfor %}
     {% if r.votes %}<p class="note"><sup>*</sup> Zápisy jmenují jen ty, kdo hlasovali jinak než většina. Ostatní přítomní jsou dopočítaní ze součtů. <a href="/radnice/usneseni/metodika">Jak to počítáme</a></p>{% endif %}
   </div>
 

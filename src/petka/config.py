@@ -211,11 +211,7 @@ class Zapisy(_Model):
     @field_validator("vzor")
     @classmethod
     def _vzor(cls, v):
-        if v:
-            missing = {"num", "d", "m", "y"} - set(_regex(v).groupindex)
-            if missing:
-                raise ValueError(f"vzor potřebuje skupiny (?P<num>…), (?P<d>…), (?P<m>…), (?P<y>…); chybí {', '.join(sorted(missing))}")
-        return v
+        return _vzor_jednani(v) if v else v
 
     @field_validator("cislo")
     @classmethod
@@ -223,6 +219,49 @@ class Zapisy(_Model):
         if v:
             _regex(v)
         return v
+
+
+class Dokumenty(_Model):
+    """Links on pages, one document (or video) per meeting; its title gives the number and the day."""
+    stranky: list[str] = Field(min_length=1, description="Stránky s odkazy (i archiv).")
+    odkazy: str = Field("a[href]", description="CSS selektor odkazů.")
+    vzor: str = Field(description="Regulární výraz nad textem odkazu se skupinami num (číslo jednání), d, m, y (datum). "
+                                  "Odkazy, které mu neodpovídají, se přeskočí.")
+
+    @field_validator("vzor")
+    @classmethod
+    def _vzor(cls, v):
+        return _vzor_jednani(v)
+
+
+class Vybory(_Model):
+    """Committees: a page linking one page per committee with a table „předseda: | jméno“."""
+    stranka: str = Field(description="Stránka s odkazy na výbory.")
+    odkazy: str = Field(description="CSS selektor odkazů na jednotlivé výbory; text odkazu je název výboru.")
+    radky: str = Field("table tr", description="CSS selektor řádků: v první buňce funkce, v druhé jména pod sebou.")
+
+
+class Clenove(_Model):
+    """Who sits in an organ and how they vote (petka.zastupitele)."""
+    stranka: str = Field(description="Stránka se složením orgánu.")
+    skupina: str = Field("h2, h3", description="CSS selektor nadpisu skupiny: u zastupitelstva strana, u rady funkce. Jména pod ním do ní patří.")
+    jmeno: str = Field("strong", description="CSS selektor jména.")
+    nazvy: dict[str, str] = Field(default_factory=dict,
+                                  description="Jak skupinu psát na webu, když ji město píše jinak: „Náměstci primátora“: „náměstek primátora“, "
+                                              "„VÚ+ZLS“: „Vaše Ústí s podporou Za lepší Střekov“.")
+    jmena: dict[str, str] = Field(default_factory=dict,
+                                  description="Jeden člověk pod dvěma jmény (změna příjmení): starší jméno: nynější, bez titulů.")
+    hlasovani: Dokumenty | None = Field(None, description="PDF s hlasováním podle jmen, jedno za jednání.")
+    ucast: str | None = Field(None, description="PDF s tabulkou účasti na jednáních.")
+    videa: Dokumenty | None = Field(None, description="Videozáznamy jednání.")
+    vybory: Vybory | None = None
+
+
+def _vzor_jednani(v: str) -> str:
+    missing = {"num", "d", "m", "y"} - set(_regex(v).groupindex)
+    if missing:
+        raise ValueError(f"vzor potřebuje skupiny (?P<num>…), (?P<d>…), (?P<m>…), (?P<y>…); chybí {', '.join(sorted(missing))}")
+    return v
 
 
 def _regex(v: str) -> re.Pattern:
@@ -242,6 +281,7 @@ class Organ(_Model):
     druh: Literal["zastupitelstvo", "rada"] | None = Field(
         None, description="Zastupitelstvo, nebo rada; výchozí podle id (z…, r…).")
     zapisy: Zapisy | None = Field(None, description="Kde orgán zveřejňuje zápisy a usnesení (sběr dokumentů).")
+    clenove: Clenove | None = Field(None, description="Kdo v orgánu je, jak hlasuje a jak chodí na jednání (stránka Zastupitelé).")
 
     @property
     def typ(self) -> str:
@@ -338,6 +378,10 @@ class Config(_Model):
     def hlasovani(self) -> bool:
         """Whether some organ publishes who voted how (not only the list of adopted resolutions, `zapisy.cislo`)."""
         return any(not o.zapisy.cislo for o in self.organy if o.zapisy)
+
+    def zastupitele(self) -> bool:
+        """Whether an organ says where its members are (`organy[].clenove`), so the page Zastupitelé comes from there."""
+        return any(o.clenove for o in self.organy)
 
     def sekce_zapnuta(self, slug: str) -> bool:
         s = self.sekce.get(slug)

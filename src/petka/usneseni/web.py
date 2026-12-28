@@ -52,8 +52,8 @@ def home(request: Request, q: str = "", rezim: str = "hybrid", organ: str = "",
     stav = stav or "usneseni"
     razeni = razeni or "datum"
     # empty <select> options arrive as "" – treat anything non-numeric as "any year"
-    rok = int(rok) if rok.strip().isdigit() else None
-    strana = max(1, int(strana)) if strana.strip().isdigit() else 1
+    rok = int(rok) if rok.strip().isdecimal() else None
+    strana = max(1, int(strana)) if strana.strip().isdecimal() else 1
     organy_, vse = _organ(request, organ)
     f = _filters(organy_, rok, tema, druh, stav, clen, volba)
     per = 20
@@ -88,7 +88,7 @@ def meeting_page(request: Request, mid: str):
 @pages.get("/mapa", response_class=HTMLResponse)
 def map_page(request: Request, organ: str = "", rok: str = "", tema: str = "", stav: str = ""):
     stav = stav or "usneseni"
-    rok_i = int(rok) if rok.strip().isdigit() else None
+    rok_i = int(rok) if rok.strip().isdecimal() else None
     params = {k: v for k, v in {"organ": _organ(request, organ)[0], "rok": rok_i or "", "tema": tema, "stav": stav}.items() if v}
     return tpl.TemplateResponse(request, "usneseni/map.html", {
         "f": {"organ": organ, "rok": rok_i, "tema": tema, "stav": stav},
@@ -154,7 +154,7 @@ def member_page(request: Request, mid: str, odlisne: bool = False, strana: str =
     m = queries.member(mid)
     if not m:
         raise HTTPException(404)
-    strana = max(1, int(strana)) if strana.strip().isdigit() else 1
+    strana = max(1, int(strana)) if strana.strip().isdecimal() else 1
     votes = queries.member_votes(mid, dissent_only=odlisne, procedural=False,
                                  limit=MEMBER_PER_PAGE, offset=(strana - 1) * MEMBER_PER_PAGE)
     total = votes[0]["total"] if votes else 0
@@ -264,7 +264,16 @@ def resolution_page(request: Request, uid: str):
     r = queries.resolution(uid)
     if not r:
         raise HTTPException(404)
-    return tpl.TemplateResponse(request, "usneseni/resolution.html", {"r": r, "vocab": vocab()})
+    return tpl.TemplateResponse(request, "usneseni/resolution.html", {"r": r, "vocab": vocab(), "zast": _zast_hlasovani(r)})
+
+
+def _zast_hlasovani(r: dict) -> dict | None:
+    """The vote by name behind a resolution whose document has none (petka.zastupitele)."""
+    from ..sections import enabled
+    if r["votes"] or not enabled("zastupitele"):
+        return None
+    from ..zastupitele import queries as z
+    return z.hlasovani_k(r["organ"], r["date"], r["agenda_title"])
 
 
 def opendata_files() -> list[str]:
@@ -297,7 +306,7 @@ def api_search(q: str = "", mode: str = Query("hybrid", pattern="^(hybrid|fullte
 @api.get("/places.geojson")
 def api_places(organ: str = "", rok: str = "", tema: str = "", stav: str = "usneseni"):
     """Places of resolutions (parcels, addresses, streets) as GeoJSON; same filters as the site."""
-    rok_i = int(rok) if rok.strip().isdigit() else None
+    rok_i = int(rok) if rok.strip().isdecimal() else None
     f = _filters(organ, rok_i, tema, "", stav, "", "")
     return JSONResponse(queries.places_geojson(f), media_type="application/geo+json",
                         headers={"Cache-Control": "public, max-age=600"})

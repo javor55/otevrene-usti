@@ -1,0 +1,32 @@
+{#- Shared bits of the pages Zastupitelé: the result of a vote, its tiles, a person's vote, the last block. -#}
+{% from "_portal.html" import source %}
+{% macro vysledek(h) %}<b class="{{ 'o-prijato' if h.prijato else 'o-neprijato' }}">{{ 'prošlo' if h.prijato else 'neprošlo' }}</b>{% endmacro %}
+
+{% macro soucty(h) %}{{ h.pro }} pro, {{ h.proti }} proti, {{ h.zdrzel }} {{ 'se zdržel(a)' if h.zdrzel == 1 else ('se zdrželi' if 2 <= h.zdrzel <= 4 else 'se zdrželo') }}{% endmacro %}
+
+{% macro hlas(x, HLAS) %}<span class="choice c-{{ x }}">{{ HLAS[x] }}</span>{% endmacro %}
+
+{#- One tile per seat, as elsewhere on the portal; the notch is what was needed. -#}
+{% macro policka(h, mandatu, potreba) %}
+{% set zbyva = [mandatu - h.pro - h.proti - h.zdrzel, 0]|max %}
+<span class="seats zs-seats" style="--n: {{ mandatu }}; --q: {{ potreba }}" aria-hidden="true">
+  {%- for _ in range(h.pro) %}<i class="t-pro"></i>{% endfor %}{% for _ in range(h.proti) %}<i class="t-proti"></i>{% endfor %}{% for _ in range(h.zdrzel) %}<i class="t-zdrzel"></i>{% endfor %}{% for _ in range(zbyva) %}<i class="t-off"></i>{% endfor -%}
+  <b class="notch"></b>
+</span>
+{% endmacro %}
+
+{% macro den_a_bod(h) %}{{ h.datum|d }}{% if h.bod %}, bod {{ h.bod }}{% endif %}{% endmacro %}
+
+{% macro obdobi_volba(vse, t) %}{% if vse|length > 1 %}
+<p class="term-pick">Volební období: {% for x in vse %}{% if x == t %}<b aria-current="page">{{ x|replace('-', '–') }}</b>{% else %}<a href="?obdobi={{ x }}">{{ x|replace('-', '–') }}</a>{% endif %}{{ ' ' if not loop.last }}{% endfor %}</p>
+{% endif %}{% endmacro %}
+
+{% macro strankovani(strana, stran, celkem, dotaz='') %}{% if stran > 1 %}
+<nav class="pager" aria-label="Stránkování">
+  {% if strana > 1 %}<a class="more" href="?{{ dotaz }}strana={{ strana - 1 }}">Předchozí hlasování</a>{% else %}<span></span>{% endif %}
+  <span>{{ strana }} / {{ stran }} <small class="muted">({{ celkem }} hlasování)</small></span>
+  {% if strana < stran %}<a class="more" href="?{{ dotaz }}strana={{ strana + 1 }}">Další hlasování</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}{% endmacro %}
+
+{% macro odkud(zdroj_url, zdroj_web, stav) %}{% call source(stav) %}Složení orgánů, hlasování podle jmen i účast na jednáních přebíráme z dokumentů na <a href="{{ zdroj_url }}">{{ zdroj_web }}</a>. Hlasování čte program, ne jazykový model, a ukáže ho jen tehdy, když jména sedí se součty v dokumentu. Závazný je vždy původní dokument.{% if SECTION_ON('zdroje') %} Přesné adresy jsou v části <a href="/zdroje#zastupitele">Odkud jsou data</a>.{% endif %} Totéž jako data: <a href="/api/v1/zastupitele">JSON</a>.{% endcall %}{% endmacro %}

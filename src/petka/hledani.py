@@ -60,6 +60,20 @@ def _usneseni(q: str, volne: bool) -> dict:
                        "den": h.row["date"], "zdroj": kdo(h.row)} for h in hits]}
 
 
+def _zastupitele(q: str) -> dict:
+    """Members by name, then votes by the title of their point."""
+    from urllib.parse import urlencode
+
+    from .zastupitele import queries
+    lide, rows = queries.najit_osoby(q), queries.hledat(q, limit=UKAZKA)
+    return {"id": "zastupitele", "nazev": "Zastupitelé a hlasování", "pocet": len(lide) + (rows[0]["celkem"] if rows else 0),
+            "vse": "/radnice/zastupitele/hlasovani?" + urlencode({"q": q}),
+            "radky": [{"nazev": x["jmeno"], "text": "", "url": f"/radnice/zastupitele/{x['id']}", "den": None,
+                       "zdroj": f"Zastupitelstvo {x['obdobi'].replace('-', '–')}" if x["obdobi"] else "Zastupitelstvo"} for x in lide]
+            + [{"nazev": h["nazev"], "text": "", "url": f"/radnice/zastupitele/hlasovani/{h['zasedani']}/{h['poradi']}", "den": h["datum"],
+                "zdroj": f"Hlasování, {'prošlo' if h['prijato'] else 'neprošlo'}"} for h in rows]}
+
+
 def _zpravy(q: str, strana: int, na_stranu: int) -> dict:
     """The sources' records; the boards of the úřední deska are a group of their own."""
     from urllib.parse import urlencode
@@ -95,6 +109,7 @@ def hledej(q: str, obvod: str) -> tuple[list[dict], list[dict], bool, list[str]]
     for volne in (False, True):
         kde = [("Úřední deska", _deska, q, volne)] if enabled("uredni-deska") else []
         kde += [("Usnesení", _usneseni, q, volne)] if enabled("usneseni") else []
+        kde += [("Zastupitelé a hlasování", _zastupitele, q)] if enabled("zastupitele") and tsquery(q) and not volne else []
         # words like „rada“ alone are no query for the records: everything would match
         if any(z.zapnuto for z in config.get().zdroje) and enabled("zdroje") and tsquery(q) and not volne:
             kde.append(("Zprávy a další zdroje", _zpravy, q, 1, UKAZKA))

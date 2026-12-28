@@ -1,0 +1,57 @@
+{#- One member (petka.zastupitele.web.osoba_page): what they hold, how they vote, how they attend. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% from "zastupitele/_zast.html" import vysledek, soucty, hlas, den_a_bod, strankovani, odkud %}
+{% set m0 = o.mandaty[0] if o.mandaty else None %}
+{% set ted = o.mandaty|selectattr('soucasny')|list %}
+{% set zm = (ted or o.mandaty)|rejectattr('rada')|first %}
+{% set rm = ted|selectattr('rada')|first %}
+{% block title %}{{ o.jmeno }}: jak hlasuje{% endblock %}
+{% block description %}{{ o.jmeno }}: hlasování, účast na jednáních a funkce v orgánech {{ TOWN.gen }}.{% endblock %}
+{% block hero %}{% set lead %}{% if zm %}{{ zm.skupina }}{% endif %}{% if rm %}{{ ', ' if zm }}{{ rm.skupina }}{% endif %}{% if not ted %}{{ '. ' }}V zastupitelstvu teď není{{ ', období ' ~ m0.obdobi|replace('-', '–') if m0 }}{% endif %}.{% endset %}{{ band(o.jmeno, lead, tabs=section_tabs(request.url.path), label='Zastupitelé') }}{% endblock %}
+{% block main %}
+<div class="detail">
+  <div class="detail-main">
+    {% if o.souhrn %}
+    <nav class="switch" aria-label="Která hlasování">
+      {% for k, nazev in CO %}<a href="?{{ 'hlasy=' ~ k if k != 'vecna' }}"{% if k == co %} aria-current="page"{% endif %}>{{ nazev }}</a>{% endfor %}
+    </nav>
+    {% if co == 'jinak' %}<p class="note">Jen případy, kdy návrh prošel proti tomuto hlasu (proti nebo zdržení), nebo neprošel, i když hlas byl pro. Bez procedurálních hlasování.</p>
+    {% elif co == 'vecna' %}<p class="note">Bez procedurálních hlasování (program, komise, ukončení rozpravy).</p>{% endif %}
+    <table class="ledger">
+      <caption class="sr">Hlasování: {{ o.jmeno }}</caption>
+      <thead><tr><th scope="col">Kdy</th><th scope="col">O čem</th><th scope="col">Hlas</th><th scope="col">Dopadlo</th></tr></thead>
+      <tbody>
+      {% for h in rows %}
+      <tr>
+        <td class="nowrap">{{ h.datum|d }}</td>
+        <td><a href="/radnice/zastupitele/hlasovani/{{ h.zasedani }}/{{ h.poradi }}">{{ h.nazev }}</a></td>
+        <td class="nowrap" data-label="Hlas">{{ hlas(h.hlas, HLAS) }}</td>
+        <td class="zs-dopadlo" data-label="Dopadlo">{{ vysledek(h) }} <small class="muted">({{ h.pro }} pro, {{ h.proti }} proti)</small></td>
+      </tr>
+      {% else %}<tr><td colspan="4">Žádné takové hlasování.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {{ strankovani(strana, stran, celkem, 'hlasy=' ~ co ~ '&' if co != 'vecna' else '') }}
+    {% else %}<div class="empty"><p>Hlasování podle jmen k tomuto člověku nemáme.</p></div>{% endif %}
+  </div>
+  <aside class="detail-side">
+    <h2 class="side-h">Funkce</h2>
+    <ul class="plain">{% for m in o.mandaty %}<li>{{ m.obdobi|replace('-', '–') }}: {{ 'rada' if m.rada else 'zastupitelstvo' }}{% if m.skupina %}, {{ m.skupina }}{% endif %}</li>{% endfor %}</ul>
+    {% set zmeny = o.kluby|groupby('obdobi')|selectattr('list')|list %}
+    {% for g in zmeny if g.list|length > 1 %}<p class="note">V období {{ g.grouper|replace('-', '–') }} klub uvedený u hlasování: {% for k in g.list %}{{ k.klub }} (od {{ k.od|d }}){{ ', ' if not loop.last }}{% endfor %}.</p>{% endfor %}
+    {% if o.vybory %}<h2 class="side-h">Výbory</h2>
+    <ul class="plain">{% for v in o.vybory %}<li><a href="{{ v.url }}">{{ v.vybor }}</a>, {{ v.funkce }}</li>{% endfor %}</ul>{% endif %}
+    {% set byl = o.mandaty|selectattr('jednani')|list %}
+    {% if byl %}<h2 class="side-h">Účast na jednáních</h2>
+    <dl class="zs-cisla">{% for m in byl %}<dt>{{ 'Rada' if m.rada else 'Zastupitelstvo' }} {{ m.obdobi|replace('-', '–') }}</dt><dd><b>{{ m.ucast }} z {{ m.jednani }}</b> ({{ (100 * m.ucast / m.jednani)|round|int }} %)</dd>{% endfor %}</dl>
+    <p class="note">Podle tabulky města, od začátku mandátu. <a href="/radnice/zastupitele/ucast">Všichni v tabulce</a></p>{% endif %}
+    {% for s in o.souhrn %}
+    <h2 class="side-h">Hlasy {{ s.obdobi|replace('-', '–') }}</h2>
+    <dl class="zs-cisla">{% for k in PORADI if s[k] %}<dt>{{ HLAS[k] }}</dt><dd><b>{{ s[k] }}</b></dd>{% endfor %}<dt>celkem</dt><dd>{{ s.celkem }}</dd></dl>
+    {% endfor %}
+    {% if o.souhrn|selectattr('bez')|list %}<p class="note">„Bez hlasu“: dokument u jména hlas neuvádí a neříká proč.</p>{% endif %}
+  </aside>
+</div>
+{{ odkud(zdroj_url, zdroj_web, stav) }}
+{% endblock %}

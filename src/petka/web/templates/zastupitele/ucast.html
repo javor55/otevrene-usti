@@ -1,0 +1,29 @@
+{#- Attendance by the town's own table, everybody by surname: no ranking (petka.zastupitele.web.ucast_page). -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% from "zastupitele/_zast.html" import obdobi_volba, odkud %}
+{% block title %}Účast zastupitelů na jednáních {{ t|replace('-', '–') }}{% endblock %}
+{% block description %}Na kolika jednáních zastupitelstva a rady {{ TOWN.gen }} kdo byl, podle tabulky města.{% endblock %}
+{% block hero %}{{ band('Účast na jednáních', 'Na kolika jednáních kdo byl, podle tabulky, kterou vede město.', tabs=section_tabs(request.url.path), label='Zastupitelé') }}{% endblock %}
+{% block main %}
+{{ obdobi_volba(obdobi, t) }}
+<p class="note">Počítají se jednání od začátku mandátu, kdo nastoupil později, má jich méně. Seřazeno podle příjmení. Čísla neříkají, proč někdo chyběl, a v dlouhém jednání se dá i přijít později.</p>
+{% for c in casti %}
+<section class="year">
+  <h2 class="year-no">{{ c.organ.nazev }}</h2>
+  {% set hlasy = c.radky|selectattr('hlasovani')|list %}
+  <table class="ledger rank zs-ucast">
+    <caption class="sr">Účast: {{ c.organ.nazev }}</caption>
+    <thead><tr><th scope="col">Kdo</th><th scope="col" class="num-cell">Byl(a) na jednáních</th><th scope="col" class="rank-bar-h"><span class="sr">Graf</span></th>{% if hlasy %}<th scope="col">Hlas u hlasování</th>{% endif %}</tr></thead>
+    <tbody>{% for r in c.radky %}{% set pct = 100 * r.ucast / r.jednani %}
+    <tr>
+      <td><a href="/radnice/zastupitele/{{ r.osoba }}">{{ r.jmeno }}</a>{% if r.skupina and not r.rada %}<br><small class="muted">{{ r.skupina }}</small>{% endif %}</td>
+      <td class="num-cell nowrap"><b>{{ r.ucast }} z {{ r.jednani }}</b><br><small class="muted">{{ pct|round|int }} %</small></td>
+      <td class="rank-bar-c" aria-hidden="true"><span class="rank-bar"><i style="width: {{ pct|round(1) }}%"></i></span></td>
+      {% if hlasy %}<td class="nowrap"{% if r.hlasovani %} data-label="hlas u hlasování"{% endif %}>{% if r.hlasovani %}{{ r.hlasoval }} z {{ r.hlasovani }}{% endif %}</td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% else %}<div class="empty"><p>Tabulku účasti pro toto období nemáme.</p></div>{% endfor %}
+{{ odkud(zdroj_url, zdroj_web, stav) }}
+{% endblock %}

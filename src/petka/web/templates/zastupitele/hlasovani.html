@@ -1,0 +1,33 @@
+{#- Votes: a search over all of them, else the meetings (petka.zastupitele.web.hlasovani_page). -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, search_box %}
+{% from "zastupitele/_zast.html" import vysledek, soucty, den_a_bod, strankovani, odkud %}
+{% block title %}{{ 'Hlasování: ' ~ dotaz if dotaz else 'Jak zastupitelé hlasovali' }}{% endblock %}
+{% block description %}Každé hlasování zastupitelstva {{ TOWN.gen }}, jak dopadlo a jak hlasovali jednotliví zastupitelé.{% endblock %}
+{% block hero %}{% call band('Jak zastupitelé hlasovali', 'Každé hlasování s výsledkem a se jmény.', tabs=section_tabs(request.url.path), label='Zastupitelé') %}{{ search_box('zh-q', '/radnice/zastupitele/hlasovani', 'Hledat v hlasováních', 'Třeba divadlo nebo prodej pozemku', dotaz) }}{% endcall %}{% endblock %}
+{% block main %}
+{% if dotaz %}
+<h2>{% if celkem %}{{ celkem }} {{ 'hlasování' }} se slovy „{{ dotaz }}“{% else %}Nic takového{% endif %}</h2>
+{% if nalezena %}
+<table class="ledger">
+  <caption class="sr">Nalezená hlasování</caption>
+  <thead><tr><th scope="col">Kdy</th><th scope="col">O čem</th><th scope="col">Výsledek</th></tr></thead>
+  <tbody>{% for h in nalezena %}<tr><td class="nowrap">{{ h.datum|d }}</td><td><a href="/radnice/zastupitele/hlasovani/{{ h.zasedani }}/{{ h.poradi }}">{{ h.nazev }}</a></td><td data-label="">{{ vysledek(h) }} <small class="muted">({{ soucty(h) }})</small></td></tr>{% endfor %}</tbody>
+</table>
+{{ strankovani(strana, stran, celkem, 'q=' ~ dotaz|urlencode ~ '&') }}
+{% else %}<p>Hledá se v názvech bodů, tak jak je píše město. Zkuste jiné nebo kratší slovo.</p>{% endif %}
+<p><a class="more" href="/radnice/zastupitele/hlasovani">Všechna jednání</a></p>
+{% else %}
+{% for obdobi, jednani in podle.items() %}
+<section class="year">
+  <h2 class="year-no">{{ obdobi|replace('-', '–') }}</h2>
+  <table class="ledger zs-jednani">
+    <caption class="sr">Jednání v období {{ obdobi|replace('-', '–') }}</caption>
+    <thead><tr><th scope="col">Kdy</th><th scope="col">Jednání</th><th scope="col">Hlasování</th></tr></thead>
+    <tbody>{% for z in jednani %}<tr><td class="nowrap">{{ z.datum|d }}</td><td><a href="/radnice/zastupitele/hlasovani/{{ z.id }}">{{ z.cislo }}. jednání{% if podle.values()|first and ORGANY|length and jednani|map(attribute='organ')|unique|list|length > 1 %} – {{ z.organ_nazev }}{% endif %}</a></td><td data-label="">{% if z.hlasovani %}{{ z.hlasovani }}{% if z.neproslo %} <small class="muted">z toho {{ z.neproslo }} {{ 'věcný návrh neprošel' if z.neproslo == 1 else ('věcné návrhy neprošly' if z.neproslo < 5 else 'věcných návrhů neprošlo') }}</small>{% endif %}{% else %}<span class="muted">nejsou k dispozici</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% else %}<div class="empty"><p>Hlasování se teprve stahují z webu města.</p></div>{% endfor %}
+{% endif %}
+{{ odkud(zdroj_url, zdroj_web, stav) }}
+{% endblock %}

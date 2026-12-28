@@ -67,7 +67,7 @@ def _check(token: str) -> str:
 
 
 def _year(rok: str, ys: list[int]) -> int:
-    return int(rok) if rok.isdigit() and int(rok) in ys else ys[-1]
+    return int(rok) if rok.isdecimal() and int(rok) in ys else ys[-1]
 
 
 def _clen(request: Request) -> str:
@@ -269,7 +269,7 @@ def indicator(request: Request, token: str, orj: str, ukazatel: str = "", rok: s
                             "lines": [x for u in us for x in u["lines"]]}
     if not found:
         raise HTTPException(404)
-    year = int(rok) if rok.isdigit() and int(rok) in found else max(found)
+    year = int(rok) if rok.isdecimal() and int(rok) in found else max(found)
     f = found[year]
     unit, fmt = ("mil. Kč", q.mil) if max(max(v["r"], v["a"]) for v in found.values()) >= 2000 else ("tis. Kč", q.tis)
     series, ticks = q.columns([{"year": y, "r": v["r"], "a": v["a"]} for y, v in found.items()], sorted(found), 220, fmt)
@@ -316,7 +316,7 @@ def area(request: Request, token: str, par: str, rok: str = "", polozka: str = "
         now=cur.get(par, (0, 0, "")), share=q.pct(cur.get(par, (0,))[0], total), describe=q.describe,
         kinds=names.ITEM_KIND, about=names.ABOUT.get(par), in_kap=in_kap,
         # without JS a položka's link opens its years here (?polozka=); with JS rozbal.js fetches item_part
-        open_item=_item(par, int(polozka), ys) if polozka.isdigit() else None))
+        open_item=_item(par, int(polozka), ys) if polozka.isdecimal() else None))
 
 
 @pages.get("/oblasti/{par}/polozka/{item}", response_class=HTMLResponse)
@@ -338,7 +338,7 @@ def invoice_list(request: Request, token: str, rok: str = "", oblast: str = "", 
     base = _check(token)
     ys = [y["year"] for y in q.years()]
     year = _year(rok, ys)
-    page = max(1, int(strana)) if strana.isdigit() else 1
+    page = max(1, int(strana)) if strana.isdecimal() else 1
     if _clen(request):
         # kapitoly: the invoices whose paragraf and položka the kapitola has (a pair in two
         # kapitoly shows under both)

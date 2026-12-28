@@ -2,13 +2,18 @@
 
 from ..section import Section
 
-PAGES = ["/radnice/usneseni", "/radnice/usneseni/mapa", "/radnice/usneseni/jednani", "/radnice/usneseni/metodika",
-         "/radnice/zastupitele", "/radnice/zastupitele/ucast"]
+PAGES = ["/radnice/usneseni", "/radnice/usneseni/mapa", "/radnice/usneseni/jednani", "/radnice/usneseni/metodika"]
+
+
+def _clenove() -> bool:
+    """The members' pages from the minutes, unless the town publishes them itself (petka.zastupitele)."""
+    from ..sections import enabled
+    return not enabled("zastupitele")
 
 
 def _routers() -> list:
     from . import web
-    return [web.members, web.pages, web.api]
+    return [*([web.members] if _clenove() else []), web.pages, web.api]
 
 
 def _mcp():
@@ -52,7 +57,9 @@ def _sitemap(conn) -> list:
         "SELECT id, date FROM meetings ORDER BY date DESC")]
     urls += [(f"/radnice/usneseni/{r['uid']}", r["date"]) for r in conn.execute(
         "SELECT uid, date FROM resolutions ORDER BY date DESC, seq DESC")]
-    urls += [(f"/radnice/zastupitele/{r['id']}", None) for r in conn.execute("SELECT id FROM members ORDER BY id")]
+    if _clenove():
+        urls += [("/radnice/zastupitele", None), ("/radnice/zastupitele/ucast", None)]
+        urls += [(f"/radnice/zastupitele/{r['id']}", None) for r in conn.execute("SELECT id FROM members ORDER BY id")]
     return urls
 
 

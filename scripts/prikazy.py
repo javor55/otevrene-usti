@@ -22,6 +22,7 @@ SKUPINY = {
     "Konfigurace a nové město": ("config", "mesto", "mapa", "zdroj", "model"),
     "Usnesení": ("update", "fetch", "process", "check", "status", "load", "embed", "export",
                  "agent-prepare-parse", "agent-accept-parse", "agent-prepare-enrich", "agent-accept-enrich"),
+    "Zastupitelé": ("zastupitele-update",),
     "Úřední deska": ("deska-update", "deska-auto", "deska-drafts", "deska-cekajici", "deska-publish", "deska-reject",
                      "deska-score", "deska-improve", "deska-load"),
     "Ostatní sekce": ("rozpocet-update", "rozpocet-kapitoly", "doprava-update", "ulice-update", "mista-update",
@@ -44,7 +45,8 @@ def _argumenty(command) -> str:
 
 def text() -> str:
     from petka import cli
-    commands = {c.name: c for c in cli.commands()}
+    from petka.zastupitele.cli import COMMANDS as ZASTUPITELE      # off in the original portal's configuration
+    commands = {c.name: c for c in [*cli.commands(), *ZASTUPITELE]}
     grouped = [n for names in SKUPINY.values() for n in names]
     if set(grouped) != set(commands):
         raise SystemExit(f"scripts/prikazy.py: doplňte skupinu příkazů {sorted(set(grouped) ^ set(commands))}")
@@ -59,6 +61,6 @@ def text() -> str:
 
 
 if __name__ == "__main__":
-    # the original portal has every section on, so every command
+    # the original portal has every section but Zastupitelé on, so nearly every command
     os.environ["PETKA_CONFIG"] = str(Path(__file__).resolve().parents[1] / "config" / "priklady" / "pardubice-mo5.yaml")
     print(text(), end="")

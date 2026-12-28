@@ -1,0 +1,32 @@
+{#- Who sits in the town's organs (petka.zastupitele.web.prehled): the council by function, the assembly by party. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% from "zastupitele/_zast.html" import obdobi_volba, odkud %}
+{% block title %}Zastupitelé {{ obvod.gen }}{% endblock %}
+{% block description %}Kdo je v zastupitelstvu a radě {{ obvod.gen }}, za koho kandidoval, jak hlasuje a jak chodí na jednání.{% endblock %}
+{% block hero %}{{ band('Zastupitelé', 'Kdo ' ~ TOWN.v ~ ' rozhoduje. U každého jména najdete, jak hlasuje a jak chodí na jednání.', tabs=section_tabs(request.url.path)) }}{% endblock %}
+{% macro clovek(r, organ_je_rada) %}<li><a href="/radnice/zastupitele/{{ r.osoba }}">{{ r.jmeno }}</a>{% if not organ_je_rada and v_rade[r.osoba] is defined %} <span class="muted">{{ v_rade[r.osoba] or 'v radě' }}</span>{% endif %}</li>{% endmacro %}
+{% block main %}
+{{ obdobi_volba(obdobi, t) }}
+{% for c in casti %}
+<section class="year" id="{{ c.organ.id }}">
+  <h2 class="year-no">{{ c.organ.nazev }}</h2>
+  {% if not c.ted and not c.rada %}<p class="note">Podle klubů, jak je na konci období uváděly dokumenty s hlasováním. Jsou tu všichni, kdo v období zasedali, i ti, kdo skončili dřív nebo nastoupili později.</p>{% endif %}
+  {% for nazev, lide in c.skupiny.items() %}
+  <div class="club">
+    <h3 class="club-name">{{ (nazev or ('Členové rady' if c.rada else 'Bez uvedeného klubu'))|replace(nazev[:1] if nazev else '', nazev[:1]|upper if nazev else '', 1) }}
+      {% if not c.rada %}<span class="club-seats" aria-hidden="true">{% for _ in lide %}<i></i>{% endfor %}</span>
+      <span class="muted">{{ lide|length }} {% if c.ted %}{{ 'mandát' if lide|length == 1 else ('mandáty' if lide|length < 5 else 'mandátů') }} z {{ c.organ.mandatu }}{% else %}{{ 'člen' if lide|length == 1 else ('členové' if lide|length < 5 else 'členů') }}{% endif %}</span>{% endif %}</h3>
+    <ul class="club-people">{% for r in lide %}{{ clovek(r, c.rada) }}{% endfor %}</ul>
+  </div>
+  {% endfor %}
+  {% if c.byvali %}
+  <div class="club">
+    <h3 class="club-name">V tomto období skončili</h3>
+    <ul class="club-people">{% for r in c.byvali %}{{ clovek(r, c.rada) }}{% endfor %}</ul>
+  </div>
+  {% endif %}
+</section>
+{% else %}<div class="empty"><p>Seznam zastupitelů se teprve stahuje z webu města. Objeví se tu do několika minut po prvním stažení.</p></div>{% endfor %}
+{{ odkud(zdroj_url, zdroj_web, stav) }}
+{% endblock %}

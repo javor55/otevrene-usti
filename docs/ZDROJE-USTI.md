@@ -22,7 +22,7 @@ Kódy RÚIAN z prohlížecí služby ČÚZK (vrstva 12 Obec, vrstva 8 MOMC).
 | Úřední desky obvodů | weby obvodů: mesto-ul.cz, nestemice.eu, severni-terasa.cz, strekov.cz | neověřeno | podle vyhledávání mají obvody v NKOD datové sady úředních desek (JSON) – ověřit downloadURL |
 | Usnesení ZM | https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm.html | PDF | dokumenty na `https://rmzm.mag-ul.cz/sflf/get.php?id=<hash>`; název např. „25. ZM Usnesení 473/25Z/26-488/25Z/26 (31.8.2026)“. ZM má **37 členů** (uvedeno na webu). Zápisy: `.../zapisy-z-jednani-zm.html` |
 | Usnesení RM | https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/rada-mesta/pozvanky-usneseni-rm.html | PDF | web uvádí 9 členů rady (ověřit počet mandátů); zápisy `.../zapisy-z-jednani-rm.html` |
-| Jmenovité hlasování | – | neověřeno | otevřít několik zápisů ZM a RM; rozhoduje, jak náročná bude sekce Usnesení |
+| Jmenovité hlasování | https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/zapisy-z-jednani-zm.html | PDF, **napojeno 28. 12.** | „Hlasování N. ZM“ = `usti.cz/files/rm-zm/h{NN}zm{YYYY}.pdf` od 2. zasedání 21. 11. 2022; 559 hlasování, součty sedí u všech |
 | Rozpočet | https://monitor.statnipokladna.gov.cz/ucetni-jednotka/00081531/prehled | **ověřený odkaz** | město samo odkazuje na Monitor státní pokladny → obecný adaptér `statnipokladna` (použitelný pro každou obec) |
 | Smlouvy | Registr smluv podle IČO 00081531 | obecné | adaptér `registr-smluv` |
 | Místa | OpenStreetMap (Overpass), oblast obce 554804 | obecné | |
@@ -71,7 +71,8 @@ je, co z toho je v `config/priklady/usti.yaml`.
 | Úřední deska | weby 4 obvodů `…/cz/uredni-deska/` (stejná šablona: řádky `div.news-item` Vyvěšeno, Sejmuto, Dokument) | HTML | **vyzkoušeno 20. 12.** (35–127 položek) | `deska-mesto`, `-nestemice`, `-terasa`, `-strekov` |
 | Úřední deska | magistrát po rubrikách `usti.cz/…/uredni-deska/<rubrika>/` | HTML | **vyzkoušeno 20. 12.** (výběrová řízení teď prázdná) | `deska-vyhlasky`, `-prodeje`, `-rozpocet`, `-ruzne`, `-vyberova-rizeni`; dražby ne (jména dlužníků) |
 | Usnesení ZM, RM | `usti.cz/…/pozvanky-usneseni-zm.html`, `…-rm.html`; PDF `rmzm.mag-ul.cz/sflf/get.php?id=<sha1>` (nové), `usti.cz/files/rm-zm/{NN}zm{YYYY}.pdf`, `z{NN}zm{YYYY}.pdf` (zápisy) | HTML + textové PDF | **sběr vyzkoušen 20. 12.** (163 dokumentů ZM a RM, pozvánky vynechány); `rmzm.mag-ul.cz` z tohoto prostředí resetuje TLS spojení, stažení PDF ověřit jinde | `organy[].zapisy` (stránky, `vzor` názvu odkazu, `cislo`); PDF bez hlasování rozdělí `split_plain` (ověřeno na 10. ZM 2023: 18 usnesení, uloženo do databáze a zobrazeno na stránkách jednání i usnesení) |
-| Hlasování | ZM jen součty pro/proti/zdržel; RM jmenuje zdržené a proti; ZMO bez hlasování | PDF | ověřeno | – |
+| Hlasování | ZM: v usneseních a zápisech jen součty, jména v samostatném PDF „Hlasování“; RM jmenuje zdržené a proti; ZMO bez hlasování | PDF | **napojeno 28. 12.** | `organy[].clenove` (ZM, RM) |
+| Zastupitelé, rada, výbory, účast | `usti.cz/…/zastupitelstvo-mesta/`, `…/rada-mesta/`, `…/ucast-jednanich.html` (vrací PDF), videa na YouTube | HTML + PDF | **napojeno 28. 12.** | `organy[].clenove` |
 | Čísla usnesení | ZM `473/25Z/26`, RM `86/6R/19` (od 2019), dříve `\d+/\d{2}` | | ověřeno | pro parser F7 |
 | Usnesení obvodů | ZMO a RMO: `mesto-ul.cz/cz/zastupitelstvo/usneseni-zmo/`, `…/cz/rada/usneseni-rmo/`; stejně `nestemice.eu`; `strekov.cz/cz/zastupitelstvo/usneseni-zmo/usneseni-zastupitelstva.html`, `…/cz/rada/usneseni/usneseni-rady.html`; Severní Terasa od 11/2022 přes `rmzm.mag-ul.cz` (jako město) | textové PDF bez hlasování, čísla `187/21Z/26` | **sběr vyzkoušen 20. 12.** (8 orgánů, 694 dokumentů; Město, Neštěmice a Střekov stažení, rozdělení a zobrazení ověřeno) | `organy` `zmo-mesto` … `rmo-strekov`; členů ZMO/RMO: Město 21/7, Neštěmice 15/5, Terasa 15/5, Střekov ?/5 (složení ZMO na webu je z 2014, nastaveno 15). Neštěmice 2014 jen .docx (přeskočeno). Starší PDF Terasy (2014–2022) obsahují jména kupujících a dlužníků, vzor je nebere; Střekov anonymizuje |
 | Rozpočet | Monitor státní pokladny (IČO 00081531 a IČO příspěvkových organizací) | API, CSV, XML | ověřeno 23. 12. (20. 12. byl mimo provoz) | **napojeno**: sekce Rozpočet, adaptér `monitor` ([rozpocet-reserse.md](archiv/rozpocet-reserse.md)) |
@@ -100,7 +101,7 @@ jako otevřených dat se bez `licence` u zdroje nedělá.
 ### Doporučené žádosti (106/1999 Sb.)
 
 1. Adresa exportu úřední desky podle OFN (systém EUD) a archivace desek rušených obvodů.
-2. Jmenovité hlasování ZM ze systému v sále, CSV/JSON.
+2. Jmenovité hlasování ZM ze systému v sále, CSV/JSON (dnes jen PDF; prázdné hlasy rozlišit na nepřítomen a nehlasoval).
 3. Faktury, objednávky a dotace jako pravidelný CSV export.
 4. Otevřená licence pro služby `mapy.usti.cz` a vrstvy stanovišť odpadu, čištění, parkovacích zón.
 5. Adresa XML exportu profilu zadavatele E-ZAK (VVZ 512989).

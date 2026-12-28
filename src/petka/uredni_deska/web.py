@@ -29,7 +29,7 @@ def home(request: Request, q: str = "", kde: str = "", sejmute: str = "", dlouho
     long_term = active and dlouhodobe == "1"   # posted long ago, still on the board (queries.FRESH_DAYS)
     druh = druh if druh in queries.KIND_LABEL else ""
     official = zneni == "uredni"   # default: our plain-language card where there is one
-    strana = max(1, int(strana)) if strana.strip().isdigit() else 1
+    strana = max(1, int(strana)) if strana.strip().isdecimal() else 1
     split = long_term if active else None
     rows, total = queries.search(q, jen_jednotka, active, druh or None, limit=PER_PAGE, offset=(strana - 1) * PER_PAGE,
                                  long_term=split)

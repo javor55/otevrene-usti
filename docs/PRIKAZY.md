@@ -45,6 +45,12 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 | `petka agent-prepare-enrich id` | zapíše zadání pro ruční zpracování agentem, krok enrich (docs/agent-backfill.md) |
 | `petka agent-accept-enrich id` | zkontroluje a uloží výsledek work/<id>/enrich.json |
 
+## Zastupitelé
+
+| Příkaz | Co dělá |
+|---|---|
+| `petka zastupitele-update [--jen-nahrat]` | stáhne složení zastupitelstva a rady, hlasování podle jmen a účast (`organy[].clenove`) a uloží je |
+
 ## Úřední deska
 
 | Příkaz | Co dělá |

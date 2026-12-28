@@ -41,6 +41,7 @@ def test_usti_runs_only_its_sections():
     assert "parkovani" not in r["sekce"] and "usneseni" in r["sekce"]
     assert "Parkování" not in r["menu"] and "Usnesení" in r["menu"]
     assert "parkovani" not in r["ulohy"] and "deska" in r["ulohy"]
+    assert "zastupitele" in r["sekce"] and "Zastupitelé" in r["menu"] and "zastupitele" in r["ulohy"]      # from the town's own pages
     assert r["status"] == {"/verejny-prostor/parkovani": 404, "/api/v1/parkovani": 404, "/soukromi": 200}
 
 

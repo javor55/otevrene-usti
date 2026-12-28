@@ -52,10 +52,40 @@ organy:
       odkazy: "#data a[href]"
       vzor: '^(?P<num>\d+)\.\s*ZM\s+Usnesení\b.*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
       cislo: '\d+/\d+Z/\d{2}'
+    # Zastupitelé (docs/ZDROJE.md, kap. 10): složení, hlasování podle jmen (od 11/2022), účast, videa, výbory.
+    clenove:
+      stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/
+      skupina: "#data h3"       # strana
+      jmeno: "#data strong"
+      nazvy:                      # jak kluby píšou dokumenty s hlasováním
+        ANO2011: ANO 2011
+        VašeÚstí: Vaše Ústí
+        VÚ+ZLS: Vaše Ústí s podporou Za lepší Střekov
+        Spolu: SPOLU PRO ÚSTÍ
+        SPD+Auto: SPD a Motoristé sobě s podporou Přísahy a Trikolory
+      jmena:                      # změna příjmení, starší: nynější
+        Lukáš Blažej: Lukáš Blažej Chorovský
+        Patricie Šejnohová: Patricie Junková
+      hlasovani:
+        stranky: [https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/zapisy-z-jednani-zm.html]
+        odkazy: '#data a[href*="/files/rm-zm/h"]'
+        vzor: '^Hlasování\s+(?P<num>\d+)\.\s*ZM\s*\((?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})\)'
+      ucast: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/ucast-jednanich.html
+      videa:
+        stranky: [https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/videozaznamy-z-jednani-zm.html]
+        odkazy: '#data a[href*="youtu"]'
+        vzor: '^(?P<num>\d+)\.\s*zasedání\s+ZM\s*-\s*(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>\d{4})'
+      vybory: {stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/vybory-zastupitelstva-mesta.html, odkazy: "#data .boxnav a", radky: "#data table tr"}
   - id: rm
     nazev: Rada města Ústí nad Labem
     jednotka: usti
-    mandatu: 9   # ověřit
+    mandatu: 9
+    clenove:
+      stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/rada-mesta/
+      skupina: "#data h2"       # funkce
+      jmeno: "#data strong"
+      nazvy: {Primátor města: primátor, Náměstci primátora: náměstek/náměstkyně primátora, Další členové Rady města: v radě města}
+      ucast: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/rada-mesta/ucast-jednanich.html
     zapisy:
       stranky:
         - https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/rada-mesta/pozvanky-usneseni-rm.html

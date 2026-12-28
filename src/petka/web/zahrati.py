@@ -18,12 +18,14 @@ def stranky() -> list[str]:
 
 
 def zahrej(server, base: str) -> None:
-    from .render import tpl
     try:
         while not server.started:
             if server.should_exit:
                 return
             time.sleep(0.1)
+        # only now: importing the app's modules while the main thread imports them too can end in
+        # _DeadlockError and the web doesn't start (28. 12. 2026)
+        from .render import tpl
         t = time.monotonic()
         with httpx.Client(base_url=base, trust_env=False, timeout=30) as c:
             for url in stranky():

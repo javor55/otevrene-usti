@@ -1,0 +1,35 @@
+{#- One vote: the result, then who voted how by club (petka.zastupitele.web.hlasovani_detail). -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band %}
+{% from "zastupitele/_zast.html" import vysledek, soucty, policka, odkud %}
+{% set potreba = kvorum(h.organ) %}{% set mandatu = ORGANY[h.organ].mandatu %}
+{% set ukaz = PORADI|select('in', h.hlasy|map(attribute='hlas')|list)|list %}
+{% block title %}{{ h.nazev }}: jak se hlasovalo{% endblock %}
+{% block description %}{{ h.organ_nazev }}, {{ h.datum|d }}: {{ soucty(h) }}.{% endblock %}
+{% block hero %}{% set lead %}<a href="/radnice/zastupitele/hlasovani/{{ h.zasedani }}">{{ h.organ_nazev }}, {{ h.cislo }}. jednání {{ h.datum|d }}</a>{% if h.bod %}, bod {{ h.bod }}{% endif %}{% endset %}{{ band(h.nazev, lead, tabs=section_tabs(request.url.path), label='Zastupitelé') }}{% endblock %}
+{% block main %}
+<p class="zs-vysledek"><b class="{{ 'o-prijato' if h.prijato else 'o-neprijato' }}">{{ 'Prošlo' if h.prijato else 'Neprošlo' }}</b> <span>{{ soucty(h) }}. K přijetí bylo potřeba {{ potreba }} hlasů z {{ mandatu }}.</span></p>
+{{ policka(h, mandatu, potreba) }}
+{% if h.navrh %}<h2>O čem se hlasovalo</h2><blockquote>{{ h.navrh }}</blockquote>{% endif %}
+<h2>Kdo jak hlasoval</h2>
+<div class="zs-kluby">
+{% for k in kluby %}
+  <section>
+    <h3>{{ k.klub }} <span class="muted">{{ k.n }}</span></h3>
+    <dl class="rollcall">{% for x, lide in k.hlasy.items() %}<dt class="rc-{{ x }}">{{ HLAS[x]|capitalize }}</dt><dd>{% for p in lide %}<a href="/radnice/zastupitele/{{ p.osoba }}">{{ p.jmeno }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd>{% endfor %}</dl>
+  </section>
+{% endfor %}
+</div>
+{% if 'bez' in ukaz %}<p class="note">„Bez hlasu“ znamená, že dokument u jména hlas neuvádí. Jestli člověk chyběl, nebo jen nehlasoval, z něj nejde poznat.</p>{% endif %}
+<p class="note">Kdo se zdrží nebo nehlasuje, k přijetí nepomůže: potřeba je nadpoloviční většina všech členů, ne jen přítomných.</p>
+{% if usneseni %}<p>Přijaté usnesení: <a href="/radnice/usneseni/{{ usneseni.uid }}">{{ usneseni.number }} {{ usneseni.title or usneseni.agenda_title }}</a></p>{% endif %}
+<ul class="link-list zs-odkazy">
+  <li><a href="{{ h.url }}">Původní dokument s hlasováním</a></li>
+  {% if h.video %}<li><a href="{{ h.video }}">Videozáznam celého jednání</a></li>{% endif %}
+</ul>
+<nav class="pager" aria-label="Další hlasování jednání">
+  {% if h.predchozi %}<a class="more" href="/radnice/zastupitele/hlasovani/{{ h.zasedani }}/{{ h.predchozi }}">Předchozí hlasování</a>{% else %}<span></span>{% endif %}
+  {% if h.dalsi %}<a class="more" href="/radnice/zastupitele/hlasovani/{{ h.zasedani }}/{{ h.dalsi }}">Další hlasování</a>{% endif %}
+</nav>
+{{ odkud(zdroj_url, zdroj_web, stav) }}
+{% endblock %}

@@ -48,6 +48,7 @@ VSECHNY = [
     Uloha("doprava", ["doprava-update"], "Uzavírky", H, rozvrh="*/10 * * * *"),
     Uloha("mista", ["mista-update"], "Místa", D + 2 * H, rozvrh="40 4 * * *"),
     Uloha("mista-doplnky", ["mista-doplnky"], "Místa – doplňky", 7 * D + 3 * H, rozvrh="30 5 * * 0"),
+    Uloha("zastupitele", ["zastupitele-update"], "Zastupitelé a hlasování", D + 2 * H, rozvrh="35 5 * * *"),
     Uloha("rozpocet", ["rozpocet-update"], "Rozpočet", D + 2 * H, rozvrh="41 5 * * *"),
     Uloha("ulice", ["ulice-update"], "Ulice a obvody", 32 * D, rozvrh="47 3 2 * *"),
     Uloha("muj-prehled-push", ["muj-prehled-push"], "Můj přehled – upozornění", 12 * H, rozvrh="7 7-21 * * *"),

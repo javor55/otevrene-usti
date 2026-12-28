@@ -81,6 +81,7 @@ běží. Tabulku s kódem (`src/petka/beh/ulohy.py`) porovnává test `tests/tes
 | `doprava` | `*/10 * * * *` | každých 10 minut | `doprava-update` | uzavírky z NDIC |
 | `mista` | `40 4 * * *` | denně 4:40 | `mista-update` | místa z OpenStreetMap |
 | `mista-doplnky` | `30 5 * * 0` | v neděli 5:30 | `mista-doplnky` | otevírací doby z webů míst |
+| `zastupitele` | `35 5 * * *` | denně 5:35 | `zastupitele-update` | složení zastupitelstva a rady, hlasování podle jmen, účast na jednáních |
 | `rozpocet` | `41 5 * * *` | denně 5:41 | `rozpocet-update` | výkazy z Monitoru státní pokladny |
 | `ulice` | `47 3 2 * *` | 2. den v měsíci 3:47 | `ulice-update` | ulice a hranice z RÚIAN |
 | `muj-prehled-push` | `7 7-21 * * *` | každou hodinu v :07 od 7 do 21 | `muj-prehled-push` | upozornění odběratelům Mého přehledu |

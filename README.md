@@ -17,6 +17,7 @@ soubor YAML, který jde upravovat ve webové administraci. První instancí je *
 |---|---|---|
 | Úřední deska pro lidi | desky města a obvodů (web, RSS, JSON) | karty psané lidskou řečí potřebují klíč k AI, bez něj je jen seznam oznámení |
 | Usnesení a hlasování | zápisy a usnesení orgánů v PDF | klíč k AI |
+| Zastupitelé: složení, hlasování podle jmen, účast | stránky a PDF orgánů na webu města | adresy v konfiguraci |
 | Rozpočet | Monitor státní pokladny, podle IČO obce | nic |
 | Místa | OpenStreetMap a další otevřené zdroje | nic |
 | Ulice | RÚIAN (ČÚZK) a data ostatních sekcí | nic |

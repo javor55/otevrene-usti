@@ -114,7 +114,7 @@ def _ctx(request: Request, tab: str, rok: str, **kw) -> dict:
     if not as_of:
         raise HTTPException(404)
     ys = sorted(as_of)
-    year = int(rok) if rok.isdigit() and int(rok) in ys else ys[-1]
+    year = int(rok) if rok.isdecimal() and int(rok) in ys else ys[-1]
     end = as_of[year]
     running = (end.month, end.day) != (12, 31)
     return {"base": BASE, "tab": tab, "years": ys, "year": year, "as_of": as_of, "running": running,

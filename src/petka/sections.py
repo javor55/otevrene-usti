@@ -12,6 +12,7 @@ from .ulice.section import SECTION as ULICE
 from .uredni_deska.section import SECTION as UREDNI_DESKA
 from .uzavirky.section import SECTION as UZAVIRKY
 from .usneseni.section import SECTION as USNESENI
+from .zastupitele.section import SECTION as ZASTUPITELE, ZAPNUTO as _ZASTUPITELE
 from .zdroje.section import SECTION as ZDROJE
 
 SMLOUVY = Section(
@@ -27,7 +28,7 @@ SMLOUVY = Section(
 )
 
 # Every section the code has; which of them run is the configuration's `sekce` (ADR 0003).
-ALL: list[Section] = [UREDNI_DESKA, USNESENI, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, ULICE, MISTA, ZDROJE]
+ALL: list[Section] = [UREDNI_DESKA, USNESENI, ZASTUPITELE, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, ULICE, MISTA, ZDROJE]
 ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 BUILTIN = {s.slug for s in ALL}     # sections with code
@@ -56,7 +57,7 @@ ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 # The sections that run: routers, MCP tools, commands, jobs. A switched-off section is only
 # metadata (templates may still name it, ALL_BY_SLUG).
-REGISTRY: list[Section] = [s for s in ALL if _cfg.sekce_zapnuta(s.slug)]
+REGISTRY: list[Section] = [s for s in ALL if _cfg.sekce_zapnuta(s.slug) and (s is not ZASTUPITELE or _ZASTUPITELE)]
 
 SECTIONS = [s for s in REGISTRY if s.listed]    # what the portal's pages show
 BY_SLUG = {s.slug: s for s in REGISTRY}

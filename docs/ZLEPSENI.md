@@ -552,3 +552,30 @@ plánovač podle rozvrhu; nový prázdný portál si o ni řekne hned po spušt�
 dotaz a po aktualizaci byl portál po celou dobu stahování nedostupný (502). Teď příprava trvá asi sekundu.
 
 **Zatím ne:** Výměna webu úplně bez přerušení. Starý kontejner se zastaví dřív, než naběhne nový, to je několik sekund.
+
+## 40. Zastupitelé: kdo rozhoduje a jak hlasuje
+
+**Co:** Stránka Zastupitelé v Radnici ukazuje radu podle funkcí a zastupitelstvo podle stran. U každého člověka jsou jeho hlasování (všechna, bez
+procedurálních, nebo jen ta, která dopadla jinak), účast na jednáních a výbory. Každé hlasování má stránku s výsledkem a se jmény po klubech,
+odkazem na původní dokument a videozáznam. Hledá se v nich slovy, i z hledání přes celý portál. Totéž je v API a pro AI asistenty (MCP).
+Zdroje se popisují v konfiguraci (`organy[].clenove`, [ZDROJE.md, kap. 10](ZDROJE.md#10-zastupitelé-kdo-tam-je-a-jak-hlasuje)).
+
+**Proč:** Původní portál to měl ze zápisů, které v Pardubicích hlasy jmenují. Ústí je v zápisech nemá, ale zveřejňuje je zvlášť, což
+jsme nejdřív přehlédli a web tvrdil, že hlasování k dispozici není. Dokumenty čte program: je to přesné, nic nestojí a jména se ověřují proti
+součtům. Na webu města je hlasování v desítkách PDF, kde nejde zjistit, jak hlasoval jeden člověk.
+
+Jde o skutečné lidi ve veřejné funkci, proto stránky nikoho neřadí do žebříčku, neukazují nic mimo výkon funkce a prázdný hlas nevydávají za
+nepřítomnost.
+
+**Zatím ne:**
+- hlasování rady (město ho podle jmen nezveřejňuje, usnesení jmenují jen toho, kdo byl proti nebo se zdržel) a obvodů (nezveřejňují ho);
+- jistý odkaz mezi hlasováním a usnesením: dokumenty nemají společné číslo, spojí se jen při stejném dni a názvu a jediné shodě;
+- fotografie (práva), kontakty (jsou na stránce města) a cokoli z veřejných registrů o soukromí lidí;
+- dřívější období než 2022: město má jen tabulky účasti a u běžných jmen nejde poznat, jestli jde o téhož člověka.
+
+## 41. Start webu bez náhodného pádu
+
+**Co:** Příprava hlavních stránek po startu (38) načítá moduly aplikace, až když web běží.
+
+**Proč:** Pomocné vlákno je načítalo zároveň s webem. Když se potkaly, Python start přerušil („deadlock detected“) a web naběhl až na další
+pokus Dockeru. Stalo se to 28. 12. 2026 při zkoušení, na serveru to mohlo start občas prodloužit.

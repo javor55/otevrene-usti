@@ -330,6 +330,7 @@ Rozvrh u Ústí (místní čas, mění se v `ulohy:` konfigurace, viz [PROVOZ.md
 | `zdroj-zakazky-mesto` | 7, 13, 19 h | veřejné zakázky |
 | `deska-karty` | 7, 11, 14, 18 h | srozumitelné karty oznámení (jen s klíčem k modelu) |
 | `update` | denně 6:15 | usnesení |
+| `zastupitele` | denně 5:35 | zastupitelé, hlasování podle jmen, účast |
 | `zaloha` | denně 2:30 | záloha ke stažení v `/admin/zalohy` |
 | `mista` | denně 4:40 | místa z OpenStreetMap |
 | `zdroj-hriste` | v pondělí | hřiště |

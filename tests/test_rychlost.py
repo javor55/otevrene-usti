@@ -106,6 +106,21 @@ def test_the_pages_are_opened_after_the_start(monkeypatch):
     assert videno == []
 
 
+def test_nothing_is_imported_before_the_web_runs(monkeypatch):
+    """Two threads importing the app at once can end in _DeadlockError: the web doesn't start."""
+    import builtins
+    importy, skutecny = [], builtins.__import__
+    server = SimpleNamespace(started=False, should_exit=False)
+
+    def spi(_):
+        assert importy == []
+        server.should_exit = True
+    monkeypatch.setattr(zahrati.time, "sleep", spi)
+    monkeypatch.setattr(builtins, "__import__", lambda name, *a, **kw: (importy.append(name), skutecny(name, *a, **kw))[1])
+    zahrati.zahrej(server, "http://127.0.0.1:1")
+    assert importy == []
+
+
 def test_a_search_in_cards_uses_the_words_kept_ready():
     try:
         with db.pool().connection(timeout=2) as c:

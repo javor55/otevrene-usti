@@ -142,6 +142,20 @@ def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
             out.append({"id": "usneseni", "nazev": "Usnesení rady a zastupitelstva", "popis": "Ze zveřejněných zápisů. Krátké názvy a shrnutí, kde jsou, napsal jazykový model, "
                         "úplné znění a odkaz na dokument jsou u každého z nich.", "radky": rows})
 
+    if enabled("zastupitele"):
+        zast, hlas, rows = ("Zastupitelé", PATHS["zastupitele"]), ("Hlasování", PATHS["zastupitele"] + "/hlasovani"), []
+        for o in cfg.organy:
+            if c := o.clenove:
+                rows += [(f"{o.nazev}: složení", c.stranka, [c.vybory.stranka] if c.vybory else [], zast)]
+                rows += [(f"{o.nazev}: hlasování podle jmen", d.stranky[0], d.stranky[1:], hlas) for d in (c.hlasovani,) if d]
+                rows += [(f"{o.nazev}: účast na jednáních", c.ucast, [], ("Účast na jednáních", PATHS["zastupitele"] + "/ucast"))] if c.ucast else []
+                rows += [(f"{o.nazev}: videozáznamy", d.stranky[0], d.stranky[1:], hlas) for d in (c.videa,) if d]
+        if rows:
+            out.append({"id": "zastupitele", "nazev": "Zastupitelé a hlasování", "popis": "Kdo v orgánech je, jak kdo hlasoval a na kolika jednáních byl, "
+                        "z dokumentů města. Čte je program, ne jazykový model.",
+                        "radky": [cas_a_rozvrh(Radek(n, url, adresy(url, dalsi), kde, archiv=True), "zastupitele", s.get("ulohy", {}).get("zastupitele"))
+                                  for n, url, dalsi, kde in rows]})
+
     from ..uzavirky.source import settings as ndic
     rows = [cas_a_rozvrh(Radek(label, url, [], (sec.nav, PATHS[slug]) if slug in PATHS else None), uloha, s.get("ulohy", {}).get(uloha))
             for slug, uloha in (("rozpocet", "rozpocet"), ("uzavirky", "doprava"), ("mista", "mista"), ("ulice", "ulice"))

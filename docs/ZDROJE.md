@@ -252,3 +252,40 @@ existuje. Zkrácené názvy katastrů se poznají samy, pokud jsou jednoznačné
 (Hostovice u Ústí nad Labem), „k. ú. Trnovany“ (Teplice-Trnovany). Ověřeno 20. 12. 2026
 na Ústí (194 katastrů v obálce) a Teplicích (74). U Pardubic dává přepracované hledání stejný
 výsledek jako dřív (366 usnesení s místy).
+
+## 10. Zastupitelé: kdo tam je a jak hlasuje
+
+Kdo v orgánu sedí, jak podle jmen hlasuje a na kolika jednáních byl, zveřejňují města na svých stránkách. Adresy patří k orgánu do
+`clenove`; povinná je jen `stranka`, zbytek se ukáže tam, kde ho město má. Bez `clenove` u kteréhokoli orgánu ukazuje stránka Zastupitelé
+členy ze zápisů s hlasováním (kap. 8).
+
+```yaml
+organy:
+  - id: zm
+    nazev: Zastupitelstvo města Ústí nad Labem
+    jednotka: usti
+    mandatu: 37
+    clenove:
+      stranka: https://…/zastupitelstvo-mesta/
+      skupina: "#data h3"            # nadpis: strana; u rady funkce
+      jmeno: "#data strong"          # jména pod nadpisem
+      nazvy: {ANO2011: ANO 2011}     # jak skupinu psát, když ji dokument píše jinak
+      jmena: {Jana Stará: Jana Nová} # změna příjmení: starší jméno: nynější
+      hlasovani:                     # PDF s hlasováním podle jmen, jedno za jednání
+        stranky: ["https://…/zapisy-z-jednani-zm.html"]
+        odkazy: '#data a[href*="/files/rm-zm/h"]'
+        vzor: '^Hlasování\s+(?P<num>\d+)\.\s*ZM\s*\((?P<d>\d+)\.\s*(?P<m>\d+)\.\s*(?P<y>\d{4})\)'
+      ucast: https://…/ucast-jednanich.html      # PDF s tabulkou účasti
+      videa: {stranky: ["https://…"], odkazy: 'a[href*="youtu"]', vzor: '…'}
+      vybory: {stranka: "https://…/vybory.html", odkazy: ".boxnav a"}   # každý výbor na své stránce v tabulce
+```
+
+- **Stažení:** úloha `zastupitele` denně v 5:35, hned přes **Spustit teď** v `/admin/ulohy`. Stahují se jen nová jednání a pro případné
+  opravy znovu dvě poslední. Co se stáhnout nepodaří, zůstane v posledním dobrém stavu a úloha to nahlásí.
+- **Tvary hlasování.** Portál umí dva: výpis hlasovacího systému po klubech („Novák Jan: Pro“) a „Jmenovitý záznam“ ve dvou sloupcích
+  („Ing. Jan Novák (Klub)   Pro“). Jiný tvar úloha ohlásí a neuloží. Přidat ho znamená napsat jednu čtečku do `CTECKY` v
+  `src/petka/zastupitele/cteni.py`; to je programování, ne konfigurace.
+- **Kontrola.** Hlasování se ukáže, jen když počty jmen pro, proti a zdržel se sedí se součty v dokumentu. Jinak u jednání stojí, že chybí.
+- **Stejní lidé** se poznají podle jména bez titulů a pořadí. Dva členové téhož jména by splynuli; změnu příjmení řekne `jmena`.
+- **Volební období** se odvodí z termínů voleb. Po volbách patří složení ze stránky starému zastupitelstvu, dokud nevyjde první dokument
+  nového, nejdéle dva měsíce.

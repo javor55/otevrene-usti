@@ -1,5 +1,129 @@
 {
   "$defs": {
+    "Clenove": {
+      "additionalProperties": false,
+      "description": "Who sits in an organ and how they vote (petka.zastupitele).",
+      "properties": {
+        "stranka": {
+          "description": "Stránka se složením orgánu.",
+          "title": "Stranka",
+          "type": "string"
+        },
+        "skupina": {
+          "default": "h2, h3",
+          "description": "CSS selektor nadpisu skupiny: u zastupitelstva strana, u rady funkce. Jména pod ním do ní patří.",
+          "title": "Skupina",
+          "type": "string"
+        },
+        "jmeno": {
+          "default": "strong",
+          "description": "CSS selektor jména.",
+          "title": "Jmeno",
+          "type": "string"
+        },
+        "nazvy": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Jak skupinu psát na webu, když ji město píše jinak: „Náměstci primátora“: „náměstek primátora“, „VÚ+ZLS“: „Vaše Ústí s podporou Za lepší Střekov“.",
+          "title": "Nazvy",
+          "type": "object"
+        },
+        "jmena": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Jeden člověk pod dvěma jmény (změna příjmení): starší jméno: nynější, bez titulů.",
+          "title": "Jmena",
+          "type": "object"
+        },
+        "hlasovani": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dokumenty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "PDF s hlasováním podle jmen, jedno za jednání."
+        },
+        "ucast": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "PDF s tabulkou účasti na jednáních.",
+          "title": "Ucast"
+        },
+        "videa": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dokumenty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Videozáznamy jednání."
+        },
+        "vybory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vybory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "stranka"
+      ],
+      "title": "Clenove",
+      "type": "object"
+    },
+    "Dokumenty": {
+      "additionalProperties": false,
+      "description": "Links on pages, one document (or video) per meeting; its title gives the number and the day.",
+      "properties": {
+        "stranky": {
+          "description": "Stránky s odkazy (i archiv).",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Stranky",
+          "type": "array"
+        },
+        "odkazy": {
+          "default": "a[href]",
+          "description": "CSS selektor odkazů.",
+          "title": "Odkazy",
+          "type": "string"
+        },
+        "vzor": {
+          "description": "Regulární výraz nad textem odkazu se skupinami num (číslo jednání), d, m, y (datum). Odkazy, které mu neodpovídají, se přeskočí.",
+          "title": "Vzor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stranky",
+        "vzor"
+      ],
+      "title": "Dokumenty",
+      "type": "object"
+    },
     "Mapa": {
       "additionalProperties": false,
       "description": "The base map and the boxes code needs; all boxes are (západ, jih, východ, sever) in WGS84.",
@@ -491,6 +615,18 @@
           ],
           "default": null,
           "description": "Kde orgán zveřejňuje zápisy a usnesení (sběr dokumentů)."
+        },
+        "clenove": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Clenove"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kdo v orgánu je, jak hlasuje a jak chodí na jednání (stránka Zastupitelé)."
         }
       },
       "required": [
@@ -995,6 +1131,34 @@
         "mapa"
       ],
       "title": "Uzemi",
+      "type": "object"
+    },
+    "Vybory": {
+      "additionalProperties": false,
+      "description": "Committees: a page linking one page per committee with a table „předseda: | jméno“.",
+      "properties": {
+        "stranka": {
+          "description": "Stránka s odkazy na výbory.",
+          "title": "Stranka",
+          "type": "string"
+        },
+        "odkazy": {
+          "description": "CSS selektor odkazů na jednotlivé výbory; text odkazu je název výboru.",
+          "title": "Odkazy",
+          "type": "string"
+        },
+        "radky": {
+          "default": "table tr",
+          "description": "CSS selektor řádků: v první buňce funkce, v druhé jména pod sebou.",
+          "title": "Radky",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stranka",
+        "odkazy"
+      ],
+      "title": "Vybory",
       "type": "object"
     },
     "Web": {

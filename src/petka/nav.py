@@ -63,6 +63,9 @@ GROUPS = [
         Item("Termíny", "/radnice/terminy", "Co se dá ještě stihnout a co se chystá?", needs="uredni-deska"),
         Item("Usnesení", "/radnice/usneseni", ALL_BY_SLUG["usneseni"].question, "usneseni",
              was="/usneseni"),
+        # from the organs' own pages and votes (petka.zastupitele), else from the minutes (petka.usneseni)
+        Item("Zastupitelé", "/radnice/zastupitele", "Kdo obvod vede a jak hlasuje?", "zastupitele", was="/usneseni/clenove")
+        if "zastupitele" in BY_SLUG else
         Item("Zastupitelé", "/radnice/zastupitele", "Kdo obvod vede a jak hlasuje?",
              was="/usneseni/clenove", needs="usneseni", votes=True),
     ]),
@@ -151,6 +154,7 @@ TABS = {
     "/radnice/usneseni": [("Usnesení", "/radnice/usneseni"), ("Mapa", "/radnice/usneseni/mapa"),
                           ("Jednání", "/radnice/usneseni/jednani"), ("Metodika", "/radnice/usneseni/metodika")],
     "/radnice/zastupitele": [("Podle stran", "/radnice/zastupitele"),
+                             *([("Hlasování", "/radnice/zastupitele/hlasovani")] if "zastupitele" in BY_SLUG else []),
                              ("Účast na jednáních", "/radnice/zastupitele/ucast")],
 }
 
