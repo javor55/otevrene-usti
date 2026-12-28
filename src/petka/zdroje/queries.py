@@ -25,12 +25,13 @@ def ma_zaznamy(zdroje: list[str]) -> set[str]:
 
 def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None = None,
            obvod: ObvodFilter = WHOLE_TOWN, aktivni: bool = True, od: dt.date | None = None,
-           limit: int = 50, offset: int = 0, jen_nove: bool = False, krome: list[str] | None = None,
+           limit: int = 50, offset: int = 0, jen_nove: bool = False, krome: list[str] | None = None, bez_kalendare: bool = False,
            celkem: bool = False) -> list[dict]:
     """Records matching the filters, newest first (by relevance when there is `q`). `jen_nove`: without
     the undated ones that came with their source's first download – a list of the town's playgrounds
     is not news on the day the portal starts to follow it, a playground added later is. `krome`: not these
-    sources; `celkem`: every row says how many match in all."""
+    sources, `bez_kalendare`: not events of a calendar, which say when they are and not when they were announced
+    (petka.akce has their page); `celkem`: every row says how many match in all."""
     from ..usneseni.search import tsquery
     where, args = ["TRUE"], []
     if zdroj:
@@ -39,6 +40,8 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
         where.append("NOT zdroj = ANY(%s)"); args.append(krome)
     if druh:
         where.append("druh = ANY(%s)"); args.append(druh)
+    if bez_kalendare:
+        where.append("NOT (druh = 'akce' AND zverejneno IS NULL)")
     if aktivni:
         where.append("stav = 'aktivni' AND zdroj = ANY(%s)"); args.append(zapnute())
     if od:

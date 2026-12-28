@@ -1748,3 +1748,52 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
   .zs-ucast td:nth-child(2) { grid-column: 2; }
   .zs-ucast td:nth-child(4) { grid-column: 1 / -1; font-size: .85rem; }
 }
+
+/* Služby u vás (petka.okoli) */
+.sl { margin: 2.6rem 0; }
+.sl-cp { display: flex; flex-wrap: wrap; gap: .6rem .8rem; align-items: center; margin: .4rem 0 1.6rem; }
+.sl-cp label { font-weight: 650; }
+.sl-cp input { font: inherit; padding: .45rem .6rem; border: 2px solid var(--ink); border-radius: 3px; }
+.sl-cp button { font: inherit; font-weight: 650; background: var(--ink); color: #fff; border: 0; border-radius: 3px; padding: .6rem 1rem; cursor: pointer; }
+.sl-cp span { color: var(--muted); font-size: .9rem; }
+.sl-err { color: var(--proti-ink); font-weight: 600; }
+.sl-mr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem 3.5rem; }
+.sl h3 { margin: 1.6rem 0 0; border-bottom: 3px solid var(--ink); padding-bottom: .5rem; }
+.sl-mr > div > h3:first-child { margin-top: 0; }
+.sl-l { list-style: none; margin: 0; padding: 0; }
+.sl-l li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rule); padding: .6rem 0; }
+.sl-l b, .sl-l span { display: block; }
+.sl-l span { color: var(--ink-2); font-size: .95rem; }
+.sl-l em { font-style: normal; white-space: nowrap; font-weight: 650; }
+
+/* seven items in the header (Akce): the name of the portal stays on one line */
+.top .brand { white-space: nowrap; }
+@media (max-width: 1340px) { .l1 a { padding: 0 .7rem; font-size: 1rem; } .top-inner { gap: 1.2rem; } .l1 a.u { margin-left: .4rem; } }
+@media (min-width: 901px) and (max-width: 1080px) { .l1 { gap: .1rem; } .l1 a { padding: 0 .45rem; font-size: .92rem; } .top-inner { gap: .7rem; } .l1 a.u { margin-left: 0; } .top .hledat { margin-left: -.4rem; } .top .brand { font-size: 1.05rem; } }
+
+/* Akce (petka.akce) */
+.ak-druhy { display: flex; flex-wrap: wrap; gap: .5rem .6rem; align-items: center; margin: 0 0 1.2rem; }
+.ak-druhy a { border: 1px solid var(--field); border-radius: 99px; padding: .25rem .85rem; text-decoration: none; color: var(--ink); }
+.ak-druhy a span { color: var(--muted); }
+.ak-druhy a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ak-druhy a[aria-current] span { color: #fff; }
+.ak-dl { background: var(--grey); padding: 1rem 1.3rem; border-radius: 3px; margin: 1.4rem 0; }
+.ak-dl summary { font-weight: 650; cursor: pointer; }
+.ak-dl ul { list-style: none; margin: 0; padding: .5rem 0 0; }
+.ak-dl li { padding: .25rem 0; }
+.ak-dl a, .ak-den h3 a { color: var(--ink); font-weight: 650; }
+.ak-den h3 a { text-decoration: none; }
+.ak-den h3 a:hover { text-decoration: underline; }
+.ak-dl span, .ak-den p { color: var(--ink-2); font-size: .95rem; }
+.ak-den h2 { margin: 2rem 0 .6rem; }
+.ak-den ol { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+.ak-den li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: .2rem 1rem; border-bottom: 1px solid var(--rule); padding: .7rem 0; }
+.ak-den time { font-weight: 650; }
+.ak-cas, .ak-druh { color: var(--muted); font-size: .9rem; }
+.ak-den h3 { margin: 0; font-size: 1rem; line-height: 1.4; }
+.ak-den p { margin: 0; }
+.ak-info { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem 1.2rem; }
+.ak-info dt { font-weight: 650; }
+.ak-info dd { margin: 0; }
+.ak-text { white-space: pre-line; }
+@media (max-width: 640px) { .ak-kdy.switch { display: grid; grid-template-columns: 1fr 1fr; } .ak-den li { grid-template-columns: 3.4rem minmax(0, 1fr) auto; } }

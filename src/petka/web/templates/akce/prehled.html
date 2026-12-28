@@ -1,0 +1,25 @@
+{#- What is on in the town (petka.akce): by days, a filter of kinds, long events apart. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, source %}
+{% macro odkaz(k, d) %}/akce{% if k or d %}?{{ 'kdy=' ~ k if k }}{{ '&' if k and d }}{{ 'druh=' ~ d|urlencode if d }}{% endif %}{% endmacro %}
+{% block title %}Akce {{ TOWN.v }}{% endblock %}
+{% block description %}Co se děje {{ TOWN.v }} dnes, zítra a o víkendu: divadla, koncerty, sport, výstavy a další akce.{% endblock %}
+{% block head %}<link rel="alternate" type="text/calendar" title="Akce {{ TOWN.v }}" href="/akce.ics">{% endblock %}
+{% block hero %}{{ band('Akce ' ~ TOWN.v, 'Co se děje dnes, zítra a o víkendu: divadla, koncerty, sport, výstavy a další.') }}{% endblock %}
+{% block main %}
+<nav class="switch ak-kdy" aria-label="Kdy">{% for k, n in POHLEDY %}<a href="{{ odkaz(k, druh) }}"{% if k == kdy %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>
+{% if kategorie|length > 1 %}<nav class="ak-druhy" aria-label="Druh akce"><span>Jen:</span>
+  {% for k, n in kategorie %}<a href="{{ odkaz(kdy, '' if k == druh else k) }}"{% if k == druh %} aria-current="true" title="Zrušit výběr"{% endif %}>{{ k }} <span>{{ n }}</span></a>{% endfor %}
+</nav>{% endif %}
+{% if chyba %}<p role="alert">Akce se teď nepodařilo načíst.</p>{% endif %}
+{% if probiha %}<details class="ak-dl"{% if probiha|length <= 3 or not dny %} open{% endif %}><summary>{{ 'Trvá víc dní' if kdy == 'vse' else 'Právě probíhá' }}: {{ probiha|length }} {{ cl_plural(probiha|length, 'výstava nebo jiná dlouhodobá akce', 'výstavy a jiné dlouhodobé akce', 'výstav a jiných dlouhodobých akcí') }}</summary>
+  <ul>{% for a in probiha %}<li><a href="/akce/{{ a.id|urlencode }}">{{ a.nazev }}</a> <span>{% if a.misto %}{{ a.misto }}, {% endif %}{{ a.od|cl_dm }} – {{ a.do|cl_dm }}</span></li>{% endfor %}</ul></details>{% endif %}
+{% for den, rr in dny %}
+<section class="ak-den"><h2>{{ den }}</h2>
+  <ol>{% for a in rr %}<li>{% if a.cas %}<time datetime="{{ a.od.isoformat() }}">{{ a.cas }}</time>{% else %}<span class="ak-cas">celý den</span>{% endif %}
+    <div><h3><a href="/akce/{{ a.id|urlencode }}">{{ a.nazev }}</a></h3>{% if a.misto %}<p>{{ a.misto }}</p>{% endif %}</div>
+    {% if a.podrobne or a.kategorie %}<span class="ak-druh">{{ a.podrobne or a.kategorie }}</span>{% endif %}</li>{% endfor %}</ol></section>
+{% else %}{% if not probiha and not chyba %}<div class="empty"><p>{% if celkem %}V tomhle čase nic není. <a href="{{ odkaz('vse', druh) }}">Celý kalendář: {{ celkem }} {{ cl_plural(celkem, 'akce', 'akce', 'akcí') }}</a>{% else %}V kalendáři teď žádné akce nejsou.{% endif %}</p></div>{% endif %}{% endfor %}
+{% if celkem and kdy != 'vse' and dny %}<p><a class="more" href="{{ odkaz('vse', druh) }}">Celý kalendář: {{ celkem }} {{ cl_plural(celkem, 'akce', 'akce', 'akcí') }}</a></p>{% endif %}
+{% call source() %}Akce přebíráme beze změny, zdroj: {% for z in zdroje %}<a href="{{ z.stranka or z.stahovani.url }}">{{ z.nazev }}</a>{{ ', ' if not loop.last }}{% endfor %}. Názvy jsou tak, jak je píše pořadatel. Změny a zrušení ověřte u něj. <a href="/akce.ics{{ '?druh=' ~ druh|urlencode if druh }}">Přidat do kalendáře</a>{% if druh %} (jen {{ druh }}){% endif %}.{% endcall %}
+{% endblock %}

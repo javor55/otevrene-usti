@@ -1,0 +1,22 @@
+{#- One event (petka.akce.jedna_page). -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, source %}
+{% block title %}{{ a.nazev }}{% endblock %}
+{% block description %}{{ den }}{% if a.cas %} v {{ a.cas }}{% endif %}{% if a.misto %}, {{ a.misto }}{% endif %}.{% if a.text %} {{ a.text|truncate(180) }}{% endif %}{% endblock %}
+{% block hero %}{% set lead %}{% if a.vicedenni %}{{ a.od|cl_dm }} – {{ a.do|cl_dm }}{% else %}{{ den }}{% if a.cas %} v {{ a.cas }}{% endif %}{% endif %}{% if a.misto %}, {{ a.misto }}{% endif %}{% endset %}{{ band(a.nazev, lead) }}{% endblock %}
+{% block main %}
+<div class="prose">
+{% if bylo %}<p class="tape-note"><b>Tahle akce už proběhla.</b></p>{% endif %}
+{% if a.text %}<p class="ak-text">{{ a.text }}</p>{% endif %}
+<dl class="ak-info">
+  {% if a.misto or a.adresa %}<dt>Kde</dt><dd>{{ [a.misto, a.adresa]|select|join(', ') }}{% if a.lat and a.lon %} (<a href="https://www.openstreetmap.org/?mlat={{ a.lat }}&amp;mlon={{ a.lon }}#map=18/{{ a.lat }}/{{ a.lon }}" rel="noopener">na mapě</a>){% endif %}</dd>{% endif %}
+  {% if a.podrobne or a.kategorie %}<dt>Druh</dt><dd>{{ a.podrobne or a.kategorie }}</dd>{% endif %}
+</dl>
+<ul class="link-list">
+  {% if a.url %}<li><a href="{{ a.url }}" rel="noopener">Podrobnosti a vstupenky u zdroje</a></li>{% endif %}
+  {% if not bylo %}<li><a href="/akce/{{ a.id|urlencode }}.ics">Přidat do kalendáře</a></li>{% endif %}
+  <li><a href="/akce">Všechny akce</a></li>
+</ul>
+</div>
+{% call source() %}Akci přebíráme beze změny, zdroj: <a href="{{ a.url or z.stranka or z.stahovani.url }}">{{ z.nazev }}</a>. Změny a zrušení ověřte u pořadatele.{% endcall %}
+{% endblock %}

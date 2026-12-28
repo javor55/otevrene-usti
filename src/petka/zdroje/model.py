@@ -21,7 +21,8 @@ class Stahovani(_Model):
     url: str = Field(description="Adresa zdroje (http/https). Tajné části jako ${PROMENNA}.")
     format: Format = Field(description="Formát odpovědi. ofn-* jsou hotové profily otevřených formálních norem.")
     hlavicky: dict[str, str] = Field(default_factory=dict, description="HTTP hlavičky, např. Authorization.")
-    parametry: dict[str, str] = Field(default_factory=dict, description="Parametry dotazu (?klic=hodnota).")
+    parametry: dict[str, str] = Field(default_factory=dict, description="Parametry dotazu (?klic=hodnota). „{dnes}“ je dnešní datum "
+                                                                        "(2026-12-28), „{dnes:%d.%m.%Y}“ totéž v jiném tvaru.")
     kodovani: str | None = Field(None, description="Kódování textu (CSV), výchozí podle odpovědi / utf-8.")
     oddelovac: str = Field(",", min_length=1, max_length=1, description="Oddělovač sloupců CSV.")
     timeout: float = Field(60, gt=0, le=600, description="Kolik sekund čekat na odpověď.")
@@ -38,6 +39,7 @@ class Mapovani(_Model):
     inside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the
     item itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:
     `data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).
+    A value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`.
     """
     polozky: str | None = Field(None, description="Kde jsou položky v dokumentu; výchozí podle formátu.")
     klic: str | None = Field(None, description="Id položky ve zdroji; bez něj se id počítá z obsahu.")
@@ -76,6 +78,9 @@ class Zdroj(_Model):
     stranka: str | None = Field(None, description="Stránka zdroje pro lidi.")
     vynechat: list[str] = Field(default_factory=list,
         description="Položky, které se vůbec neuloží: regulární výrazy hledané v titulku, bez ohledu na velikost písmen.")
+    kategorie: dict[str, list[str]] = Field(default_factory=dict,
+        description="Sloučení podrobných druhů do několika pro lidi: název → hodnoty kteréhokoli atributu, např. "
+                    "sport: [sportovní, hokej]. Vybraný název je v atributu `kategorie`; rozhoduje první shoda shora.")
     neukladat: list[str] = Field(default_factory=list,
                                  description="Atributy, které se nikdy neuloží (osobní údaje).")
     min_podil: float = Field(0.7, ge=0, le=1,

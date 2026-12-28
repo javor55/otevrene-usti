@@ -237,7 +237,7 @@
     },
     "Mapovani": {
       "additionalProperties": false,
-      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV and XLSX – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector\ninside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the\nitem itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:\n`data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).",
+      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV and XLSX – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector\ninside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the\nitem itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:\n`data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).\nA value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`.",
       "properties": {
         "polozky": {
           "anyOf": [
@@ -1003,7 +1003,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Parametry dotazu (?klic=hodnota).",
+          "description": "Parametry dotazu (?klic=hodnota). „{dnes}“ je dnešní datum (2026-12-28), „{dnes:%d.%m.%Y}“ totéž v jiném tvaru.",
           "title": "Parametry",
           "type": "object"
         },
@@ -1393,6 +1393,17 @@
           },
           "title": "Vynechat",
           "type": "array"
+        },
+        "kategorie": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "Sloučení podrobných druhů do několika pro lidi: název → hodnoty kteréhokoli atributu, např. sport: [sportovní, hokej]. Vybraný název je v atributu `kategorie`; rozhoduje první shoda shora.",
+          "title": "Kategorie",
+          "type": "object"
         },
         "neukladat": {
           "description": "Atributy, které se nikdy neuloží (osobní údaje).",

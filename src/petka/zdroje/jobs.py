@@ -10,11 +10,13 @@ import datetime as dt
 import hashlib
 import json
 import logging
+import re
 from dataclasses import dataclass
 
 import httpx
 
 from .. import config
+from ..spolecne import cas
 from .formaty import FormatError, Zaznam, records
 from .model import Zdroj
 
@@ -69,6 +71,11 @@ def otisk(z: Zdroj) -> str:
     return hashlib.sha256(popis.encode()).hexdigest()
 
 
+def s_datem(v: str) -> str:
+    """A parameter with today's date in it: `{dnes}`, `{dnes:%d.%m.%Y}`."""
+    return re.sub(r"{dnes(?::([^{}]+))?}", lambda m: cas.dnes().strftime(m[1] or "%Y-%m-%d"), v)
+
+
 def download(z: Zdroj, client: httpx.Client | None = None, etag: str | None = None,
              last_modified: str | None = None) -> httpx.Response:
     headers = {"User-Agent": config.user_agent(), **z.stahovani.hlavicky}
@@ -79,7 +86,7 @@ def download(z: Zdroj, client: httpx.Client | None = None, etag: str | None = No
     own = client is None
     client = client or httpx.Client(follow_redirects=True, timeout=z.stahovani.timeout)
     try:
-        r = client.get(z.stahovani.url, params=z.stahovani.parametry or None, headers=headers)
+        r = client.get(z.stahovani.url, params={k: s_datem(v) for k, v in z.stahovani.parametry.items()} or None, headers=headers)
         if r.status_code != 304:
             r.raise_for_status()
         return r

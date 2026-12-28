@@ -335,6 +335,8 @@ Rozvrh u Ústí (místní čas, mění se v `ulohy:` konfigurace, viz [PROVOZ.md
 | `mista` | denně 4:40 | místa z OpenStreetMap |
 | `zdroj-hriste` | v pondělí | hřiště |
 | `ulice` | 2. den v měsíci | ulice z RÚIAN |
+| `okoli` | 3. den v měsíci | spádové školy podle adres |
+| `zdroj-akce-mesto` | 5 a 13 h | kalendář akcí |
 | `doprava` | každých 10 min | uzavírky (jen s NDIC) |
 | `hlidac` | každých 15 min | hlídá, že úlohy proběhly; hlásí do ntfy |
 

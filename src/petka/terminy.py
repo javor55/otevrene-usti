@@ -121,7 +121,7 @@ def _zaznamy(obvod: ObvodFilter, dnes: dt.date) -> list[dict]:
         kde = "AND (jednotky = '{}' OR jednotky && %s)"
         args.append(list(obvod.ids))
     with db.pool().connection() as conn:
-        return conn.execute(f"""SELECT {q.COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s)
+        return conn.execute(f"""SELECT {q.COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND druh <> 'akce'
                                 AND (plati_od >= %s OR plati_do >= %s) {kde}""", args).fetchall()
 
 

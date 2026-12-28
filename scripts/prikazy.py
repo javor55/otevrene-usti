@@ -26,7 +26,7 @@ SKUPINY = {
     "Úřední deska": ("deska-update", "deska-auto", "deska-drafts", "deska-cekajici", "deska-publish", "deska-reject",
                      "deska-score", "deska-improve", "deska-load"),
     "Ostatní sekce": ("rozpocet-update", "rozpocet-kapitoly", "doprava-update", "ulice-update", "mista-update",
-                      "mista-doplnky", "muj-prehled-push", "muj-prehled-vapid"),
+                      "mista-doplnky", "okoli-update", "muj-prehled-push", "muj-prehled-vapid"),
 }
 
 
@@ -45,8 +45,10 @@ def _argumenty(command) -> str:
 
 def text() -> str:
     from petka import cli
-    from petka.zastupitele.cli import COMMANDS as ZASTUPITELE      # off in the original portal's configuration
-    commands = {c.name: c for c in [*cli.commands(), *ZASTUPITELE]}
+    # off in the original portal's configuration
+    from petka.okoli.section import UPDATE
+    from petka.zastupitele.cli import COMMANDS as ZASTUPITELE
+    commands = {c.name: c for c in [*cli.commands(), *ZASTUPITELE, UPDATE]}
     grouped = [n for names in SKUPINY.values() for n in names]
     if set(grouped) != set(commands):
         raise SystemExit(f"scripts/prikazy.py: doplňte skupinu příkazů {sorted(set(grouped) ^ set(commands))}")

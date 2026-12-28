@@ -13,6 +13,8 @@ Vlastní zdroje (aktuality, seznamy, mapy, cokoli s API nebo souborem) popisuje 
 | [Uzavírky](#uzavírky) | NDIC, DATEX II | ŘSD | předplatné (zdarma), `NDIC_*` v `.env` | jen to, co se do NDIC hlásí |
 | [Místa](#místa) | OpenStreetMap, All The Places, weby míst | přispěvatelé OSM | nic | úplnost neznámá |
 | [Ulice a obvody](#ulice-a-obvody) | RÚIAN | ČÚZK | kód obce | – |
+| [Služby u vás](#služby-u-vás) | OpenStreetMap, mapový server města | OSM, obec | školy: `sekce.okoli.skoly` | vzdálenost vzdušnou čarou |
+| [Akce](#akce) | kalendář města | obec, pořadatelé | zdroj s `druh: akce` | změny a zrušení jen podle kalendáře |
 | [Mapa](#mapa) | OpenStreetMap přes Protomaps, ortofoto ČÚZK | OSM, ČÚZK | `petka mapa stahnout` | výřez se neobnovuje sám |
 | [Ankety](#ankety) | vlastní data portálu | provozovatel | nic | – |
 
@@ -79,6 +81,18 @@ Konkrétní města: [Ústí nad Labem](ZDROJE-USTI.md), v archivu [Pardubice V](
 
 RÚIAN přes [prohlížecí službu ČÚZK](https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/Prohlizeci_sluzba_nad_daty_RUIAN/MapServer):
 ulice obce s geometrií a hranice obvodů, jednou měsíčně. Licence ČÚZK s uvedením zdroje.
+
+## Služby u vás
+
+- **Odkud:** nejbližší místa ze sekce Místa a ze zdrojů s polohou, školy z vrstvy ArcGIS s bodem pro každou adresu
+  (`src/petka/okoli`), sběrné dvory opsané z webu města do konfigurace.
+- **Vady:** otevírací dobu má jen část míst, složitější zápis (sezony) web vynechá. Dvory a jejich hodiny se neaktualizují samy, web
+  proto píše, kdy je někdo naposledy porovnal s webem města.
+
+## Akce
+
+- **Odkud:** záznamy zdrojů s `druh: akce` (`src/petka/akce.py`). V Ústí veřejné rozhraní kalendáře města.
+- **Vady:** názvy jsou, jak je napsal pořadatel, často velkými písmeny. Do Termínů akce nejdou a do Novinek jen ty, u kterých zdroj říká, kdy byly zveřejněné; jinak by je zahltily.
 
 ## Mapa
 

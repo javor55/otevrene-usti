@@ -593,3 +593,31 @@ funguje i při vypnutých zálohách a Přehled hlásí starou zálohu podle zvo
 
 **Zatím ne:** Častěji než po 5 minutách, ať portál nezahlcuje weby úřadů. Víc časů denně musí mít stejnou minutu (cron to jinak v jednom
 rozvrhu neumí). Úřední desky stahuje dohromady úloha `deska`, jednotlivé desky vlastní rozvrh nemají. Počet uchovaných záloh zůstává 7.
+
+## 43. Akce: kam dnes a o víkendu
+
+**Co:** Stránka Akce ukazuje po dnech, co se ve městě děje: nejbližší týden, dnes, o víkendu nebo celý kalendář, s výběrem podle druhu. Výstavy a
+jiné dlouhé akce jsou zvlášť. Každá akce má stránku a jde přidat do kalendáře, celý přehled odebírat. Tři nejbližší jsou na úvodu. Bere se z
+kterýchkoli zdrojů s `druh: akce`; v Ústí z veřejného rozhraní kalendáře města (28. 12. 2026 v něm bylo 201 akcí dopředu).
+
+**Proč:** Kalendář města má všechno, ale na jedné dlouhé stránce, kde se „co dnes večer“ hledá těžko. Portál odpovídal jen na to, co dělá úřad.
+
+**Zatím ne:** Převod názvů z velkých písmen (zkomolil by jména a zkratky), fotografie (práva) a upozornění na akce ve sledované ulici.
+
+## 44. Služby u vás
+
+**Co:** Stránka ulice má část Služby u vás: spádová základní a mateřská škola podle čísla domu, nejbližší zastávka, lékárna, pošta, kontejnery,
+hřiště a další s dnešní otevírací dobou, sběrné dvory. Číslo domu se neukládá.
+
+**Proč:** Místa z OpenStreetMap portál stahoval, ale nikde neukazoval. Spádovou školu město vede v mapě, kde ji běžný člověk nenajde; dlouhá ulice jich
+má i pět.
+
+**Zatím ne:** Blokové čištění (na rok 2027 město termíny nemělo), termíny svozu nebezpečného odpadu (jen odkaz), mapa kontejnerů města (data z let
+2017–2020) a vzdálenost po cestě.
+
+## 45. Nový zdroj se stáhne hned
+
+**Co:** Zdroj přidaný do konfigurace (a školy a zastupitelé) stáhne plánovač poprvé sám do několika minut, po jednom za minutu. Novinky nepíšou
+„nepodařilo se stáhnout“ o zdroji, který ještě neběžel.
+
+**Proč:** Týdenní nebo měsíční zdroj jinak čekal na svůj rozvrh a web mezitím hlásil chybu, která nenastala (dětská hřiště, 26. 12. 2026).

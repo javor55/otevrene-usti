@@ -12,6 +12,8 @@ from ..obvody import ObvodParam
 from ..spolecne import cas
 from . import queries
 
+AKCE = "akce"             # the kind of records that are events
+
 log = logging.getLogger(__name__)
 api = APIRouter(prefix="/api/v1", tags=["Zdroje a záznamy"])
 
@@ -112,7 +114,8 @@ def novinky(obvod, dnes: dt.date | None = None, deska: bool = True) -> list[dict
     from ..sections import enabled
     from ..uredni_deska.source import BY_ID
     od = (dnes or cas.dnes()) - dt.timedelta(days=NOVINKY_DNY)
-    rows = queries.hledat("", None, None, obvod, True, od, NOVINKY_MAX, 0, jen_nove=True)
+    rows = queries.hledat("", None, None, obvod, True, od, NOVINKY_MAX, 0, jen_nove=True,
+                          bez_kalendare=True)
     if enabled("uredni-deska"):
         rows = [r for r in rows if r["zdroj"] not in BY_ID]      # a board downloaded by hand: not twice
         if deska:
@@ -130,10 +133,10 @@ def novinky(obvod, dnes: dt.date | None = None, deska: bool = True) -> list[dict
 
 
 def vypadky(obvod) -> list[str]:
-    """Names of the scheduled sources of these news whose last download failed or never ran: „nic
-    nového“ would not be true for them."""
+    """Names of the scheduled sources of these news whose last download failed: „nic nového“ would not be
+    true for them. One that has not run yet has not failed (a weekly source in its first days)."""
     runs = queries.behy()
-    return [z.nazev for z in config.get().zdroje if z.zapnuto and z.rozvrh and not runs.get(z.id, {}).get("ok")
+    return [z.nazev for z in config.get().zdroje if z.zapnuto and z.rozvrh and z.druh != AKCE and runs.get(z.id, {}).get("ok") is False
             and (obvod.whole_town or obvod.matches(z.jednotky))]
 
 

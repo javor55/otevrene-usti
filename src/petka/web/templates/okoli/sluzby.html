@@ -1,0 +1,27 @@
+{#- „Služby u vás“ on a street's page (petka.okoli.queries.okoli): schools of a house, what is nearest, waste. -#}
+{% if okoli %}
+{% macro radek(nazev, vpravo=None) %}<li><div><b>{{ nazev }}</b><span>{{ caller() }}</span></div>{% if vpravo %}<em>{{ vpravo }}</em>{% endif %}</li>{% endmacro %}
+<section class="sl" id="sluzby" aria-labelledby="sl-h">
+  <h2 id="sl-h">Služby u vás</h2>
+  {% if okoli.cisla %}<form class="sl-cp" method="get" action="#sluzby"><label for="sl-cp">Číslo domu</label>
+    <input id="sl-cp" name="cp" value="{{ okoli.cislo }}" size="7" maxlength="12" autocomplete="off"{% if okoli.nenalezeno %} aria-invalid="true" aria-describedby="sl-err"{% endif %}><button type="submit">Ukázat</button>
+    <span>{% if okoli.dum %}Počítáme od domu {{ s.name }} {{ okoli.dum.cisla }}.{% else %}Bez čísla počítáme od středu ulice.{% endif %} Číslo si portál neukládá.</span></form>
+  {% if okoli.nenalezeno %}<p class="sl-err" id="sl-err" role="alert">Číslo {{ okoli.cislo }} v ulici {{ s.name }} neznáme. Zkuste jen číslo popisné, nebo jen orientační.</p>{% endif %}{% endif %}
+  <div class="sl-mr">
+    {% if okoli.skoly or okoli.odpad %}<div>
+      {% if okoli.skoly %}<h3>Spádové školy</h3>
+      <ul class="sl-l">{% for g in okoli.skoly %}{% call radek(g.nazev) %}{% if g.skoly|length == 1 %}{% set k = g.skoly[0] %}{% if k.web %}<a href="{{ k.web }}" rel="noopener">{{ k.nazev }}</a>{% else %}{{ k.nazev }}{% endif %}{% if k.adresa %}<br>{{ k.adresa }}{% endif %}{% else %}Liší se podle čísla domu, v ulici jich je {{ g.skoly|length }}: {{ g.skoly|map(attribute='nazev')|join('; ') }}.{% endif %}{% endcall %}{% endfor %}</ul>
+      <p class="note">{% if okoli.skoly_poznamka %}{{ okoli.skoly_poznamka }} {% endif %}Závazná je vyhláška města a potvrzení školy.</p>{% endif %}
+      {% if okoli.odpad %}<h3>Kam s odpadem</h3>
+      <ul class="sl-l">{% for d in okoli.odpad.dvory %}{% call radek(d.nazev, vpravo=d.daleko) %}{{ [d.adresa, d.hodiny]|select|join(' · ') }}{% endcall %}{% endfor %}
+        {% for d in okoli.odpad.dalsi %}{% call radek(d.nazev) %}{% if d.url %}<a href="{{ d.url }}" rel="noopener">{{ d.text or 'Podrobnosti' }}</a>{% else %}{{ d.text or '' }}{% endif %}{% endcall %}{% endfor %}</ul>
+      {% if okoli.odpad.url %}<p class="note"><a href="{{ okoli.odpad.url }}" rel="noopener">Všechno o odpadech na webu města</a>{% if okoli.odpad.overeno %}, údaje jsme s ním porovnali {{ okoli.odpad.overeno }}{% endif %}.</p>{% endif %}{% endif %}
+    </div>{% endif %}
+    {% if okoli.nejbliz %}<div>
+      <h3>Nejblíž</h3>
+      <ul class="sl-l">{% for x in okoli.nejbliz %}<li><div><b>{{ x.co }}</b>{% if x.nazev or x.text or x.dnes %}<span>{% if x.nazev %}{{ x.nazev }}{% endif %}{% if x.text %}{{ ' · ' if x.nazev }}{{ x.text }}{% endif %}{% if x.dnes %}{{ ' · ' if x.nazev or x.text }}dnes {{ x.dnes }}{% endif %}</span>{% endif %}</div><em><a href="{{ x.mapa }}" rel="noopener" title="Ukázat na mapě">{{ x.daleko }}</a></em></li>{% endfor %}</ul>
+      <p class="note">Vzdálenost vzdušnou čarou. Místa a otevírací doby jsou hlavně z <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, kterou doplňují dobrovolníci, něco může chybět{% if SECTION_ON('zdroje') %}. <a href="/zdroje">Odkud jsou data</a>{% endif %}.</p>
+    </div>{% endif %}
+  </div>
+</section>
+{% endif %}

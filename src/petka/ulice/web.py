@@ -19,6 +19,7 @@ from ..spolecne import slova as cw
 from ..usneseni import queries as uq
 from ..uredni_deska import queries as dq
 from ..web.render import tpl
+from .. import akce
 from ..terminy import nejblizsi
 from . import feed, push, queries as q, streets as st
 
@@ -170,7 +171,7 @@ def home(request: Request):
         "areas": areas, "info": _info(obvod, names, closures), "sources": _source_links(),
         "traffic": traffic, "board": board, "has_other": bool(board), "news": _news(request),
         "terminy": nejblizsi(obvody.ObvodFilter.only(obvod)) if SECTION_ON("uredni-deska") else [],
-        "akt": data,
+        "akce": akce.nejblizsi(obvody.ObvodFilter.only(obvod)) if SECTION_ON("zdroje") else [], "akt": data,
     })
 
 
@@ -198,10 +199,10 @@ RECORD_DAYS = 365       # how far back a street's records of the sources reach
 
 
 @pages.get("/verejny-prostor/ulice/{slug}", response_class=HTMLResponse)
-def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni"):
+def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni", cp: str = ""):
     """One street: three tiles (the decisions, the board, the closures) over one panel (?detail=
     the open one, without JS), „Na mapě“ (the map of the street and what is known about it, the
-    list beside it; ?radky=vse everything) and links to the rest."""
+    list beside it; ?radky=vse everything), „Služby u vás“ (petka.okoli; ?cp= a house number) and links to the rest."""
     today = _today()
     obvod = request.state.obvod.id
     every = st.streets(obvod)
@@ -246,8 +247,15 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
                   for k, label, hint in q.VIEWS],
         "has": {"traffic": any(m["traffic"] for m in shown_marks), "other": any(not m["traffic"] for m in shown_marks)},
         "around": st.around(slug, every), "short_title": q.short_title,
-        "loc": cw.locative(s.name), "acc": cw.accusative(s.name),
+        "okoli": _okoli(s, cp), "loc": cw.locative(s.name), "acc": cw.accusative(s.name),
     })
+
+
+def _okoli(s, cp: str) -> dict | None:
+    if not SECTION_ON("okoli") or not s.geometry:
+        return None
+    from ..okoli import queries as o
+    return o.okoli(s.kod, q.point_on(s.geometry), " ".join(cp.split())[:12])
 
 
 def _near(mark: dict, geometry: dict | None, tol: float = 0.003) -> bool:

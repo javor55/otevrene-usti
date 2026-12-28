@@ -198,6 +198,38 @@ sekce:
     od: 2022-10-01
     zapisy: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/pozvanky-usneseni-zm.html", web: usti.cz}
 
+  # Služby u vás na stránce ulice (docs/ZDROJE.md, kap. 11): školy podle čísla domu a odpad z dat města,
+  # nejbližší místa z OpenStreetMap a zastávky z mapového serveru města.
+  okoli:
+    skoly:
+      - nazev: Základní škola
+        vrstvy:
+          - {stupen: 1. stupeň, url: "https://mapy.usti.cz/server/rest/services/Ostatni/Skolske_obvody/MapServer/31", ulice: ulice, skola: NAZEV_12_13, adresa: OBVOD_ADRESA, web: WWW}
+          - {stupen: 2. stupeň, url: "https://mapy.usti.cz/server/rest/services/Ostatni/Skolske_obvody/MapServer/30", ulice: ulice, skola: NAZEV_12_13, adresa: OBVOD_ADRESA, web: WWW}
+      - nazev: Mateřská škola
+        vrstvy:
+          - {url: "https://mapy.usti.cz/server/rest/services/Ostatni/Skolske_obvody/MapServer/32", ulice: ulice, skola: SKOLA_NAZEV, adresa: OBVOD_ADRESA, web: WWW}
+    skoly_poznamka: Školské obvody z mapy města.
+    nejbliz:
+      - {nazev: Zastávka MHD, zdroj: zastavky-mhd, text: linky, pred_text: "linky ", stav: aktualizace}
+      - {nazev: Lékárna, co: Lékárna}
+      - {nazev: Pošta, co: Pobočka České pošty}
+      - {nazev: Supermarket, co: Supermarket}
+      - {nazev: Kontejnery na tříděný odpad, co: Kontejnery na tříděný odpad}
+      - {nazev: Dětské hřiště, zdroj: hriste}
+      - {nazev: Bankomat, co: Bankomat}
+      - {nazev: Knihovna, co: Knihovna, jen: vědecká knihovna}
+      - {nazev: Veřejné WC, co: Toaleta}
+    odpad:
+      url: https://www.usti.cz/cz/uredni-portal/sprava-mesta/magistrat/odbory-oddeleni/odbor-zivotniho-prostredi/kalendar-odvozu-odpadu.html
+      overeno: 28. 12. 2026
+      dvory:
+        - {nazev: Sběrný dvůr Krásné Březno, adresa: vjezd z Křižíkovy, hodiny: "po–pá 8–18, so 8–16, od března do října i ne 8–14", lat: 50.66622, lon: 14.06791}
+        - {nazev: Sběrný dvůr Všebořice, adresa: vjezd z Havířské, hodiny: "po–pá 8–18, so 8–16, od března do října i ne 8–14", lat: 50.69162, lon: 13.99016}
+      dalsi:
+        - {nazev: Nebezpečný odpad ze zastávek, text: "dvakrát ročně, termíny na webu města", url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/magistrat/odbory-oddeleni/odbor-zivotniho-prostredi/kalendar-odvozu-odpadu.html"}
+        - {nazev: Odpadové taxi, text: "odvoz objemného odpadu od domu, podmínky na webu města", url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/magistrat/odbory-oddeleni/odbor-zivotniho-prostredi/kalendar-odvozu-odpadu.html"}
+
 # Plánované úlohy (docs/PROVOZ.md): jiný rozvrh nebo vypnutí; `petka scheduler --plan` je vypíše.
 ulohy:
   deska: {rozvrh: "7 6-22 * * *"}     # úřední desky magistrátu a obvodů (zdroje deska-*)
@@ -369,6 +401,49 @@ zdroje:
 
   # --- dětská hřiště z GIS města (ArcGIS Server mapy.usti.cz, vrstva 23, GeoJSON v WGS84) ---
   # Pole ověřena 20. 12. 2026 (vrstva „Dětská hřiště“, body). Poloha se bere z geometrie.
+  # --- akce: kalendář města má veřejné rozhraní (JSON); bez data od vrací i deset let zpátky ---
+  - id: akce-mesto
+    nazev: Kalendář akcí města
+    druh: akce
+    rozvrh: "35 5,13 * * *"
+    stranka: https://www.usti.cz/cz/volny-cas/kalendar-akci.html
+    citace: "Statutární město Ústí nad Labem"
+    stahovani:
+      url: https://www.usti.cz/rest/public/event-calendar/events
+      format: json
+      parametry: {datumOd: "{dnes:%d.%m.%Y}", page: "0", pageSize: "1000"}
+    mapovani:
+      polozky: events[*]
+      klic: id
+      titulek: nazev
+      text: popis
+      url: "https://www.usti.cz/cz/volny-cas/kultura/informace-akci.html?id={id}"
+      od: datumOd
+      do: datumDo
+      lat: facilityGpsLat
+      lon: facilityGpsLon
+      adresa: facilityAddress
+      atributy: {typ: akatg1Name, druh: akatg3Name, misto: facilityName}
+    kategorie:
+      sport: [sportovní]
+      divadlo: [divadlo]
+      koncerty: [koncert, festival]
+      film: [film]
+      výstavy: ["výstava, symposium"]
+      přednášky a besedy: [přednáška, beseda]
+      další kultura: [kulturní]
+    min_podil: 0.3
+  - id: zastavky-mhd
+    nazev: Zastávky MHD (GIS města)
+    druh: misto
+    rozvrh: "23 4 3 * *"
+    stranka: https://www.usti.cz/mapovy-portal/mapove-aplikace.html
+    citace: "Statutární město Ústí nad Labem, oddělení GIS"
+    stahovani:
+      url: "https://mapy.usti.cz/server/rest/services/Ostatni/Ostatni/MapServer/12/query"
+      format: geojson
+      parametry: {where: "1=1", outFields: "OBJECTID,NAZEV,LINKA_MHD,AKTUALIZACE", outSR: "4326", f: geojson}
+    mapovani: {klic: properties.OBJECTID, titulek: properties.NAZEV, atributy: {linky: properties.LINKA_MHD, aktualizace: properties.AKTUALIZACE}}
   - id: hriste
     nazev: Dětská hřiště (GIS města)
     druh: misto

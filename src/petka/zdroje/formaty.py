@@ -111,6 +111,9 @@ def get(item: Any, path: str | None) -> Any:
     HTML), or None. A Czech OFN text {"cs": …} gives its Czech text."""
     if not path:
         return None
+    if "{" in path and not isinstance(item, ET.Element):          # (in XML braces are a namespace)
+        hodnoty = {p: get(item, p) for p in re.findall(r"{([^{}]+)}", path)}
+        return None if None in hodnoty.values() else re.sub(r"{([^{}]+)}", lambda m: str(hodnoty[m[1]]), path)
     if isinstance(item, ET.Element):
         vals = _xml_get(item, path)
     elif hasattr(item, "cssselect"):
@@ -282,8 +285,12 @@ def bezpecna_url(value: Any, base: str) -> str | None:
 
 
 def _num(value: Any) -> float | None:
+    """A number, also „50,66“ and a coordinate with its side „50.6641336N“."""
     try:
-        return float(str(value).replace(",", ".")) if value not in (None, "") else None
+        s = str(value).strip().replace(",", ".")
+        if m := re.fullmatch(r"([\d.]+)\s*°?\s*([NSEW])", s):
+            return -float(m[1]) if m[2] in "SW" else float(m[1])
+        return float(s) if value not in (None, "") else None
     except ValueError:
         return None
 
@@ -369,6 +376,10 @@ def record(item: Any, z: Zdroj) -> Zaznam | None:
         docs = [{**d, "url": u} if isinstance(d, dict) else d for d in attrs["dokumenty"]
                 if not isinstance(d, dict) or (u := bezpecna_url(d.get("url"), z.stahovani.url))]
         attrs = {**attrs, "dokumenty": docs}
+    for nazev, hodnoty in z.kategorie.items():
+        if {str(v) for v in attrs.values()} & set(hodnoty):
+            attrs["kategorie"] = nazev
+            break
     klic = _str(f.get("klic")) or hashlib.sha1(
         json.dumps([titulek, text, _str(f.get("url")), _str(f.get("od"))], ensure_ascii=False).encode()).hexdigest()[:20]
     return Zaznam(

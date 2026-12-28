@@ -39,6 +39,7 @@
     <a class="brand" href="/" aria-label="{{ SITE_NAME }} – úvod"><img src="{{ LOGO }}" alt="" width="30" height="30"><span>{{ BRAND(SITE_NAME) }}</span></a>
     <nav class="l1" aria-label="Oblasti portálu">
       {% if NAV_NEWS %}<a href="{{ NAV_NEWS.href }}"{% if p.startswith(NAV_NEWS.href) %} aria-current="true"{% endif %}>{{ NAV_NEWS.label }}</a>{% endif %}
+      {% if NAV_AKCE %}<a href="{{ NAV_AKCE.href }}"{% if p.startswith(NAV_AKCE.href) %} aria-current="true"{% endif %}>{{ NAV_AKCE.label }}</a>{% endif %}
       <a href="{{ NAV_MINE.href }}"{% if p.startswith(NAV_MINE.href) %} aria-current="true"{% endif %}>{{ NAV_MINE.label }}</a>
       {% for g in NAV %}<a href="{{ g.href }}"{% if g is sameas cur_g %} aria-current="true"{% endif %}>{{ g.label }}</a>{% endfor %}
       <a class="u" href="{{ NAV_UTIL.href }}"{% if p == NAV_UTIL.href %} aria-current="page"{% endif %}>{{ NAV_UTIL.label }}</a>
@@ -63,6 +64,7 @@
   </div>
   <nav class="mm-list" aria-label="Sekce portálu">
     {% if NAV_NEWS %}<a class="mm-mine" href="{{ NAV_NEWS.href }}"{% if p.startswith(NAV_NEWS.href) %} aria-current="page"{% endif %}><b>{{ NAV_NEWS.label }}</b><span>{{ NAV_NEWS.hint|jednotka }}</span></a>{% endif %}
+    {% if NAV_AKCE %}<a class="mm-mine" href="{{ NAV_AKCE.href }}"{% if p.startswith(NAV_AKCE.href) %} aria-current="page"{% endif %}><b>{{ NAV_AKCE.label }}</b><span>{{ NAV_AKCE.hint|jednotka }}</span></a>{% endif %}
     <a class="mm-mine" href="{{ NAV_MINE.href }}"{% if p.startswith(NAV_MINE.href) %} aria-current="page"{% endif %}><b>{{ NAV_MINE.label }}</b><span>{{ NAV_MINE.hint|jednotka }}</span></a>
     {% for g in NAV %}
     <h2>{{ g.label }}</h2>

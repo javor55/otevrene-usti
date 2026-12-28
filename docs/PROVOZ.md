@@ -84,6 +84,7 @@ běží. Tabulku s kódem (`src/petka/beh/ulohy.py`) porovnává test `tests/tes
 | `zastupitele` | `35 5 * * *` | denně 5:35 | `zastupitele-update` | složení zastupitelstva a rady, hlasování podle jmen, účast na jednáních |
 | `rozpocet` | `41 5 * * *` | denně 5:41 | `rozpocet-update` | výkazy z Monitoru státní pokladny |
 | `ulice` | `47 3 2 * *` | 2. den v měsíci 3:47 | `ulice-update` | ulice a hranice z RÚIAN |
+| `okoli` | `53 3 3 * *` | 3. den v měsíci 3:53 | `okoli-update` | spádové školy podle adres |
 | `muj-prehled-push` | `7 7-21 * * *` | každou hodinu v :07 od 7 do 21 | `muj-prehled-push` | upozornění odběratelům Mého přehledu |
 | `hlidac` | `*/15 * * * *` | každých 15 minut | `hlidac` | ověří, že všechny úlohy proběhly |
 

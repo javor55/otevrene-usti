@@ -6,8 +6,9 @@ from ..section import Section
 
 
 def _routers() -> list:
+    from .. import akce
     from . import web
-    return [web.api, web.pages]
+    return [web.api, web.pages, akce.pages]
 
 
 def _commands():

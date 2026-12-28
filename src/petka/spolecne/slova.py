@@ -2,6 +2,7 @@
 Pure. Templates get the TEMPLATE_GLOBALS and TEMPLATE_FILTERS below (web/render.py)."""
 
 import datetime as dt
+import re
 import unicodedata
 
 WEEKDAY = ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"]
@@ -19,6 +20,11 @@ def fold(s: str) -> str:
     """Without diacritics, lowercase."""
     s = unicodedata.normalize("NFKD", s)
     return "".join(c for c in s if not unicodedata.combining(c)).lower()
+
+
+def bez_formy(s: str | None) -> str | None:
+    """The name of an organisation without its legal form: „Činoherní studio …, příspěvková organizace“."""
+    return re.sub(r",?\s+(příspěvková organizace|p\.\s?o\.|z\.\s?s\.|z\.\s?ú\.|o\.\s?p\.\s?s\.|s\.\s?r\.\s?o\.|a\.\s?s\.|spolek)(?=$|[\s)])", "", s).strip() if s else None
 
 
 def plural(n: int, one: str, few: str, many: str) -> str:

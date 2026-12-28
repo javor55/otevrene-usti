@@ -156,6 +156,14 @@ def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
                         "radky": [cas_a_rozvrh(Radek(n, url, adresy(url, dalsi), kde, archiv=True), "zastupitele", s.get("ulohy", {}).get("zastupitele"))
                                   for n, url, dalsi, kde in rows]})
 
+    if enabled("okoli"):
+        from ..okoli import queries as okoli
+        rows = [cas_a_rozvrh(Radek(n, url, [], ("Služby u vás", PATHS["ulice"] if "ulice" in PATHS else "/verejny-prostor/ulice")), "okoli",
+                             s.get("ulohy", {}).get("okoli")) for n, url in okoli.zdroje()]
+        if rows:
+            out.append({"id": "okoli", "nazev": "Služby u vás", "popis": "Ke kterým školám patří která adresa. Nejbližší místa jsou z OpenStreetMap a ze zdrojů výše.",
+                        "radky": rows})
+
     from ..uzavirky.source import settings as ndic
     rows = [cas_a_rozvrh(Radek(label, url, [], (sec.nav, PATHS[slug]) if slug in PATHS else None), uloha, s.get("ulohy", {}).get(uloha))
             for slug, uloha in (("rozpocet", "rozpocet"), ("uzavirky", "doprava"), ("mista", "mista"), ("ulice", "ulice"))

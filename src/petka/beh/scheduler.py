@@ -236,6 +236,28 @@ def _args(p) -> None:
     p.add_argument("--jen", nargs="+", metavar="ULOHA", help="spouštět jen tyto úlohy")
 
 
+PRVNI = ("okoli", "zastupitele")       # besides every source: small downloads without a language model
+
+
+def prvni_behy(items: list[Polozka]) -> list[str]:
+    """A source added to the configuration doesn't wait for its schedule (a monthly one up to a month): tasks
+    that have never run are asked for, one a minute so that a new portal doesn't start all of them at once."""
+    from .. import db
+    from . import pozadavky
+    jmena = [i.name for i in items if i.rozvrh and (i.name.startswith("zdroj-") or i.name in PRVNI)]
+    try:
+        with db.connect(connect_timeout=3) as conn:
+            bezely = {r["uloha"] for r in conn.execute("SELECT DISTINCT uloha FROM beh WHERE uloha = ANY(%s) UNION "
+                                                       "SELECT uloha FROM beh_pozadavky WHERE uloha = ANY(%s)", (jmena, jmena)).fetchall()}
+        nove = [n for n in jmena if n not in bezely]
+        for i, n in enumerate(nove):
+            pozadavky.navazat(n, dt.timedelta(minutes=i))
+        return nove
+    except Exception as e:             # no database or an old one: they run on their schedule
+        log.warning("první běhy nových úloh nejde naplánovat: %s", e)
+        return []
+
+
 def main(a) -> int:
     from .. import config
     tz = ZoneInfo(config.get().portal.casove_pasmo)
@@ -257,6 +279,8 @@ def main(a) -> int:
     signal.signal(signal.SIGTERM, s.stop)
     signal.signal(signal.SIGINT, s.stop)
     log.info("plánovač: %d úloh, časové pásmo %s", len(items), tz.key)
+    if not a.jen and (nove := prvni_behy(items)):
+        log.info("poprvé se spustí: %s", ", ".join(nove))
     s.forever()
     if s.nova_konfigurace:
         log.info("plánovač přebírá novou konfiguraci")

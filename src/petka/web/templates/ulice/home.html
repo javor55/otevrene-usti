@@ -40,6 +40,16 @@
 </section>
 {% endif %}
 
+{% if akce %}
+<section class="uv-term" aria-labelledby="akce-h">
+  <h2 id="akce-h" class="dash-h">Kam ve městě</h2>
+  <ul class="link-list">
+    {% for a in akce %}<li><a href="/akce/{{ a.id|urlencode }}">{{ a.nazev|truncate(110) }}</a><span class="ak-n"><b>{{ a.den }}{% if a.cas %} {{ a.cas }}{% endif %}</b>{% if a.misto %} {{ a.misto }}{% endif %}</span></li>{% endfor %}
+  </ul>
+  <p><a class="more" href="/akce">Všechny akce</a></p>
+</section>
+{% endif %}
+
 <section class="dash" aria-labelledby="dash-h">
   <h2 id="dash-h" class="dash-h">Aktuálně</h2>
   <div class="ak">

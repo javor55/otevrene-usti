@@ -289,3 +289,38 @@ organy:
 - **Stejní lidé** se poznají podle jména bez titulů a pořadí. Dva členové téhož jména by splynuli; změnu příjmení řekne `jmena`.
 - **Volební období** se odvodí z termínů voleb. Po volbách patří složení ze stránky starému zastupitelstvu, dokud nevyjde první dokument
   nového, nejdéle dva měsíce.
+
+## 11. Služby u vás a Akce
+
+**Služby u vás** jsou část stránky každé ulice. Nejbližší místa (lékárna, pošta, kontejnery…) z OpenStreetMap se ukážou samy, bez
+nastavení. Ostatní je v `sekce.okoli`:
+
+```yaml
+sekce:
+  okoli:
+    nejbliz:                     # vlastní výběr a pořadí; bez něj výchozí
+      - {nazev: Lékárna, co: Lékárna}                       # `co` = pole `what` v /api/v1/mista
+      - {nazev: Zastávka MHD, zdroj: zastavky-mhd, text: linky, pred_text: "linky "}   # zdroj s polohou
+      - {nazev: Knihovna, co: Knihovna, jen: vědecká}       # `jen`: regulární výraz nad názvem
+    skoly:                       # vrstvy ArcGIS: bod pro každou adresu a její škola
+      - nazev: Základní škola
+        vrstvy:
+          - {stupen: 1. stupeň, url: "https://mapy…/MapServer/31", ulice: ulice, skola: NAZEV_12_13, adresa: OBVOD_ADRESA, web: WWW}
+    odpad:
+      url: https://…             # všechno o odpadech na webu města
+      overeno: 28. 12. 2026      # kdy to někdo naposledy porovnal
+      dvory: [{nazev: Sběrný dvůr, adresa: …, hodiny: po–pá 8–18, lat: 50.66, lon: 14.06}]
+      dalsi: [{nazev: Odpadové taxi, text: …, url: "https://…"}]
+```
+
+`ulice` a `kod` vrstvy jsou pole s kódem ulice a adresy z RÚIAN, `cisla` pole s číslem domu („1466/80“). Úloha `okoli` je stahuje jednou
+měsíčně. Kde město vrstvu s adresami nemá, školy se neukážou.
+
+**Akce** (`/akce`, položka v menu, tři nejbližší na úvodu, odběr `/akce.ics`) se objeví, jakmile má konfigurace zapnutý zdroj s `druh: akce`.
+Povinné je `titulek` a `od` (začátek), hodí se `do`, `text`, `url`, `adresa`, `lat`, `lon` a atributy `druh`, `typ` a `misto`. Podrobné druhy
+sloučí `kategorie: {sport: [sportovní, hokej]}`.
+
+**Dnešní datum a šablony.** V `parametry` zdroje je `{dnes}` dnešní datum, `{dnes:%d.%m.%Y}` v jiném tvaru (kalendáře jinak vracejí i minulé
+roky). V `mapovani` smí být šablona z polí položky, např. `url: "https://mesto.cz/akce?id={id}"`.
+
+Nový zdroj nečeká na svůj rozvrh: plánovač ho poprvé stáhne sám do několika minut po uložení konfigurace.
