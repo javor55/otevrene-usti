@@ -17,13 +17,13 @@ _ULICE = r"(?:\bul\.?|\b[Uu]lic(?:e|i|í|emi|ím|ích)?|\bUL\.?)"
 # what may stand between „ulice“ and the name: other streets of a list („v ulicích Hrnčířská, Dlouhá a Nová“)
 _VYCET = r"(?:\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][\w.]*(?:\s+[\w.]+)?(?:\s+\d[\w/]*)?(?:\s*,|\s+a|\s*[-–/]))*"
 _CISLO = r"(?=\s+(?:č\.\s?(?:p|o|ev)\.\s?|č\.\s?)?(?!(?:19|20)\d\d\b(?!/))\d{1,4}[a-z]?(?:/\d+[a-z]?)?\b(?!\s*(?:Kč|%|m2|m²|ks|let|dn|měs|\.\s?\d)))"
-_DAL = r"(?=\s*(?:$|[,;:)\]/„“\"–-]|\.(?:\s|$)|\())|(?=\s+(?:a|i|v|ve|na|do|od|u|s|k|z|ze|po|mezi|č\.|ul\.|ulic\w*|parc\.|p\.)(?:\s|$))"
+_DAL = r"(?=\s*(?:$|[,;:)\]/„“\"–-]|\.(?:\s|$)|\())|(?=\s+(?:a|i|v|ve|na|do|od|u|s|k|z|ze|po|mezi|až|č\.|ul\.|ulic\w*|parc\.|p\.)(?:\s|$))"
 _UVNITR = r"(?:(?<=[a-záčďéěíňóřšťúůýž,(/] )|(?<=[(/–-])|(?<= [–-] ))"          # inside a sentence, not at its start
 _USTAV = r"\b(?:ZŠ|MŠ|ZUŠ|SŠ|DS|DPS|DDM|SSZ)\s+(?:a\s+MŠ\s+)?"                      # a school is called by its street
 _POMLCKA = r"(?=\s+(?:[–-]|[xX+])\s|\s*“|\s+[IVX]+\.)"                                   # „Ladova – oprava parkoviště“, „Výstupní x Neštěmická“
 _ZA_NIM = r"(?=\s+ul(?:\.|ic\w*))"
 _OBECNA = {"ves", "lhota", "újezd"}                                                     # Nová Ves is a part of the town too
-_PSC = re.compile(r"\b\d{3}\s?\d{2}\b")
+_PSC = re.compile(r"(?<![\d/.,])[1-7]\d{2}(?:\s\d{2}(?![\d/]|[.,]\d)|\d{2}(?=\s+[A-ZČŘŠŽÚ]))")          # „530 03“, „18600 Praha“; not a share „11730/38310“
 _KU = re.compile(r"(?:k\.\s?ú\.?|katastr\w*\s+území|\bobc[ei]|\bobec|část\w*\s+obce)\s*(?:[A-ZÚŘČŠŽ][\w-]*\s*(?:,|a)\s+)*$")
 
 
@@ -71,7 +71,7 @@ def _jako_ulice(nazev: str) -> re.Pattern:
     vzdy = f"{_ULICE}{_VYCET}\\s+{jadro}|{_USTAV}{jadro}|{jadro}{_CISLO}"
     if re.match(r"\d", nazev):
         return re.compile(vzdy)
-    vzdy += f"|{jadro}{_ZA_NIM}|(?:^|{_UVNITR}|(?<=[.:|„“\"] )|(?<=[„“\"])){jadro}{_POMLCKA}"
+    vzdy += f"|{jadro}{_ZA_NIM}|(?<=např\\. ){jadro}|(?:^|{_UVNITR}|(?<=[.:|„“\"] )|(?<=[„“\"])){jadro}{_POMLCKA}"
     if _prisvojovaci(nazev):
         return re.compile(f"{vzdy}|(?:^|(?<=[\\W] )|(?<=[(/„“\"–-])|{_UVNITR}){jadro}(?:{_DAL})")
     return re.compile(f"{vzdy}|{_UVNITR}{jadro}(?:{_DAL})")
@@ -80,7 +80,8 @@ def _jako_ulice(nazev: str) -> re.Pattern:
 def _jinde(za: str, obec: str) -> bool:
     """„Lidická 700/19, Brno, 602 00“: an address with a postcode of another town."""
     m = _PSC.search(za[:60])
-    return bool(m) and obec.split()[0] not in za[:m.end() + 25]
+    kmen = re.sub(r"(?<=\w{4})[aeiouyěí]$", "", obec.split()[0])                 # Pardubice: „530 03 Pardubic“, „v Pardubicích“
+    return bool(m) and kmen not in za[:m.end() + 25]
 
 
 def _prijmeni(pred: str) -> bool:

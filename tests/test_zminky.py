@@ -36,6 +36,16 @@ def test_not_named(ulice, text):
     assert not j(ulice, text)
 
 
+@pytest.mark.parametrize("obec, ulice, text, ano", [
+    ("Pardubice", "U Borku", "se sídlem U Borku 362, 530 03 Pardubic", True), ("Pardubice", "V Ráji", "V Ráji 311, 530 02 Pardubice", True),
+    ("Pardubice", "Hradecká", "se sídlem Hradecká 545, 533 52 Staré Hradiště", False), ("Teplice", "Masarykova", "Masarykova 12, 415 01 v Teplicích", True),
+    ("Teplice", "Masarykova", "Masarykova 12, 400 01 Ústí nad Labem", False), ("Most", "Budovatelů", "Budovatelů 9, 434 01 Most", True),
+    ("Pardubice", "Jilemnického", "st. p. č. 4182, Jilemnického ul., včetně podílu id. 11730/38310", True),
+    ("Pardubice", "Mikulovická", "další opravy (např. Mikulovická), které nejsou", True), ("Pardubice", "Jiránkova", "od křižovatky Jiránkova až k Lexově ulici", True)])
+def test_other_towns(obec, ulice, text, ano):
+    assert jmenuje(ulice, text, obec=obec) is ano
+
+
 def test_what_a_database_narrows_by():
     """Every form of the name has to pass."""
     assert predvyber("Nová") == ("nov:*", "Nov") and predvyber("Budov") == ("budov:*", "Budov") and predvyber("U Lesa") == ("les:*", "Les")

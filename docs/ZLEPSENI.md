@@ -694,4 +694,6 @@ jasná známka. Nepočítá se katastrální území („k. ú. Budov u Svádova
 **Proč:** Ulice se hledala podle začátků slov bez ohledu na velikost písmen. Ulice Budov tak měla 254 usnesení o budovách a 1. máje přes 2 000. Z 20 370
 přiřazení v usneseních (28. 12. 2026) jich po opravě zůstala necelá čtvrtina. Totéž platilo pro úřední desku, zprávy a upozornění sledovaných ulic.
 
+Pravidla nejsou vázaná na město: ulice jsou z RÚIAN, jméno obce a obvodů z konfigurace. Ověřeno na usneseních Ústí a Pardubic V.
+
 **Zatím ne:** Lidová jména ulic a překlepy v dokumentech. Zmínka nemusí znamenat, že se usnesení ulice týká: počítá se i sídlo školy nebo firmy v ní.
