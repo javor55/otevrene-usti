@@ -90,8 +90,8 @@ def v_ulici(nazev: str, obvod: ObvodFilter, kolik: int = 3) -> list[dict]:
     """The next events whose place or address names the street."""
     if not _zdroje():
         return []
-    slovo = re.compile(rf"(?<!\w){re.escape(fold(nazev))}(?!\w)")
-    return [r for r in akce(obvod) if not r["vicedenni"] and slovo.search(fold(" ".join(x for x in (r["adresa"], r["misto"], r["nazev"]) if x)))][:kolik]
+    from .ulice.zminky import jmenuje
+    return [r for r in akce(obvod) if not r["vicedenni"] and (fold(r["adresa"] or "") == fold(nazev) or jmenuje(nazev, r["adresa"], r["misto"], r["nazev"]))][:kolik]
 
 
 def _ma_byt() -> None:

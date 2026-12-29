@@ -63,20 +63,23 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
         return conn.execute(sql, [*args, limit, offset]).fetchall()
 
 
-def o_ulici(nazev: str, od: dt.date, limit: int = 100) -> list[dict]:
+def o_ulici(nazev: str, od: dt.date, limit: int = 100, names=()) -> list[dict]:
     """Active records published (or first seen) since `od` whose title, text or address names the
-    street: its whole name, case and accents aside. Newest first. Not a place (a stop, a playground: it is no
+    street (petka.ulice.zminky; the database only narrows them down). Newest first. Not a place (a stop, a playground: it is no
     news, `mista_u`) and not an event of a calendar (petka.akce has it by its day)."""
     from .web import zdroj_nazvy
-    vzor = "%" + fold_sql(nazev) + "%"
+    from ..ulice import zminky
+    vzor = "%" + fold_sql(zminky.predvyber(nazev)[1]) + "%"
+    jmena = zminky.jmena_mesta(names)
     with db.pool().connection() as conn:
         rows = conn.execute(
             f"""SELECT {COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND coalesce(zverejneno, prvni) >= %s
                 AND druh <> 'misto' AND NOT (druh = ANY('{{akce,jednani,svoz}}') AND zverejneno IS NULL)
                 AND public.unaccent(lower(concat_ws(' ', titulek, text, adresa))) LIKE %s
-                ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (zapnute(), od, vzor, limit)).fetchall()
-    names = zdroj_nazvy()
-    return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"])} for r in rows]
+                ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (zapnute(), od, vzor, 20 * limit)).fetchall()
+    zdroje = zdroj_nazvy()
+    return [{**r, "zdroj_nazev": zdroje.get(r["zdroj"], r["zdroj"])} for r in rows
+            if zminky.jmenuje(nazev, r["titulek"], r["text"], r["adresa"], jmena=jmena)][:limit]
 
 
 def mista_u(geometrie: dict, metru: int = 60) -> list[dict]:

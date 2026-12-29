@@ -84,13 +84,23 @@ def test_declension():
         ["Jiránkovu", "Sokolovskou", "ulici S. K. Neumanna"]
 
 
-def test_loose_matches_are_not_counted(monkeypatch):
-    class H:
-        row = {"date": D(2026, 1, 1)}
-    monkeypatch.setattr(us, "search", lambda *a, **kw: ([H()], {"total": 40, "loose": True}))
-    assert q.resolutions("Boženy Němcové") == ([], 0)
-    monkeypatch.setattr(us, "search", lambda *a, **kw: ([H()], {"total": 19}))
-    assert q.resolutions("Wolkerova") == ([{"date": D(2026, 1, 1)}], 19)
+def test_only_resolutions_that_name_the_street():
+    """The words alone say nothing: „budova“ is not the street Budov (petka.ulice.zminky)."""
+    try:
+        with db.pool().connection() as conn:
+            conn.execute("""INSERT INTO meetings (id, body, organ, term, number, kind, date, place, source_url, source_title, status, issues, model_notes, present, excused, absent, parsed_via)
+                            VALUES ('t-zm', 'zmo', 'zmo', '2026-2030', 1, 'radne', '2026-01-01', NULL, 'https://x', 'x', 'ok', '[]', '[]', '{}', '{}', '{}', 'plain')""")
+            for i, text in enumerate(("oprava v ulici Budov", "Budova úřadu", "prodej budovy", "v k. ú. Budov u Svádova")):
+                conn.execute("""INSERT INTO resolutions (uid, number, meeting_id, body, organ, date, seq, text, status, verbs, tsv)
+                                VALUES (%s, %s, 't-zm', 'zmo', 'zmo', '2026-01-01', %s, %s, 'prijato', '{}', to_tsvector('simple', f_unaccent(lower(%s))))""", (f"t-{i}", f"{i}/t", i, text, text))
+    except Exception as e:
+        pytest.skip(f"no local database ({type(e).__name__})")
+    try:
+        rows, n = q.resolutions("Budov")
+        assert n == 1 and [r["uid"] for r in rows] == ["t-0"]
+    finally:
+        with db.pool().connection() as conn:
+            conn.execute("DELETE FROM meetings WHERE id = 't-zm'")
 
 
 # --- the pages over fixtures ---------------------------------------------------------------
@@ -209,8 +219,8 @@ def fixture(monkeypatch):
         def __init__(self, row):
             self.row = row
     monkeypatch.setattr(st, "streets", lambda obvod: {s.slug: s for s in STREETS})
-    monkeypatch.setattr(q, "resolutions", lambda name: (res, 19) if name == "Wolkerova" else ([], 0))
-    monkeypatch.setattr(q, "notices_posted", lambda name: 0)
+    monkeypatch.setattr(q, "resolutions", lambda name, names=(): (res, 19) if name == "Wolkerova" else ([], 0))
+    monkeypatch.setattr(q, "notices_posted", lambda name, names=(): 0)
     monkeypatch.setattr(q, "place_notices", lambda: NOTICES)
     monkeypatch.setattr(us, "search", lambda *a, **kw: ([Hit(res[0])], {"total": 1}))
     monkeypatch.setattr(uq, "stats", lambda: {"resolutions": 1026, "meetings": 184, "first_date": D(2018, 1, 10)})
@@ -218,7 +228,7 @@ def fixture(monkeypatch):
     monkeypatch.setattr(web, "_now", lambda: NOW)
     monkeypatch.setattr(web, "_closures", lambda obvod, today: [])      # NDIC's: tests/test_uzavirky.py
     monkeypatch.setattr(web, "_street_closures", lambda obvod, name, today: [])
-    monkeypatch.setattr(web, "_records", lambda name, today: [])
+    monkeypatch.setattr(web, "_records", lambda name, today, names=(): [])
     monkeypatch.setattr(web, "_news", lambda request: [])
 
 
@@ -286,7 +296,7 @@ def test_street_page(fixture, monkeypatch):
               'data-pd-tile="deska" aria-controls="ul-panel" aria-expanded="false"',
               'data-pd-tile="uzavirky" aria-controls="ul-panel" aria-expanded="false"', "<b>bez uzavírek</b>",
               "<b>19 usnesení</b><span>rady a zastupitelstva, která ulici zmiňují</span>", '<h3 class="side-h">Naposledy</h3>',
-              'href="/radnice/usneseni?q=Wolkerova&amp;rezim=fulltext">Všech 19 usnesení', "kpi.js",
+              'href="/verejny-prostor/ulice/wolkerova?radky=vse#aktualne">Všech 19 usnesení', "kpi.js",
               '<h2 id="ul-akt-h">Na mapě</h2>', "Odkud to víme", "Stavby a řízení: změna rozhodnutí",
               "Všechno k ulici Wolkerova", '<li><a href="/radnice/uredni-deska?q=Wolkerova">Úřední deska</a><span class="ak-n">',
               'href="/verejny-prostor/uzavirky"', "Okolní ulice", '<li><a href="/verejny-prostor/ulice/lexova">Lexova</a></li>',
@@ -306,7 +316,7 @@ def test_street_page(fixture, monkeypatch):
 
 def test_street_page_with_closures_and_records(fixture, monkeypatch):
     monkeypatch.setattr(web, "_street_closures", lambda obvod, name, today: [dict(CLOSURE)] if name == "Wolkerova" else [])
-    monkeypatch.setattr(web, "_records", lambda name, today: [RECORD] if name == "Wolkerova" else [])
+    monkeypatch.setattr(web, "_records", lambda name, today, names=(): [RECORD] if name == "Wolkerova" else [])
     h = get("/verejny-prostor/ulice/wolkerova").text
     m = h.split('<main id="obsah"', 1)[1].split("</main>", 1)[0]
     assert re.findall(r'<li data-row="([^"]+)"', m) == ["szpravy:1", "dm0", "duuz0"]
@@ -343,7 +353,7 @@ def test_a_resolution_says_whose_it_is(monkeypatch):
 def test_street_page_rows_beyond_the_first(fixture, monkeypatch):
     many = [{"uid": f"u{i}", "number": f"{i}/2026 R", "body": "rmo", "date": TODAY - dt.timedelta(days=i % 20),
              "title": f"Věc {i}", "agenda_title": None} for i in range(25)]
-    monkeypatch.setattr(q, "resolutions", lambda name: (many, 25) if name == "Wolkerova" else ([], 0))
+    monkeypatch.setattr(q, "resolutions", lambda name, names=(): (many, 25) if name == "Wolkerova" else ([], 0))
     m = get("/verejny-prostor/ulice/wolkerova").text
     assert m.count("<li data-row=") == q.ROWS                                    # only what is current, capped
     assert f'aria-current="true">Aktuální <b>{q.ROWS}</b></a>' in m and "Celá historie <b>26</b>" in m

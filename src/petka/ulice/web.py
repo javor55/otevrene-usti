@@ -210,15 +210,15 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
     if not s:
         raise HTTPException(404)
     names = {x.slug: x.name for x in every.values()}
-    res, n_res = _safe(q.resolutions, s.name) or ([], 0)
-    marks = _safe(lambda: q.board_marks(q.place_notices(), {slug: s}, today)) or []
+    res, n_res = _safe(q.resolutions, s.name, names.values()) or ([], 0)
+    marks = _safe(lambda: q.board_marks(q.place_notices(), {slug: s}, today, names=names.values())) or []
     closures = _street_closures(obvod, s.name, today)
     for m in closures:
         m["id"] = f"u{m['id']}"
         lng, lat = q.point_on(s.geometry) if s.geometry else (m["lng"], m["lat"])
         if not _near(m, s.geometry):
             m["lng"], m["lat"] = lng, lat
-    records = _safe(_records, s.name, today) or []
+    records = _safe(_records, s.name, today, names.values()) or []
     udalosti = _safe(akce.v_ulici, s.name, obvody.ObvodFilter.only(obvod)) or []
     mista = _mista(s.geometry)
     notice_rows = [q.notice_row(m, today) for m in marks]
@@ -249,8 +249,8 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
         "notices": notice_rows, "closures": closure_rows, "uz_checked": _closures_known(),
         "n_records": len(records), "record_days": RECORD_DAYS,
         "detail": detail if detail in DETAILS else "usneseni",
-        "q_url": "/radnice/usneseni?q=" + quote_plus(s.name) + "&rezim=fulltext",
-        "deska_url": "/radnice/uredni-deska?q=" + quote_plus(s.name), "n_notices": _safe(q.notices_posted, s.name) or 0,
+        "q_url": f"/verejny-prostor/ulice/{slug}?radky=vse#aktualne",
+        "deska_url": "/radnice/uredni-deska?q=" + quote_plus(s.name), "n_notices": _safe(q.notices_posted, s.name, names.values()) or 0,
         "rows": shown, "data": data,
         "views": [{"label": label, "hint": hint, "n": q.count(q.view(rows, k, today)), "on": k == radky,
                    "href": f"/verejny-prostor/ulice/{slug}" + (f"?radky={k}" if k else "") + "#aktualne"}
@@ -285,12 +285,12 @@ def _near(mark: dict, geometry: dict | None, tol: float = 0.003) -> bool:
     return shape(geometry).distance(Point(mark["lng"], mark["lat"])) <= tol
 
 
-def _records(name: str, today: dt.date) -> list[dict]:
+def _records(name: str, today: dt.date, names=()) -> list[dict]:
     """The records of the configured sources that name the street (petka.zdroje)."""
     if not any(z.zapnuto for z in config.get().zdroje):
         return []
     from ..zdroje import queries as zq
-    return zq.o_ulici(name, today - dt.timedelta(days=RECORD_DAYS))
+    return zq.o_ulici(name, today - dt.timedelta(days=RECORD_DAYS), names=names)
 
 
 def _safe(f, *args):

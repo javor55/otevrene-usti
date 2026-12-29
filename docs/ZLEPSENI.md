@@ -684,3 +684,14 @@ projektu města posouzení přístupnosti.
 snadno přehlédne.
 
 **Zatím ne:** Posouzení přístupnosti samo. Prohlášení píše, že nebylo, dokud ho někdo neudělá.
+
+## 51. Usnesení u správných ulic
+
+**Co:** Text se k ulici přiřadí, jen když ji opravdu jmenuje: velké písmeno, české tvary jména („v Masarykově“, „na Mírovém náměstí“) a okolí, ve
+kterém to může být ulice. U jmen, která jsou i běžným slovem nebo datem (Nová, Hlavní, Dětská, 5. května), musí být „ulice“, číslo domu nebo jiná
+jasná známka. Nepočítá se katastrální území („k. ú. Budov u Svádova“), delší jméno („Školní náměstí“ není Školní), adresa v jiném městě ani příjmení.
+
+**Proč:** Ulice se hledala podle začátků slov bez ohledu na velikost písmen. Ulice Budov tak měla 254 usnesení o budovách a 1. máje přes 2 000. Z 20 370
+přiřazení v usneseních (28. 12. 2026) jich po opravě zůstala necelá čtvrtina. Totéž platilo pro úřední desku, zprávy a upozornění sledovaných ulic.
+
+**Zatím ne:** Lidová jména ulic a překlepy v dokumentech. Zmínka nemusí znamenat, že se usnesení ulice týká: počítá se i sídlo školy nebo firmy v ní.

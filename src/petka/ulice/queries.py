@@ -6,10 +6,11 @@ Reading is here; shaping (the rows of a street's „Aktuálně“, its chart of 
 front page's map) is pure and testable without a database."""
 
 import datetime as dt
+from collections.abc import Iterable
 
 from .. import db
 from ..usneseni import search as us
-from ..uredni_deska.queries import tsquery as deska_tsquery
+from . import zminky
 
 
 # --- shaping ----------------------------------------------------------------------------------
@@ -160,40 +161,50 @@ def resolution_years(res: list[dict], today: dt.date) -> dict | None:
 
 # --- reading ----------------------------------------------------------------------------------
 
-def resolutions(name: str, limit: int = 300) -> tuple[list[dict], int]:
-    """Resolutions that name the street, newest first, and how many there are: whole-word full
-    text only (a loose match of any one word of "Boženy Němcové" says nothing about the street)."""
-    hits, info = us.search(name, "fulltext", us.Filters(status="usneseni"), limit=limit, newest_first=True)
-    if info.get("loose"):
+def resolutions(name: str, names: Iterable[str] = ()) -> tuple[list[dict], int]:
+    """Resolutions that name the street, newest first, and how many there are. The database only narrows them down
+    by the beginnings of the words; whether the text means the street is petka.ulice.zminky."""
+    dotaz, zacatek = zminky.predvyber(name)
+    if not dotaz:
         return [], 0
-    return [h.row for h in hits], info.get("total", 0)
+    jmena = zminky.jmena_mesta(names)
+    with db.pool().connection() as conn:
+        rows = conn.execute("""SELECT r.uid, r.title, r.agenda_title, r.text FROM resolutions r WHERE r.status <> 'neprijato'
+                               AND r.tsv @@ to_tsquery('simple', %s) AND position(%s IN concat_ws(' ', r.title, r.agenda_title, r.text)) > 0""",
+                            (dotaz, zacatek)).fetchall()
+        uids = [r["uid"] for r in rows if zminky.jmenuje(name, r["title"], r["agenda_title"], r["text"], jmena=jmena)]
+        return conn.execute(f"SELECT {us.COLUMNS} FROM resolutions r WHERE r.uid = ANY(%s) ORDER BY r.date DESC, r.seq DESC", (uids,)).fetchall(), len(uids)
 
 
-def street_notices(name: str, since: dt.date) -> list[dict]:
+def street_notices(name: str, since: dt.date, names: Iterable[str] = ()) -> list[dict]:
     """Notices of the obvod posted since a day that name the street (every word), with our
     plain-language headline where there is one (a digest's, its group's, or what a traffic order
     does: „Zábrany na chodníku“)."""
-    tq = deska_tsquery(name, "&")
+    tq = zminky.predvyber(name)[0]
     if not tq:
         return []
     with db.pool().connection() as conn:
-        return conn.execute("""SELECT n.id, n.title, n.published,
+        rows = conn.execute("""SELECT n.id, n.title, n.published,
                                       COALESCE(d.data->>'headline', o.data->>'headline', m.what) AS card FROM notices n
                                LEFT JOIN notice_measures m ON m.notice_id = n.id
                                LEFT JOIN notice_digests d ON d.notice_id = n.id AND d.status = 'published'
                                LEFT JOIN (SELECT m, x.notice_id, x.data FROM notice_digests x, unnest(x.members) m WHERE x.status = 'published') o ON o.m = n.id
                                WHERE n.vlastni AND n.published >= %s AND n.tsv @@ to_tsquery('simple', %s)""",
                             (since, tq)).fetchall()
+    jmena = zminky.jmena_mesta(names)
+    return [r for r in rows if zminky.jmenuje(name, r["title"], r["card"], jmena=jmena)]
 
 
-def notices_posted(name: str) -> int:
+def notices_posted(name: str, names: Iterable[str] = ()) -> int:
     """Notices of the obvod on the board now that name the street (every word)."""
-    tq = deska_tsquery(name, "&")
+    tq = zminky.predvyber(name)[0]
     if not tq:
         return 0
     with db.pool().connection() as conn:
-        return conn.execute("""SELECT count(*) AS n FROM notices n WHERE n.vlastni AND n.removed_at IS NULL
-                               AND n.tsv @@ to_tsquery('simple', %s)""", (tq,)).fetchone()["n"]
+        rows = conn.execute("""SELECT n.title FROM notices n WHERE n.vlastni AND n.removed_at IS NULL
+                               AND n.tsv @@ to_tsquery('simple', %s)""", (tq,)).fetchall()
+    jmena = zminky.jmena_mesta(names)
+    return sum(zminky.jmenuje(name, r["title"], jmena=jmena) for r in rows)
 
 
 # --- "Aktuálně": the front page's map --------------------------------------------------------
@@ -255,7 +266,7 @@ SPOTS = (0.5, 0.32, 0.68, 0.2, 0.8, 0.1, 0.9, 0.4, 0.6)
 CLEAR = 0.001         # degrees, ~70–110 m, about a marker at the overview zoom: a mark this close to another covers it
 
 
-def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[dict] | None = None) -> list[dict]:
+def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[dict] | None = None, names: Iterable[str] = ()) -> list[dict]:
     """Notices on the board that name a street of the obvod, one mark per street, on its line.
     Traffic orders show their measure's validity (gone once it ended, not yet when it starts
     more than WEEK days ahead); the others, and orders we couldn't read, when they were posted.
@@ -267,7 +278,7 @@ def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[
     from shapely.ops import unary_union
     from ..uredni_deska.measures import permanent, streets_in, subject
     from ..uredni_deska.source import KIND_LABEL
-    by_name = {s.name: s for s in streets.values()}
+    by_name, jmena = {s.name: s for s in streets.values()}, zminky.jmena_mesta(names or [s.name for s in streets.values()])
     blocked = [unary_union([shape(g) for g in avoid])] if avoid else []
     out, seen = [], set()
 
@@ -284,7 +295,7 @@ def board_marks(notices: list[dict], streets: dict, today: dt.date, avoid: list[
         return best
 
     for n in sorted(notices, key=lambda n: (n["published"] or dt.date.min, n["id"]), reverse=True):
-        found = streets_in(n["title"], list(by_name))
+        found = [x for x in streets_in(n["title"], list(by_name)) if zminky.jmenuje(x, n["title"], jmena=jmena)]
         if not found:
             continue
         traffic = n["kind"] == "doprava"

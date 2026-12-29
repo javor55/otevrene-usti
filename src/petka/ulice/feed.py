@@ -54,17 +54,19 @@ def sources(obvod: str) -> Sources:
         cls = uq.closures(uq.seen_since(obvody.ObvodFilter.only(obvod), now - dt.timedelta(days=WINDOW)), now)
     except Exception:       # a database without the closures' tables (a test, a new town)
         cls = []
-    return Sources(notices=q.street_notices, resolutions=lambda name: q.resolutions(name)[0],
+    from .streets import streets
+    names = [s.name for s in streets(obvod).values()]
+    return Sources(notices=lambda name, since: q.street_notices(name, since, names), resolutions=lambda name: q.resolutions(name, names)[0],
                    closures=lambda name: [c for c in cls if uq.names(c, name)],
-                   records=_records)
+                   records=lambda name, since: _records(name, since, names))
 
 
-def _records(name: str, since: dt.date) -> list[dict]:
+def _records(name: str, since: dt.date, names=()) -> list[dict]:
     from ..zdroje import queries as zq
     if not any(z.zapnuto for z in config.get().zdroje):
         return []
     try:
-        return zq.o_ulici(name, since)
+        return zq.o_ulici(name, since, names=names)
     except Exception:       # no table yet
         return []
 
