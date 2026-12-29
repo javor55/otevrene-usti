@@ -27,18 +27,20 @@ def since_word(d: dt.datetime | dt.date | None) -> str:
 
 ROWS = 12               # rows of „Aktuálně“ at most before „Starší události“
 CURRENT = 30            # „Aktuálně“: the last 30 days, and what is still to come
-KIND_ORDER = {"uz": 0, "deska": 1, "res": 2, "zdroj": 3}     # on one day, traffic first
+KIND_ORDER = {"uz": 0, "deska": 1, "res": 2, "zdroj": 3, "akce": 4}     # on one day, traffic first
 
 
 def _label(d: dt.date, today: dt.date) -> dict:
     return {"label": dm(d), "year": d.year if d.year != today.year else None}
 
 
-def _body_word(body: str) -> str:
-    """The first word of the body's name in lower case ('zastupitelstvo', 'rada'), from `organy`."""
-    from .. import config
-    o = next((o for o in config.get().organy if o.id == body), None)
-    return o.nazev.split()[0].lower() if o and o.nazev else "orgán"
+def _body_word(r: dict) -> str:
+    """Whose resolution it is: the first word of the organ's name in lower case ('zastupitelstvo', 'rada'), the
+    short name of another unit's organ („RMO Neštěmice“)."""
+    from ..usneseni import organy
+    body = r.get("organ") or r["body"]
+    o = organy.get(body)
+    return o.zkratka if o and o.zkratka else organy.nazev(body).split()[0].lower()
 
 
 RES_WORD = {"prijato": ("přijato", "st st-ok"), "castecne": ("částečně", "st st-part")}
@@ -46,7 +48,7 @@ RES_WORD = {"prijato": ("přijato", "st st-ok"), "castecne": ("částečně", "s
 
 def resolution_row(r: dict, today: dt.date) -> dict:
     status = ("zrušeno", "st") if r.get("revoked_by") else RES_WORD.get(r.get("status"), ("přijato", "st st-ok"))
-    body = _body_word(r["body"])
+    body = _body_word(r)
     return {"key": f"z{r['uid']}", "kind": "res", "date": r["date"], **_label(r["date"], today),
             "title": r["title"] or r["agenda_title"] or f"Usnesení {r['number']}",
             "sub": f"{body}, usnesení {r['number'].replace(' ', NB)}", "status": status,
@@ -81,6 +83,13 @@ def record_row(r: dict, today: dt.date) -> dict:
     return {"key": f"s{r['zdroj']}:{r['klic']}", "kind": "zdroj", "date": d, **_label(d, today),
             "title": r.get("titulek") or "Bez názvu", "sub": r.get("zdroj_nazev") or r["zdroj"],
             "status": ("zveřejněno", "st"), "href": r.get("url"), "ext": bool(r.get("url"))}
+
+
+def event_row(a: dict, today: dt.date) -> dict:
+    """An event in the street (petka.akce.v_ulici), on its day."""
+    d = a["od"].date()
+    return {"key": f"a{a['id']}", "kind": "akce", "date": d, **_label(d, today), "title": a["nazev"],
+            "sub": ", ".join(x for x in (a["cas"], a["misto"]) if x) or "akce", "status": ("akce", "st"), "href": f"/akce/{a['id']}"}
 
 
 VIEWS = (("", "Aktuální", "Co se chystá a co se stalo za posledních 30 dnů"),

@@ -25,7 +25,23 @@ window.petkaMap = (function () {
     "CooperativeGesturesHandler.MobileHelpText": "Mapou posunete dvěma prsty",
     "NavigationControl.ZoomIn": "Přiblížit", "NavigationControl.ZoomOut": "Oddálit",
   };
-  const ok = () => !!(window.maplibregl && window.pmtiles);
+  // a browser without WebGL (switched-off graphics acceleration, a remote desktop) can't draw the map: say so
+  // instead of an empty box
+  let gl = null;
+  function webgl() {
+    if (gl === null) {
+      const c = document.createElement("canvas");
+      gl = !!(c.getContext("webgl2") || c.getContext("webgl"));
+      if (!gl) document.querySelectorAll(".map[data-style]").forEach((el) => {
+        const p = document.createElement("p");
+        p.className = "map-ne";
+        p.textContent = "Mapu tenhle prohlížeč neumí vykreslit, chybí mu WebGL. Pomáhá zapnout v nastavení prohlížeče hardwarovou akceleraci. Údaje jsou i mimo mapu.";
+        el.replaceChildren(p);
+      });
+    }
+    return gl;
+  }
+  const ok = () => !!(window.maplibregl && window.pmtiles) && webgl();
   let protocol = null;
   const narrow = () => window.matchMedia("(max-width: 900px)").matches;
   const fold = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -146,12 +162,12 @@ window.petkaMap = (function () {
       const e = document.createElement(m.href || m.nid ? "a" : "span");
       if (m.href) e.href = m.href;                  // a closure from NDIC: its place on the Uzavírky page
       else if (m.nid) e.href = "/radnice/uredni-deska/" + encodeURIComponent(m.nid);
-      e.className = "ak-mk" + (m.traffic ? " ak-mk-t" : "");
+      e.className = "ak-mk" + (m.traffic ? " ak-mk-t" : "") + (m.kind === "misto" ? " ak-mk-p" : "");
       e.tabIndex = 0;
       e.setAttribute("aria-label", m.label);
       if (opts.animate) e.style.animationDelay = (0.25 + 0.06 * i).toFixed(2) + "s";
       const box = document.createElement("i");
-      if (!m.traffic) {
+      if (!m.traffic && m.kind !== "misto") {
         const svg = document.createElementNS(NS, "svg"), use = document.createElementNS(NS, "use");
         svg.setAttribute("width", "19"); svg.setAttribute("height", "19"); svg.setAttribute("aria-hidden", "true");
         use.setAttribute("href", opts.icons + "#" + m.kind);

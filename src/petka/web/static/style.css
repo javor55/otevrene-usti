@@ -1797,3 +1797,10 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 .ak-info dd { margin: 0; }
 .ak-text { white-space: pre-line; }
 @media (max-width: 640px) { .ak-kdy.switch { display: grid; grid-template-columns: 1fr 1fr; } .ak-den li { grid-template-columns: 3.4rem minmax(0, 1fr) auto; } }
+/* a place on a street's map: a dot, no notice (petkamap.js marks, kind misto) */
+.ak-mk.ak-mk-p { z-index: 1; width: 14px; height: 14px; }
+.ak-mk-p > i, .ul-lg i.ul-lg-p { display: block; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--ink-2); box-shadow: 0 0 0 1px var(--ink-2); }
+.ak-mk-p .ak-tip { left: 20px; }
+.ak-l.ak-mk-p .ak-tip { left: auto; right: 20px; }
+.ul-lg i.ul-lg-p { display: inline-block; vertical-align: -2px; margin: 0 .5rem 0 1px; width: 12px; height: 12px; }
+.map-ne { margin: 0; padding: 2rem 1.5rem; max-width: 34rem; }

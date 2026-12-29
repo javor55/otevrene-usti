@@ -647,3 +647,13 @@ Dokumenty rozdělené starší verzí pravidel se při dalším běhu rozdělí 
 lépe, 275 stejně.
 
 **Zatím ne:** Oprava čísel, která dokument uvádí celá, ale chybně (259/23R/24 místo 359/23R/24): web je ukazuje, jak je úřad zveřejnil.
+
+## 48. Mapa ulice ukazuje, co v ulici je
+
+**Co:** Na mapě ulice jsou zastávky, hřiště a jiná místa ze zdrojů města a tři nejbližší akce. Seznam vedle už místa nevydává za novinku a akce má u
+svého dne. U usnesení je zase „rada“ nebo „RMO Neštěmice“ místo „orgán“. Prohlížeč bez WebGL místo prázdné mapy ukáže proč.
+
+**Proč:** Mapa Peškovy ulice byla prázdná, i když hned vedle v seznamu stálo dětské hřiště s přesnou polohou. S novými zdroji (28. 12. 2026) se zastávky
+a akce objevily jako „zveřejněno“ i v odběru sledovaných ulic; ten je teď vynechává.
+
+**Zatím ne:** Usnesení na mapě ulice. Polohu má jen malá část z nich (parcely a ulice celé), adresy se z textu zatím nedohledávají.

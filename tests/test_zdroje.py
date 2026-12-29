@@ -505,6 +505,18 @@ def test_records_of_a_removed_or_switched_off_source_are_only_an_archive(monkeyp
         assert "z jiny" not in c.get("/novinky").text and "z test" in c.get("/novinky").text
         assert "z jiny" not in c.get("/novinky.rss").text
         assert [r["zdroj"] for r in queries.o_ulici("Palachovy", now.date() - dt.timedelta(days=1))] == ["test"]
+        # a place and an event of a calendar are no news of a street; the place is on its map
+        with _db() as conn:
+            for k, druh, lon in (("m1", "misto", 14.0501), ("m2", "misto", 14.06), ("a1", "akce", 14.05)):
+                conn.execute("""INSERT INTO zaznamy (zdroj, klic, druh, titulek, lat, lon, stav, prvni, zmeneno, videno)
+                                VALUES ('test', %s, %s, %s, 50.66, %s, 'aktivni', %s, %s, %s)""", (k, druh, f"Palachova {k}", lon, now, now, now))
+            conn.commit()
+        assert [r["klic"] for r in queries.o_ulici("Palachova", now.date() - dt.timedelta(days=1))] == []
+        assert [r["klic"] for r in queries.o_ulici("Palachovy", now.date() - dt.timedelta(days=1))] == ["1"]
+        assert [r["titulek"] for r in queries.mista_u({"type": "LineString", "coordinates": [[14.05, 50.659], [14.05, 50.661]]})] == ["Palachova m1"]
+        with _db() as conn:
+            conn.execute("DELETE FROM zaznamy WHERE zdroj = 'test' AND klic <> '1'")
+            conn.commit()
         assert c.get("/api/v1/zaznamy?zdroj=jiny").status_code == 422
         assert titles("/api/v1/zaznamy?zdroj=jiny&vse=true") == {"Oprava Palachovy z jiny"}
         assert c.get("/api/v1/zaznamy?zdroj=nikdy&vse=true").status_code == 422

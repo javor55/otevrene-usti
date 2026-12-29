@@ -5,6 +5,7 @@ search, the streets around, the shaping of the rows and the map, and the pages o
 import datetime as dt
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -313,6 +314,30 @@ def test_street_page_with_closures_and_records(fixture, monkeypatch):
     assert 'href="https://mesto.example/1" target="_blank" rel="noopener"' in m and "Zveřejněné záznamy" in m
     d = json.loads(h.split('id="ul-map-json">')[1].split("</script>")[0])
     assert [(x["row"], x["traffic"], x["source"]) for x in d["marks"]] == [("dm0", False, None), ("duuz0", True, "Uzavírka")]
+
+
+def test_street_page_shows_places_and_events(fixture, monkeypatch):
+    """Stops and playgrounds are points of the map and no news; an event stands on its day and on the map."""
+    from petka.zdroje import queries as zq
+    lng, lat = q.point_on(next(s for s in STREETS if s.name == "Wolkerova").geometry)
+    a = {"id": "kal-7", "nazev": "Slavnost ve dvoře", "od": dt.datetime(2026, 11, 14, 17, tzinfo=dt.UTC), "cas": "18:00", "misto": "Dvůr", "lat": lat, "lon": lng}
+    monkeypatch.setattr(web.akce, "v_ulici", lambda name, obvod: [a] if name == "Wolkerova" else [])
+    monkeypatch.setattr(zq, "mista_u", lambda g: [{"titulek": "Hřiště u školy", "zdroj_nazev": "Hřiště", "lat": lat, "lon": lng}] * 2)
+    monkeypatch.setattr(web, "_mista", lambda g: zq.mista_u(g))
+    h = get("/verejny-prostor/ulice/wolkerova").text
+    d = json.loads(h.split('id="ul-map-json">')[1].split("</script>")[0])
+    assert [(m["row"], m["kind"], m["what"]) for m in d["marks"]][-3:] == [
+        ("akal-7", "akce", "Slavnost ve dvoře"), ("m0", "misto", "Hřiště u školy"), ("m1", "misto", "Hřiště u školy")]
+    assert re.search(r'<li data-row="akal-7" class=" ul-mapped"><a href="/akce/kal-7"', h) and "18:00, Dvůr" in h
+    assert 'data-row="m0"' not in h and h.count("Hřiště u školy</span>") == 1                      # the legend names it once
+
+
+def test_a_resolution_says_whose_it_is(monkeypatch):
+    from petka.usneseni import organy
+    o = {"rm": SimpleNamespace(nazev="Rada města", zkratka=None), "rmo-x": SimpleNamespace(nazev="Rada obvodu X", zkratka="RMO X")}
+    monkeypatch.setattr(organy, "get", o.get)
+    monkeypatch.setattr(organy, "nazev", lambda b: o[b].nazev if b in o else "Rada")
+    assert [q._body_word(r) for r in ({"body": "rmo", "organ": "rm"}, {"body": "rmo", "organ": "rmo-x"}, {"body": "rmo"})] == ["rada", "RMO X", "rada"]
 
 
 def test_street_page_rows_beyond_the_first(fixture, monkeypatch):

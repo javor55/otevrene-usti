@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, Response
 from . import config, db
 from .obvody import ObvodFilter, ObvodParam
 from .spolecne import cas
-from .spolecne.slova import WEEKDAY, bez_formy
+from .spolecne.slova import WEEKDAY, bez_formy, fold
 
 log = logging.getLogger(__name__)
 pages = APIRouter(include_in_schema=False)
@@ -98,6 +98,14 @@ def nejblizsi(obvod: ObvodFilter, kolik: int = 3) -> list[dict]:
     except Exception:
         log.exception("akce")
         return []
+
+
+def v_ulici(nazev: str, obvod: ObvodFilter, kolik: int = 3) -> list[dict]:
+    """The next events whose place or address names the street."""
+    if not _zdroje():
+        return []
+    slovo = re.compile(rf"(?<!\w){re.escape(fold(nazev))}(?!\w)")
+    return [r for r in akce(obvod) if not r["vicedenni"] and slovo.search(fold(" ".join(x for x in (r["adresa"], r["misto"], r["nazev"]) if x)))][:kolik]
 
 
 def _ma_byt() -> None:

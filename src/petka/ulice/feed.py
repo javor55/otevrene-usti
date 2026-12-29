@@ -86,7 +86,7 @@ def street_events(name: str, slug: str, src: Sources, now: dt.datetime) -> list[
     for r in src.resolutions(name):
         at = _local(r["date"])
         if at >= since:
-            body = q._body_word(r["body"])
+            body = q._body_word(r)
             out.append(Event(f"usneseni-{r['uid']}", "usneseni", at, name,
                              f"{name}: {body} – {r['title'] or r.get('agenda_title') or 'usnesení ' + r['number']}",
                              f"Usnesení {r['number']} ze dne {q.dmy(r['date'])} zmiňuje ulici {name}.",

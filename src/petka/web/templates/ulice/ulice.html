@@ -71,7 +71,7 @@
   <div class="mbox">
   <div class="mbox-map ul-akt-map">
     <div class="ul-mapw">
-      <div class="map ul-map" data-ul-map data-name="{{ s.name }}" data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-icons="{{ asset('deska-ikony.svg') }}" data-inline="ul-map-json" role="region" aria-label="Mapa ulice {{ s.name }}: uzavírky a oznámení z úřední desky; stejné údaje jsou v seznamu"></div>
+      <div class="map ul-map" data-ul-map data-name="{{ s.name }}" data-style="{{ asset('map/style.json') }}" data-tiles="{{ PODKLAD() }}" data-icons="{{ asset('deska-ikony.svg') }}" data-inline="ul-map-json" role="region" aria-label="Mapa ulice {{ s.name }}: uzavírky, oznámení z úřední desky a akce jsou i v seznamu, místa v legendě"></div>
     </div>
     <script type="application/json" id="ul-map-json">{{ data|tojson }}</script>
   </div>
@@ -92,6 +92,8 @@
     <span><i class="ul-lg-street"></i>{{ s.name }}</span>
     {% if has.traffic %}<span><i class="ul-lg-mk ak-mk-t"></i>uzavírka nebo dopravní omezení</span>{% endif %}
     {% if has.other %}<span><i class="ul-lg-mk"><svg width="13" height="13" aria-hidden="true"><use href="{{ asset('deska-ikony.svg') }}#stavby"/></svg></i>oznámení z úřední desky</span>{% endif %}
+    {% if has.akce %}<span><i class="ul-lg-mk"><svg width="13" height="13" aria-hidden="true"><use href="{{ asset('deska-ikony.svg') }}#akce"/></svg></i>akce</span>{% endif %}
+    {% if mista %}<span><i class="ul-lg-p"></i>{{ mista[:8]|join(', ') }}{% if mista|length > 8 %} a další{% endif %}</span>{% endif %}
     </p>
 </section>
 

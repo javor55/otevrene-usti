@@ -219,10 +219,12 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
         if not _near(m, s.geometry):
             m["lng"], m["lat"] = lng, lat
     records = _safe(_records, s.name, today) or []
+    udalosti = _safe(akce.v_ulici, s.name, obvody.ObvodFilter.only(obvod)) or []
+    mista = _mista(s.geometry)
     notice_rows = [q.notice_row(m, today) for m in marks]
     closure_rows = [q.closure_row(m, today) for m in closures]
     rows = q.rows([q.resolution_row(r, today) for r in res], notice_rows, closure_rows,
-                  [q.record_row(r, today) for r in records])
+                  [q.record_row(r, today) for r in records], [q.event_row(a, today) for a in udalosti])
     radky = radky if radky in {k for k, _, _ in q.VIEWS} else ""
     shown = q.view(rows, radky, today)
     keys = {r["key"] for r in shown}
@@ -230,9 +232,17 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
     mapped = {f"d{m['id']}" for m in shown_marks}
     for r in rows:
         r["on_map"] = r["key"] in mapped
+    znacky_akci = [{"kind": "akce", "what": a["nazev"], "label": f"Akce: {a['nazev']}", "source": "Akce", "when": f"{q.dm(a['od'].date())}" + (f" v {a['cas']}" if a["cas"] else ""),
+                    "href": f"/akce/{a['id']}", "lng": a["lon"], "lat": a["lat"], "row": f"a{a['id']}"} for a in udalosti
+                   if a["lat"] and a["lon"] and _near({"lng": a["lon"], "lat": a["lat"]}, s.geometry)]
+    s_akci = {m["row"] for m in znacky_akci}
+    for r in rows:
+        r["on_map"] = r["on_map"] or r["key"] in s_akci
     data = {"street": s.geometry,
             "marks": [{k: m.get(k) for k in ("id", "nid", "kind", "traffic", "what", "when", "label", "lng", "lat", "source")}
-                      | {"row": f"d{m['id']}"} for m in shown_marks]}
+                      | {"row": f"d{m['id']}"} for m in shown_marks] + znacky_akci
+            + [{"kind": "misto", "what": m["titulek"], "label": f"{m['titulek']} ({m['zdroj_nazev']})", "source": m["zdroj_nazev"],
+                "lng": m["lon"], "lat": m["lat"], "row": f"m{i}"} for i, m in enumerate(mista)]}
     return tpl.TemplateResponse(request, "ulice/ulice.html", {
         "today": today, "s": s, "names": names,
         "n_res": n_res, "res_years": q.resolution_years(res, today), "res_last": [q.resolution_row(r, today) for r in res[:3]],
@@ -245,7 +255,8 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
         "views": [{"label": label, "hint": hint, "n": q.count(q.view(rows, k, today)), "on": k == radky,
                    "href": f"/verejny-prostor/ulice/{slug}" + (f"?radky={k}" if k else "") + "#aktualne"}
                   for k, label, hint in q.VIEWS],
-        "has": {"traffic": any(m["traffic"] for m in shown_marks), "other": any(not m["traffic"] for m in shown_marks)},
+        "has": {"traffic": any(m["traffic"] for m in shown_marks), "other": any(not m["traffic"] for m in shown_marks), "akce": bool(znacky_akci)},
+        "mista": list(dict.fromkeys(m["titulek"] for m in mista if m["titulek"])),
         "around": st.around(slug, every), "short_title": q.short_title,
         "okoli": _okoli(s, cp), "loc": cw.locative(s.name), "acc": cw.accusative(s.name),
     })
@@ -256,6 +267,14 @@ def _okoli(s, cp: str) -> dict | None:
         return None
     from ..okoli import queries as o
     return o.okoli(s.kod, q.point_on(s.geometry), " ".join(cp.split())[:12])
+
+
+def _mista(geometry: dict | None) -> list[dict]:
+    """Stops, playgrounds and other places of the configured sources by the street, for its map."""
+    if not geometry or not any(z.zapnuto and z.druh == "misto" for z in config.get().zdroje):
+        return []
+    from ..zdroje import queries as zq
+    return _safe(zq.mista_u, geometry) or []
 
 
 def _near(mark: dict, geometry: dict | None, tol: float = 0.003) -> bool:

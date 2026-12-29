@@ -65,16 +65,33 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
 
 def o_ulici(nazev: str, od: dt.date, limit: int = 100) -> list[dict]:
     """Active records published (or first seen) since `od` whose title, text or address names the
-    street: its whole name, case and accents aside. Newest first."""
+    street: its whole name, case and accents aside. Newest first. Not a place (a stop, a playground: it is no
+    news, `mista_u`) and not an event of a calendar (petka.akce has it by its day)."""
     from .web import zdroj_nazvy
     vzor = "%" + fold_sql(nazev) + "%"
     with db.pool().connection() as conn:
         rows = conn.execute(
             f"""SELECT {COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND coalesce(zverejneno, prvni) >= %s
+                AND druh <> 'misto' AND NOT (druh = 'akce' AND zverejneno IS NULL)
                 AND public.unaccent(lower(concat_ws(' ', titulek, text, adresa))) LIKE %s
                 ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (zapnute(), od, vzor, limit)).fetchall()
     names = zdroj_nazvy()
     return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"])} for r in rows]
+
+
+def mista_u(geometrie: dict, metru: int = 60) -> list[dict]:
+    """The places (druh `misto`) of the configured sources by a street: {titulek, zdroj_nazev, lat, lon}."""
+    from shapely.geometry import shape
+
+    from ..spolecne.projekce import KY, to_m
+    from .web import zdroj_nazvy
+    ulice = to_m(geometrie)
+    x0, y0, x1, y1 = shape(geometrie).buffer(3 * metru / KY).bounds
+    with db.pool().connection() as conn:
+        rows = conn.execute("""SELECT zdroj, titulek, lat, lon FROM zaznamy WHERE stav = 'aktivni' AND druh = 'misto' AND zdroj = ANY(%s)
+                               AND lon BETWEEN %s AND %s AND lat BETWEEN %s AND %s ORDER BY titulek""", (zapnute(), x0, x1, y0, y1)).fetchall()
+    names = zdroj_nazvy()
+    return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"])} for r in rows if ulice.distance(to_m({"type": "Point", "coordinates": [r["lon"], r["lat"]]})) <= metru]
 
 
 def fold_sql(s: str) -> str:
