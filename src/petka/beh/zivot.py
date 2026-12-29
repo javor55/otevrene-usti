@@ -102,6 +102,7 @@ class Zivot:
         self.duvod: str | None = None            # why the run was asked to end
         self.clovekem = False
         self._konec = threading.Event()
+        self._vlakno: threading.Thread | None = None
         self._puvodni = None
 
     def start(self) -> None:
@@ -120,7 +121,8 @@ class Zivot:
             log.warning("průběh běhu nejde zapisovat do %s", self.dir, exc_info=True)
         if threading.current_thread() is threading.main_thread():
             self._puvodni = signal.signal(signal.SIGTERM, self._sigterm)
-        threading.Thread(target=self._tep, daemon=True, name="beh-tep").start()
+        self._vlakno = threading.Thread(target=self._tep, daemon=True, name="beh-tep")
+        self._vlakno.start()
 
     def _sigterm(self, *_):
         if self.duvod is None:                   # only once: the end itself must not be interrupted
@@ -147,6 +149,8 @@ class Zivot:
 
     def konec(self) -> None:
         self._konec.set()
+        if self._vlakno:
+            self._vlakno.join(5)             # a beat just being written would bring the state back
         if self._puvodni is not None:
             signal.signal(signal.SIGTERM, self._puvodni)
         if self.soubor:
