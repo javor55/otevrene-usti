@@ -673,3 +673,14 @@ konfigurace nově nabízí i opravy zdrojů, které už konfigurace má, s rozd�
 
 **Zatím ne:** Schůze rad (neveřejné), kulturní akce obvodů (stránky bez pevné struktury, na rok 2027 zatím prázdné), blokové čištění a čas zasedání (weby ho
 u termínů neuvádějí).
+
+## 50. Projekt města a seznam před spuštěním
+
+**Co:** Přepínač „Portál je projekt města“ (`portal.oficialni`). Bez něj patička, hlášení chyb a prohlášení o přístupnosti říkají, že portál není webem
+města. Konfigurace v administraci ukazuje, co chybí před zveřejněním: povolené vyhledávače, správce osobních údajů, kontakt, texty, které si odporují, a u
+projektu města posouzení přístupnosti.
+
+**Proč:** Ústí portál spouští jako projekt města, ale web na několika místech tvrdil opak. Pilotní nastavení (zákaz vyhledávačů) se před spuštěním
+snadno přehlédne.
+
+**Zatím ne:** Posouzení přístupnosti samo. Prohlášení píše, že nebylo, dokud ho někdo neudělá.

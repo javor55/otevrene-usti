@@ -115,3 +115,4 @@
 .adm-rozdil { list-style: none; margin: .5rem 0 0 1.75rem; padding: 0; font-size: .9rem; }
 .adm-rozdil li { padding: .4rem 0; border-top: 1px solid #e3e6e9; overflow-wrap: anywhere; }
 .adm-rozdil span { display: block; } .adm-rozdil b { display: inline-block; min-width: 3rem; font-weight: 650; }
+.adm-spust { margin: .4rem 0 0; padding-left: 1.2rem; } .adm-spust li { margin: .3rem 0; }

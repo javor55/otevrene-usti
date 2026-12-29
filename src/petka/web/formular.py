@@ -29,6 +29,7 @@ def pole() -> list[dict]:
     out = [f("portal.nazev", "Název portálu", "text", P["nazev"], "V hlavičce, titulcích stránek a RSS, např. „Otevřené Ústí“."),
            f("portal.popis", "Popis webu", "dlouhy", P["popis"], "Odstavec na úvodní stránce a popis ve výsledcích vyhledávačů."),
            f("portal.provozovatel", "Provozovatel", "text", P["provozovatel"]),
+           f("portal.oficialni", "Portál je projekt města", "volba", P["oficialni"], "Vypnuté: patička píše „Nejde o oficiální web města“. Zapněte, jen když za portálem město stojí."),
            f("portal.spravce", "Správce osobních údajů", "text", P["spravce"], "Kdo za ně odpovídá: jméno nebo úřad na stránce Soukromí."),
            f("portal.kontakt", "Kontaktní e-mail", "email", P["kontakt"], "V patičce, na stránce Soukromí a v security.txt. Prázdné = web kontakt neuvádí."),
            f("portal.znacka.barva", "Barva webu", "barva", Z["barva"]),

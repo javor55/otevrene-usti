@@ -670,6 +670,12 @@
           "title": "Provozovatel",
           "type": "string"
         },
+        "oficialni": {
+          "default": false,
+          "description": "Je portál projekt města? `false`: patička dodá „Nejde o oficiální web města.“",
+          "title": "Oficialni",
+          "type": "boolean"
+        },
         "zdroj_dat": {
           "default": "",
           "description": "Jak citovat data, např. „zdroj: Statutární město Ústí nad Labem“.",

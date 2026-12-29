@@ -149,10 +149,8 @@ def config_cmd(a) -> int:
     for kde, name in config.nenastavene(config.path().read_text(encoding="utf-8")):
         print(f"  pozor: {kde}: proměnná {name} není nastavená (.env)", file=sys.stderr)
     # what a public launch needs and the schema can't require (empty in the examples on purpose)
-    if not c.portal.kontakt:
-        print("  pozor: portal.kontakt je prázdný (patička, stránka Soukromí, security.txt)", file=sys.stderr)
-    if not c.portal.spravce:
-        print("  pozor: portal.spravce je prázdný (správce osobních údajů na stránce Soukromí)", file=sys.stderr)
+    for kde, co in config.pred_spustenim(c):
+        print(f"  pozor: {kde}: {co}", file=sys.stderr)
     from .web import ikony, podklad
     if c.portal.znacka.ikony != "auto" and not ikony.slozka(c.portal.znacka.ikony):
         print(f"  pozor: složka portal.znacka.ikony „{c.portal.znacka.ikony}“ není ve static/ ani vedle konfigurace, "

@@ -6,7 +6,7 @@
 {% block main %}
 {% set a = PORTAL.pristupnost %}
 <div class="prose">
-<p>{{ SITE_NAME }} usiluje o to, aby portál {{ PUBLIC_URL|replace('https://', '') }} byl přístupný podle zákona č. 99/2019 Sb., o přístupnosti internetových stránek a mobilních aplikací, a harmonizované normy EN 301 549, která odkazuje na WCAG 2.1 na úrovni AA.{% if not a.povinny_subjekt %} Portál neprovozuje povinný subjekt podle tohoto zákona; prohlášení vydáváme dobrovolně.{% endif %}</p>
+<p>{{ SITE_NAME }} usiluje o to, aby portál {{ PUBLIC_URL|replace('https://', '') }} byl přístupný podle zákona č. 99/2019 Sb., o přístupnosti internetových stránek a mobilních aplikací, a harmonizované normy EN 301 549, která odkazuje na WCAG 2.1 na úrovni AA.{% if not (a.povinny_subjekt or PORTAL.oficialni) %} Portál neprovozuje povinný subjekt podle tohoto zákona; prohlášení vydáváme dobrovolně.{% endif %}</p>
 
 <h2>Stav souladu</h2>
 {% if a.datum %}<p>Portál je <b>částečně v souladu</b> s normou EN 301 549 kvůli výjimkám uvedeným níže.</p>{% else %}<p><b>Přístupnost tohoto portálu zatím nebyla posouzena</b>, soulad s normou EN 301 549 proto netvrdíme. Níže jsou omezení, o kterých víme.</p>{% endif %}

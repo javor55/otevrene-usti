@@ -8,7 +8,7 @@ Portál není vázaný na jedno město. Území, městské obvody (nebo žádné
 soubor YAML, který jde upravovat ve webové administraci. První instancí je **Ústí nad Labem**, hotové vzory jsou v
 [config/priklady/](config/priklady/).
 
-> Nezávislý projekt, ne oficiální web města. Závazné jsou vždy původní dokumenty, na které portál odkazuje.
+> [Otevřené Ústí](https://usti.kebot.org) je projekt města Ústí nad Labem. Závazné jsou vždy původní dokumenty, na které portál odkazuje.
 > Co je pro Ústí hotové a co ještě chybí: [docs/NASAZENI.md, kap. 11](docs/NASAZENI.md#11-stav-pro-ústí-prosinec-2026).
 
 ## Co umí

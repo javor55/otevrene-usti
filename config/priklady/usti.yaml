@@ -6,8 +6,9 @@ portal:
   url: https://otevreneusti.cz
   popis: >-
     Co se děje v Ústí nad Labem, srozumitelně a s odkazem na zdroj: úřední deska,
-    usnesení, rozpočet. Otevřená data, API a MCP. Nezávislý projekt, nejde o web úřadu.
-  provozovatel: Nezávislý projekt.   # patička dodá „Nejde o oficiální web města.“
+    usnesení, rozpočet, kalendář. Otevřená data, API a MCP.
+  provozovatel: Projekt statutárního města Ústí nad Labem.
+  oficialni: true             # bez toho patička píše „Nejde o oficiální web města.“
   zdroj_dat: "Otevřené Ústí, zdroj: Statutární město Ústí nad Labem"
   kontakt: ""                 # doplnit
   spravce: ""                 # doplnit: kdo je správce osobních údajů
@@ -17,10 +18,10 @@ portal:
   priklad_ulice: Mírové náměstí
   o_projektu:
     - >-
-      Otevřené Ústí je nezávislý projekt, který spojuje veřejné informace o městě na jedno místo
+      Otevřené Ústí je projekt města, který spojuje veřejné informace o městě a jeho obvodech na jedno místo
       a říká je srozumitelně.
     - >-
-      Nejde o oficiální web města. Závazné jsou vždy původní dokumenty, na které u každého údaje odkazujeme.
+      Závazné jsou vždy původní dokumenty, na které u každého údaje odkazujeme.
 
 uzemi:
   obec: {id: usti, nazev: Ústí nad Labem, v: v Ústí nad Labem, genitiv: Ústí nad Labem, ruian: 554804, ico: "00081531"}

@@ -14,6 +14,7 @@
     {% if jde_pouzit %}<button type="button" id="pouzit">Použít změny</button> <small>Web se znovu spustí, pár sekund nebude dostupný.</small>{% endif %}
   </div>
 
+  {% if spusteni %}<div class="adm-box"><p><b>Před spuštěním pro veřejnost</b></p><ul class="adm-spust">{% for kde, co in spusteni %}<li>{{ co }} <code>{{ kde }}</code></li>{% endfor %}</ul></div>{% endif %}
   {% if vzor[0] or vzor[1] %}<div class="adm-box"><p>{% if vzor[0] %}<b>Vzor pro vaše město má {{ vzor[0] }} {{ cl_plural(vzor[0], 'část', 'části', 'částí') }}, které vaše konfigurace nemá.</b> Přibyly s aktualizací portálu,
     nebo jste je dřív odebrali.{% endif %}{% if vzor[1] %} {{ vzor[1] }} {{ cl_plural(vzor[1], 'zdroj má', 'zdroje má', 'zdrojů má') }} vzor nastavené jinak než vy.{% endif %}</p><a class="adm-btn" href="/admin/konfigurace/vzor">Prohlédnout a doplnit</a></div>{% endif %}
 

@@ -191,6 +191,14 @@ def _errors(text: str) -> list[dict]:
         return [{"kde": loc or "(celek)", "chyba": msg, "radek": formular.radek(text, loc)} for loc, msg in e.errors]
 
 
+def _pred_spustenim(text: str) -> list[tuple[str, str]]:
+    """What is left before the portal goes public, by the saved file."""
+    try:
+        return config.pred_spustenim(config.parse(text))
+    except config.ConfigError:
+        return []
+
+
 def _secure(request: Request) -> bool:
     return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
 
@@ -273,7 +281,7 @@ def editor(request: Request, stav: str = ""):
         "hodnoty": formular.hodnoty(text), "runs": runs, "sources": config.get().zdroje,
         "zprava": {"zdroj": "Zdroj je v konfiguraci. Začne se stahovat sám, na webu se objeví po tlačítku Použít změny.",
                    "vzor": "Doplněno. Klepněte na Použít změny, ať se nové části objeví na webu. Data k nim se začnou stahovat sama do několika minut."}.get(stav),
-        "vzor": vzor.pocet(),
+        "vzor": vzor.pocet(), "spusteni": _pred_spustenim(text),
     }, headers={"Cache-Control": "no-store"})
 
 

@@ -113,7 +113,7 @@ def test_brand_of_a_new_town_is_its_own(tmp_path):
     assert "--red: #1d4f91; --red-ink: #173e71;" in r["page"]
     if r["usn"] is not None:
         assert "usti.cz</a>" in r["usn"] and "pardubice.eu/zapisy" not in r["usn"]
-    assert r["page"].count("Nejde o oficiální web města") == 1
+    assert "Nejde o oficiální web města" not in r["page"] and "Projekt statutárního města" in r["page"]          # portal.oficialni
 
 
 def test_original_portal_keeps_its_brand(tmp_path):

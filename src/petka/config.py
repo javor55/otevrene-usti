@@ -79,6 +79,7 @@ class Portal(_Model):
     url: str = Field(description="Veřejná adresa portálu (kanonické odkazy, feedy, MCP).")
     popis: str = Field("", description="Popis webu do meta description a na úvod.")
     provozovatel: str = Field("", description="Kdo portál provozuje: text v patičce.")
+    oficialni: bool = Field(False, description="Je portál projekt města? `false`: patička dodá „Nejde o oficiální web města.“")
     zdroj_dat: str = Field("", description="Jak citovat data, např. „zdroj: Statutární město Ústí nad Labem“.")
     kontakt: str = Field("", description="Kontaktní e-mail (patička, security.txt, ochrana osobních údajů).")
     spravce: str = Field("", description="Správce osobních údajů (stránka Soukromí), např. jméno provozovatele.")
@@ -411,6 +412,27 @@ def bez_hodnot(text: str) -> str:
     for name, v in sorted(((n, v) for n, v in values.items() if v), key=lambda x: (-len(x[1]), x[0])):
         text = text.replace(json.dumps(v, ensure_ascii=False)[1:-1], f"${{{name}}}")
     return text
+
+
+_NEZAVISLY = re.compile(r"nezávisl\w* (?:\w+ )?projekt|ne(?:jde o|ní) (?:\w+ )?web (?:města|úřadu)", re.I)
+
+
+def pred_spustenim(c: "Config") -> list[tuple[str, str]]:
+    """(place in the configuration, what to do) of what a public portal needs and the schema can't require."""
+    p, out = c.portal, []
+    if not p.indexovat:
+        out.append(("portal.indexovat", "Web zakazuje vyhledávače: Google ho nenajde a sítě nemusejí ukázat náhled odkazu. Pro veřejný web to povolte."))
+    if not p.spravce:
+        out.append(("portal.spravce", "Doplňte správce osobních údajů, stránka Soukromí píše, že není zveřejněný."))
+    if not p.kontakt:
+        out.append(("portal.kontakt", "Doplňte kontaktní e-mail, je v patičce, na stránkách Soukromí a Přístupnost."))
+    if p.oficialni:
+        out += [(f"portal.{k}", "Text říká, že portál je nezávislý nebo není webem města, ale je označený jako projekt města.")
+                for k, v in (("popis", p.popis), ("provozovatel", p.provozovatel), ("o_projektu", " ".join(p.o_projektu))) if _NEZAVISLY.search(v)]
+        if not p.pristupnost.datum:
+            out.append(("portal.pristupnost", "Město je povinný subjekt podle zákona č. 99/2019 Sb.: nechte posoudit přístupnost a doplňte `datum` a `zpusob`. "
+                                              "Prohlášení zatím píše, že posouzená nebyla."))
+    return out
 
 
 def nenastavene(text: str) -> list[tuple[str, str]]:

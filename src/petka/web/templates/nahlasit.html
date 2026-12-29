@@ -23,7 +23,7 @@
   {% if chyba %}<p class="nh-chyba" role="alert">{{ chyba }}</p>{% endif %}
   <button type="submit" class="btn">Odeslat</button>
 </form>
-<p class="note">Rozbitý chodník nebo lampu sem nehlaste, úřad se to odsud nedozví. Portál je nezávislý na městě.</p>
+<p class="note">Rozbitý chodník nebo lampu sem nehlaste, {% if PORTAL.oficialni %}tady se řeší jen chyby na tomhle webu.{% else %}úřad se to odsud nedozví. Portál je nezávislý na městě.{% endif %}</p>
 {% endif %}
 </div>
 {% endblock %}

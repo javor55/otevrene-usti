@@ -79,3 +79,16 @@ def test_the_form_in_the_administration(cfg_file):  # noqa: F811
     assert config.load(cfg_file).portal.nazev == "Jiný název"
     assert c.post("/admin/api/formular", json={"text": text, "zmeny": {"portal.url": "x"}}).status_code == 422
     assert client(signed=False).post("/admin/api/formular", json={"text": text, "zmeny": {}}).status_code == 401
+
+
+def test_what_is_left_before_the_launch():
+    """A town's own project says so everywhere; the administration lists what contradicts it or is missing."""
+    from petka import config
+    zaklad = (config.ROOT / "config" / "priklady" / "usti.yaml").read_text(encoding="utf-8")
+    co = lambda t: {k for k, _ in config.pred_spustenim(config.parse(t))}                          # noqa: E731
+    assert co(zaklad) == {"portal.spravce", "portal.kontakt", "portal.pristupnost"}
+    stare = zaklad.replace("provozovatel: Projekt statutárního města Ústí nad Labem.", "provozovatel: Nezávislý projekt.\n  indexovat: false")
+    assert {"portal.provozovatel", "portal.indexovat"} <= co(stare)
+    assert co(stare.replace("oficialni: true", "oficialni: false")) == {"portal.indexovat", "portal.spravce", "portal.kontakt"}
+    hotove = zaklad.replace('kontakt: ""', "kontakt: a@b.cz").replace('spravce: ""', "spravce: Město").replace("  priklad_ulice:", "  pristupnost: {datum: 2027-01-01, zpusob: [ručně]}\n  priklad_ulice:", 1)
+    assert co(hotove) == set()
