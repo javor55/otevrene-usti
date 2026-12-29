@@ -60,6 +60,13 @@ def _udalost(od: dt.date | None, do: dt.date | None, dnes: dt.date) -> tuple[dt.
     return None
 
 
+def _deska(n: dict) -> str:
+    """„Úřední deska“, with whose it is where there are more of them."""
+    from .uredni_deska.source import BOARDS, BY_ID
+    b = BY_ID.get(n.get("board"))
+    return f"Úřední deska: {b.short}" if b and len(BOARDS) > 1 else "Úřední deska"
+
+
 def z_oznameni(rows: list[dict], dnes: dt.date) -> tuple[list[dict], list[dict]]:
     """(deadlines, events) of notices: rows of uredni_deska.queries with `digest` and `measure`."""
     stihnout, deje = [], []
@@ -67,7 +74,7 @@ def z_oznameni(rows: list[dict], dnes: dt.date) -> tuple[list[dict], list[dict]]
         d, m = n.get("digest"), n.get("measure")
         if n["kind"] == "doruceni" or n.get("redacted") or (d and d.get("cluster") == "doruceni"):
             continue
-        spolecne = {"url": f"/radnice/uredni-deska/{n['id']}", "zdroj": "Úřední deska", "nazev": d["headline"] if d else n["title"],
+        spolecne = {"url": f"/radnice/uredni-deska/{n['id']}", "zdroj": _deska(n), "puvod": n.get("url"), "nazev": d["headline"] if d else n["title"],
                     "kde": (d or {}).get("where")}
         a = (d or {}).get("action") or {}
         do = _den(a.get("deadline"))
@@ -83,7 +90,7 @@ def z_oznameni(rows: list[dict], dnes: dt.date) -> tuple[list[dict], list[dict]]
         else:
             continue
         if u := _udalost(od, do, dnes):
-            deje.append({**spolecne, "id": _id(n["id"], "deje"), "den": u[0], "co": u[1], "od": od, "do": do})
+            deje.append({**spolecne, "id": _id(n["id"], "deje"), "den": u[0], "co": u[1], "od": od, "do": do, "skupina": (d or {}).get("cluster")})
     return stihnout, deje
 
 
@@ -121,7 +128,7 @@ def _zaznamy(obvod: ObvodFilter, dnes: dt.date) -> list[dict]:
         kde = "AND (jednotky = '{}' OR jednotky && %s)"
         args.append(list(obvod.ids))
     with db.pool().connection() as conn:
-        return conn.execute(f"""SELECT {q.COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND druh <> 'akce'
+        return conn.execute(f"""SELECT {q.COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND NOT druh = ANY('{{akce,jednani,svoz}}')
                                 AND (plati_od >= %s OR plati_do >= %s) {kde}""", args).fetchall()
 
 

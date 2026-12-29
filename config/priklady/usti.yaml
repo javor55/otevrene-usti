@@ -231,6 +231,12 @@ sekce:
         - {nazev: Nebezpečný odpad ze zastávek, text: "dvakrát ročně, termíny na webu města", url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/magistrat/odbory-oddeleni/odbor-zivotniho-prostredi/kalendar-odvozu-odpadu.html"}
         - {nazev: Odpadové taxi, text: "odvoz objemného odpadu od domu, podmínky na webu města", url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/magistrat/odbory-oddeleni/odbor-zivotniho-prostredi/kalendar-odvozu-odpadu.html"}
 
+  # Kalendář (docs/ZDROJE.md, kap. 12): svátky a školní prázdniny doplňuje portál sám, tady je, co se opakuje každý rok.
+  kalendar:
+    kazdorocne:
+      - {den: 31. 3., nazev: Zaplatit poplatek ze psů, text: "Platí se úřadu městského obvodu. Nad 400 Kč jde platit na čtyři splátky.", odkaz: "https://www.mesto-ul.cz/cz/urad/mistni-poplatky/poplatek-ze-psu/"}
+      - {den: 30. 4., nazev: Zaplatit poplatek za komunální odpad, text: "Platí se magistrátu na celý rok, zaplatit jde kdykoli od 1. ledna.", odkaz: "https://www.usti.cz/cz/uredni-portal/obcan/potrebuji-si-vyridit/mistni-poplatky/poplatek-za-komunalni-odpad.html"}
+
 # Plánované úlohy (docs/PROVOZ.md): jiný rozvrh nebo vypnutí; `petka scheduler --plan` je vypíše.
 ulohy:
   deska: {rozvrh: "7 6-22 * * *"}     # úřední desky magistrátu a obvodů (zdroje deska-*)
@@ -422,7 +428,7 @@ zdroje:
       lat: facilityGpsLat
       lon: facilityGpsLon
       adresa: facilityAddress
-      atributy: {typ: akatg1Name, druh: akatg3Name, misto: facilityName}
+      atributy: {typ: akatg1Name, druh: akatg3Name, misto: facilityName, vstupenky: vstupenka}
     kategorie:
       sport: [sportovní]
       divadlo: [divadlo]
@@ -432,6 +438,70 @@ zdroje:
       přednášky a besedy: [přednáška, beseda]
       další kultura: [kulturní]
     min_podil: 0.3
+  # Veřejná zasedání zastupitelstev do kalendáře. Rady ne, jsou neveřejné. „ZRUŠENO“ ve zdrojovém kódu stránky je jen poznámka webmastera.
+  - id: zasedani-zm
+    nazev: Termíny zasedání Zastupitelstva města
+    druh: jednani
+    rozvrh: "41 5 * * 1"
+    stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/terminy-zasedani.html
+    stahovani: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/mesto-jeho-organy/zastupitelstvo-mesta/terminy-zasedani.html", format: html}
+    mapovani: {polozky: "li", od: "."}
+    doplnit: {titulek: Zasedání Zastupitelstva města, text: "Veřejné, přijít může každý. Program je předem na úřední desce."}
+    min_podil: 0
+  - id: zasedani-zmo-strekov
+    nazev: Termíny zasedání ZMO Střekov
+    druh: jednani
+    rozvrh: "42 5 * * 1"
+    jednotky: [strekov]
+    stranka: https://www.strekov.cz/cz/zastupitelstvo/terminy-zasedani-zmo/terminy-zmo-rok-2016.html
+    stahovani: {url: "https://www.strekov.cz/cz/zastupitelstvo/terminy-zasedani-zmo/terminy-zmo-rok-2016.html", format: html}
+    mapovani: {polozky: "table tr", od: "th:nth-child(3), td:nth-child(3)"}
+    doplnit: {titulek: Zasedání Zastupitelstva MO Střekov, text: "Veřejné, přijít může každý. Program je předem na úřední desce."}
+    min_podil: 0
+  - id: zasedani-zmo-nestemice
+    nazev: Termíny zasedání ZMO Neštěmice
+    druh: jednani
+    rozvrh: "43 5 * * 1"
+    jednotky: [nestemice]
+    stranka: https://www.nestemice.eu/cz/zastupitelstvo/terminy-zasedani-zmo/
+    stahovani: {url: "https://www.nestemice.eu/cz/zastupitelstvo/terminy-zasedani-zmo/", format: html}
+    mapovani: {polozky: "li", od: "."}
+    doplnit: {titulek: Zasedání Zastupitelstva MO Neštěmice, text: "Veřejné, zpravidla od 15:00 na úřadu obvodu. Program je 7 dní předem na úřední desce."}
+    min_podil: 0
+  - id: zasedani-zmo-terasa
+    nazev: Termíny zasedání ZMO Severní Terasa
+    druh: jednani
+    rozvrh: "44 5 * * 1"
+    jednotky: [terasa]
+    stranka: https://www.severni-terasa.cz/cz/zastupitelstvo/terminy-zasedani-zmo/
+    stahovani: {url: "https://www.severni-terasa.cz/cz/zastupitelstvo/terminy-zasedani-zmo/", format: html}
+    mapovani: {polozky: "li", od: "."}
+    doplnit: {titulek: Zasedání Zastupitelstva MO Severní Terasa, text: "Veřejné, zpravidla od 15:00 na úřadu obvodu. Program je 7 dní předem na úřední desce."}
+    min_podil: 0
+  - id: zasedani-zmo-mesto
+    nazev: Termíny zasedání ZMO Ústí nad Labem – město
+    druh: jednani
+    rozvrh: "45 5 * * 1"
+    jednotky: [mesto]
+    stranka: https://www.mesto-ul.cz/cz/zastupitelstvo/terminy-zasedani-zmo/
+    stahovani: {url: "https://www.mesto-ul.cz/cz/zastupitelstvo/terminy-zasedani-zmo/", format: html}
+    mapovani: {polozky: "li", od: "."}
+    doplnit: {titulek: Zasedání Zastupitelstva MO Ústí nad Labem – město, text: "Veřejné, přijít může každý. Program je předem na úřední desce."}
+    min_podil: 0
+  # Svoz nebezpečného odpadu ze zastávek, dvakrát ročně podle čtvrtí. Ověřeno na II. pololetí 2026.
+  - id: svoz-nebezpecny
+    nazev: Kalendář odvozu odpadů
+    druh: svoz
+    rozvrh: "46 5 * * 1"
+    stranka: https://www.usti.cz/cz/uredni-portal/sprava-mesta/magistrat/odbory-oddeleni/odbor-zivotniho-prostredi/kalendar-odvozu-odpadu.html
+    stahovani: {url: "https://www.usti.cz/cz/uredni-portal/sprava-mesta/magistrat/odbory-oddeleni/odbor-zivotniho-prostredi/kalendar-odvozu-odpadu.html", format: html}
+    mapovani:
+      polozky: "#accordion .panel-body p"
+      titulek: 'Svoz nebezpečného odpadu: {strong =~ ^(?:OBLAST:)?\s*(.+?)\s*Datum svozu}'
+      od: 'strong =~ Datum svozu:\s*(.+)'
+      text: '. =~ 20\d\d \w\w\s*(.+)'
+    doplnit: {text: "Zastávky a časy příjezdu jsou na webu města."}
+    min_podil: 0
   # Zastávky a jejich linky z mapového serveru města, pro Služby u vás na stránce ulice.
   - id: zastavky-mhd
     nazev: Zastávky MHD (GIS města)

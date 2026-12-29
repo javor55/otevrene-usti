@@ -113,8 +113,8 @@ MINE = Item("Můj přehled", "/muj-prehled", "Co je nového ve vašich ulicích?
 # everything new from every source in one list (docs/ZLEPSENI.md, 2); only with sources to show
 NEWS = Item("Novinky", "/novinky", "Co je nového ve městě? Všechny zdroje na jednom místě, i jako RSS",
             needs="zdroje")
-# what is on in the town, from the sources of the kind „akce“ (petka.akce)
-AKCE = Item("Akce", "/akce", "Kam dnes a o víkendu? Divadla, koncerty, sport", needs="zdroje")
+# everything with a day in one place: events, deadlines, meetings, waste (petka.kalendar)
+KALENDAR = Item("Kalendář", "/kalendar", "Kam dnes a o víkendu a co je potřeba stihnout?", needs="kalendar")
 UTIL = Item("Data a API", "/data", "Stáhnout data, API a MCP pro AI asistenty")
 SOON = {i.href for g in GROUPS for i in g.items if i.soon}   # served by the planned-section page
 PATHS = {i.slug: i.href for g in GROUPS for i in g.items if i.slug}   # section slug -> its page
@@ -179,9 +179,10 @@ def _news_shown() -> bool:
     return NEWS.on and any(z.zapnuto for z in config.get().zdroje)
 
 
-def _akce_shown() -> bool:
+def _kalendar_shown() -> bool:
+    """With something of the town in it: holidays alone are no reason for a page in the header."""
     from . import config
-    return AKCE.on and any(z.zapnuto and z.druh == "akce" for z in config.get().zdroje)
+    return KALENDAR.on and any(z.zapnuto and z.druh in ("akce", "jednani", "svoz") for z in config.get().zdroje)
 
 
-TEMPLATE_GLOBALS = {"NAV": SHOWN, "NAV_AKCE": AKCE if _akce_shown() else None, "NAV_NEWS": NEWS if _news_shown() else None, "NAV_MINE": MINE, "NAV_UTIL": UTIL, "nav_current": current, "section_tabs": section_tabs}
+TEMPLATE_GLOBALS = {"NAV": SHOWN, "NAV_KALENDAR": KALENDAR if _kalendar_shown() else None, "NAV_NEWS": NEWS if _news_shown() else None, "NAV_MINE": MINE, "NAV_UTIL": UTIL, "nav_current": current, "section_tabs": section_tabs}

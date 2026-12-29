@@ -83,6 +83,8 @@ from .zdroj import router as _zdroj           # noqa: E402
 from .vzor import router as _vzor             # noqa: E402
 app.include_router(_zdroj)
 app.include_router(_vzor)
+from .kalendar import router as _kalendar      # noqa: E402  (own days of the calendar)
+app.include_router(_kalendar)
 from ..ohlasy import pages as _ohlasy         # noqa: E402  („Něco je tu špatně“)
 app.include_router(_ohlasy)
 from ..hledani import pages as _hledani       # noqa: E402  (one search over every section)

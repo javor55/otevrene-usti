@@ -4,9 +4,12 @@ A source says where to download (`stahovani`), what format it is in, and how its
 the common record (`mapovani`). Pure models: no I/O, imported by petka.config.
 """
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+DO_KALENDARE = ("jednani", "svoz")     # kinds whose records are only days of the calendar (petka.kalendar); `akce` has pages too
 
 _ID = r"^[a-z][a-z0-9_-]{0,47}$"
 
@@ -39,7 +42,8 @@ class Mapovani(_Model):
     inside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the
     item itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:
     `data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).
-    A value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`.
+    A value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`. After ` =~ ` a
+    regular expression picks a part of the text: `strong =~ Datum svozu: (.+)` (its first group).
     """
     polozky: str | None = Field(None, description="Kde jsou položky v dokumentu; výchozí podle formátu.")
     klic: str | None = Field(None, description="Id položky ve zdroji; bez něj se id počítá z obsahu.")
@@ -65,7 +69,8 @@ class Mapovani(_Model):
 class Zdroj(_Model):
     id: str = Field(pattern=_ID, description="Krátké id zdroje: v API (`?zdroj=`) a datech.")
     nazev: str = Field(description="Název pro lidi, např. „Úřední deska ÚMO Střekov“.")
-    druh: str = Field(pattern=_ID, description="Druh záznamů: oznameni, smlouva, akce, uzavirka…")
+    druh: str = Field(pattern=_ID, description="Druh záznamů: oznameni, zprava, zakazka, misto… Do kalendáře patří akce, "
+                                                 "jednani (zasedání zastupitelstva) a svoz (odpad).")
     zapnuto: bool = True
     rozvrh: str | None = Field(None, description="Kdy stahovat (cron, místní čas), např. „17 * * * *“; "
                                                  "bez rozvrhu jen ručně (`petka zdroj stahnout`).")
@@ -81,6 +86,8 @@ class Zdroj(_Model):
     kategorie: dict[str, list[str]] = Field(default_factory=dict,
         description="Sloučení podrobných druhů do několika pro lidi: název → hodnoty kteréhokoli atributu, např. "
                     "sport: [sportovní, hokej]. Vybraný název je v atributu `kategorie`; rozhoduje první shoda shora.")
+    doplnit: dict[Literal["titulek", "text", "url", "adresa"], str] = Field(default_factory=dict,
+        description="Co položky samy neuvádějí: pole → pevný text, např. titulek: Zasedání zastupitelstva.")
     neukladat: list[str] = Field(default_factory=list,
                                  description="Atributy, které se nikdy neuloží (osobní údaje).")
     min_podil: float = Field(0.7, ge=0, le=1,
@@ -97,7 +104,6 @@ class Zdroj(_Model):
     @field_validator("vynechat")
     @classmethod
     def _regex(cls, v):
-        import re
         for pattern in v:
             try:
                 re.compile(pattern)
@@ -107,13 +113,20 @@ class Zdroj(_Model):
 
     @model_validator(mode="after")
     def _mapping_needed(self):
-        if not self.stahovani.format.startswith("ofn-") and not (self.mapovani.titulek or self.mapovani.text):
+        if not self.stahovani.format.startswith("ofn-") and not (self.mapovani.titulek or self.mapovani.text or self.doplnit.get("titulek")):
             raise ValueError(f"zdroj {self.id}: mapovani potřebuje aspoň titulek nebo text")
+        from .formaty import cesty, vyrazy
+        for name, path in self.mapovani.paths():
+            for cast in vyrazy(path):
+                try:
+                    re.compile(cast)
+                except re.error as e:
+                    raise ValueError(f"zdroj {self.id}: mapovani.{name}: neplatný regulární výraz „{cast}“ ({e})") from None
         if self.stahovani.format == "html":
             if not self.mapovani.polozky:
                 raise ValueError(f"zdroj {self.id}: HTML potřebuje mapovani.polozky (CSS selektor položky, např. „table tr“)")
             from cssselect import GenericTranslator, SelectorError
-            for name, path in [("polozky", self.mapovani.polozky), *self.mapovani.paths()]:
+            for name, path in [("polozky", self.mapovani.polozky), *((n, c) for n, p in self.mapovani.paths() for c in cesty(p))]:
                 sel = path.split("@", 1)[0].strip()
                 if sel and sel != ".":
                     try:

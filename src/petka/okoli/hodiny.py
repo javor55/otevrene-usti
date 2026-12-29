@@ -4,26 +4,12 @@
 import datetime as dt
 import re
 
+from ..spolecne.svatky import svatek
+
 DNY = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 _DEN = r"(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)"
 _PRAVIDLO = re.compile(rf"(?:({_DEN}(?:\s?-\s?{_DEN})?(?:\s*,\s*{_DEN}(?:\s?-\s?{_DEN})?)*)\s*:?\s*)?"
                        r"(off|closed|\d{1,2}:\d{2}\s?-\s?\d{1,2}:\d{2}(?:\s*,\s*\d{1,2}:\d{2}\s?-\s?\d{1,2}:\d{2})*)")
-
-
-def velikonoce(rok: int) -> dt.date:
-    a, b, c = rok % 19, rok // 100, rok % 100
-    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
-    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
-    m = (a + 11 * h + 22 * k) // 451
-    x = h + k - 7 * m + 114
-    return dt.date(rok, x // 31, x % 31 + 1)
-
-
-def svatek(d: dt.date) -> bool:
-    """A public holiday of the Czech Republic."""
-    v = velikonoce(d.year)
-    return (d.day, d.month) in {(1, 1), (1, 5), (8, 5), (5, 7), (6, 7), (28, 9), (28, 10), (17, 11), (24, 12), (25, 12), (26, 12)} \
-        or d in (v - dt.timedelta(days=2), v + dt.timedelta(days=1))
 
 
 def _dny(s: str) -> tuple[set[int], bool]:

@@ -11,6 +11,7 @@ from .. import config
 from ..obvody import ObvodParam
 from ..spolecne import cas
 from . import queries
+from .model import DO_KALENDARE
 
 AKCE = "akce"             # the kind of records that are events
 
@@ -136,7 +137,7 @@ def vypadky(obvod) -> list[str]:
     """Names of the scheduled sources of these news whose last download failed: „nic nového“ would not be
     true for them. One that has not run yet has not failed (a weekly source in its first days)."""
     runs = queries.behy()
-    return [z.nazev for z in config.get().zdroje if z.zapnuto and z.rozvrh and z.druh != AKCE and runs.get(z.id, {}).get("ok") is False
+    return [z.nazev for z in config.get().zdroje if z.zapnuto and z.rozvrh and z.druh not in (AKCE, *DO_KALENDARE) and runs.get(z.id, {}).get("ok") is False
             and (obvod.whole_town or obvod.matches(z.jednotky))]
 
 

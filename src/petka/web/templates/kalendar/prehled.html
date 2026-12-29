@@ -1,0 +1,33 @@
+{#- Everything with a day in one place (petka.kalendar.web): the month, the list beside it, a filter of kinds. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, source %}
+{% from "kalendar/_radek.html" import radek, zdroje %}
+{% block title %}Kalendář {{ TOWN.v }}{% endblock %}
+{% block description %}Co se děje {{ TOWN.v }}, co je potřeba stihnout a kdy zasedá zastupitelstvo: akce, termíny, svozy odpadu, prázdniny. Jde odebírat do vlastního kalendáře.{% endblock %}
+{% block head %}<link rel="alternate" type="text/calendar" title="Kalendář {{ TOWN.v }}" href="/kalendar.ics">{% if vybrany or vybrano %}<link rel="canonical" href="{{ PUBLIC_URL }}/kalendar">{% endif %}{% endblock %}
+{% block hero %}{{ band('Kalendář', 'Co se děje ' ~ TOWN.v ~ ', co je potřeba stihnout a kdy zasedá zastupitelstvo.') }}{% endblock %}
+{% block main %}
+<nav class="switch ak-kdy" aria-label="Kdy">{% for n, href, on in pohledy %}<a href="{{ href }}"{% if on %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>
+<nav class="kl-f" aria-label="Co ukázat"><a href="{{ vse_href }}"{% if not vybrano %} aria-current="true"{% endif %}>Vše <span>{{ celkem }}</span></a>
+  {% for d in druhy %}<a href="{{ d.href }}"{% if d.on %} aria-current="true"{% endif %}{% if not d.n and not d.on %} class="kl-0"{% endif %}><i class="kl-d kl-{{ d.id }}"></i>{{ d.nazev }} <span>{{ d.n }}</span></a>
+  {% endfor %}</nav>
+{% if typy %}<nav class="ak-druhy" aria-label="Druh akce"><span>Jen:</span>{% for t, n, href, on in typy %}<a href="{{ href }}"{% if on %} aria-current="true" title="Zrušit výběr"{% endif %}>{{ t }} <span>{{ n }}</span></a>{% endfor %}</nav>{% endif %}
+{% if chyba %}<p role="alert">Část kalendáře se teď nepodařilo načíst, něco v něm může chybět.</p>{% endif %}
+<div class="kl">
+  <section class="kl-m" aria-label="Měsíc">
+    {% for m in mesice %}<div class="kl-h"><h2><a href="{{ m.href }}">{{ m.nazev }}</a></h2>{% if loop.first %}{% if predchozi %}<a href="{{ predchozi }}" aria-label="Předchozí měsíc">←</a>{% else %}<span aria-hidden="true">←</span>{% endif %}{% if dalsi %}<a href="{{ dalsi }}" aria-label="Další měsíc">→</a>{% endif %}{% endif %}</div>
+    <table aria-label="{{ m.nazev }}"><thead><tr>{% for z, n in (('po', 'pondělí'), ('út', 'úterý'), ('st', 'středa'), ('čt', 'čtvrtek'), ('pá', 'pátek'), ('so', 'sobota'), ('ne', 'neděle')) %}<th scope="col"><abbr title="{{ n }}">{{ z }}</abbr></th>{% endfor %}</tr></thead>
+      <tbody>{% for t in m.tydny if t|selectattr('minule', 'false')|list or mesice|length == 1 %}<tr>{% for b in t %}<td>{% if b %}{% if b.n and not b.minule %}<a href="{{ url(kdy='', mesic='', den=b.d.isoformat()) }}" aria-label="{{ b.popis }}"{% if b.d == vybrany %} aria-current="date"{% endif %}{% if b.dnes %} class="kl-dnes"{% endif %}>{{ b.d.day }}<small>{% for k in b.druhy %}<i class="kl-d kl-{{ k }}"></i>{% endfor %}</small></a>{% else %}<span{% if b.minule %} class="kl-min"{% elif b.dnes %} class="kl-dnes"{% endif %}>{{ b.d.day }}</span>{% endif %}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>{% endfor %}
+    <p>Barva tečky říká, co ten den je. Klepnutím vyberete den.</p>
+    <p><a href="{{ ics }}">Odebírat do svého kalendáře</a>{% if vybrano %} (jen vybrané druhy){% endif %}</p>
+  </section>
+  <div class="kl-s">
+    {% if probiha %}<details class="ak-dl"{% if not dny %} open{% endif %}><summary>Právě probíhá: {{ probiha|length }} {{ cl_plural(probiha|length, 'výstava nebo jiná dlouhodobá akce', 'výstavy a jiné dlouhodobé akce', 'výstav a jiných dlouhodobých akcí') }}</summary>
+      <ul>{% for r in probiha %}<li><a href="{{ r.url }}">{{ r.nazev }}</a> <span>{% if r.kde %}{{ r.kde }}, {% endif %}{{ r.od|cl_dm }} – {{ r.do|cl_dm }}</span><br>{{ zdroje(r) }}</li>{% endfor %}</ul></details>{% endif %}
+    {% for den, rr in dny %}<section class="kl-den"><h2>{{ den }}</h2><ol>{% for r in rr %}{{ radek(r, DRUHY) }}{% endfor %}</ol></section>
+    {% else %}{% if not probiha %}<div class="empty"><p>{% if nadpis_dne %}{{ nadpis_dne }}: {% endif %}{% if vybrano %}z vybraných druhů tu nic není. <a href="{{ vse_href }}">Ukázat vše</a>{% else %}nic tu není.{% endif %}</p></div>{% endif %}{% endfor %}
+    <p class="kl-dal"><a class="more" href="{{ dalsi if pohledy[3][2] and dalsi else mesic_href }}">{{ 'Další měsíc' if pohledy[3][2] and dalsi else 'Celý měsíc' }}</a></p>
+  </div>
+</div>
+{% call source() %}U každé položky je odkaz na původní zdroj, u akcí na pořadatele. Závazné je vždy to, co uvádí on. Co a jak stihnout podrobně: <a href="/radnice/terminy">Termíny</a>.{% if SECTION_ON('zdroje') %} Odkud a jak často data bereme: <a href="/zdroje">Odkud jsou data</a>.{% endif %}{% endcall %}
+{% endblock %}

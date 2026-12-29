@@ -5,6 +5,8 @@ without code is only metadata here. The header navigation groups them itself (pe
 
 from .ankety.section import SECTION as ANKETY
 from .mista.section import SECTION as MISTA
+from .kalendar import nastaveni as _kalendar
+from .kalendar.section import SECTION as KALENDAR
 from .okoli import nastaveni as _okoli
 from .okoli.section import SECTION as OKOLI
 from .rozpocet.section import ADAPTERS, SECTION as ROZPOCET
@@ -30,7 +32,7 @@ SMLOUVY = Section(
 )
 
 # Every section the code has; which of them run is the configuration's `sekce` (ADR 0003).
-ALL: list[Section] = [UREDNI_DESKA, USNESENI, ZASTUPITELE, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, ULICE, OKOLI, MISTA, ZDROJE]
+ALL: list[Section] = [UREDNI_DESKA, USNESENI, ZASTUPITELE, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, ULICE, OKOLI, MISTA, KALENDAR, ZDROJE]
 ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 BUILTIN = {s.slug for s in ALL}     # sections with code
@@ -44,7 +46,7 @@ def config_errors(cfg) -> list[tuple[str, str]]:
             *((f"sekce.{k}", "tento slug má sekce s kódem; vlastní sekci pojmenujte jinak")
               for k, s in cfg.sekce.items() if s.typ and k in BUILTIN),
             *(("sekce.rozpocet.adapter", f"neznámý adaptér {s.adapter!r}, známé jsou {', '.join(ADAPTERS)}")
-              for k, s in cfg.sekce.items() if k == "rozpocet" and s.adapter not in (None, *ADAPTERS)), *_okoli.chyby(cfg)]
+              for k, s in cfg.sekce.items() if k == "rozpocet" and s.adapter not in (None, *ADAPTERS)), *_okoli.chyby(cfg), *_kalendar.chyby(cfg)]
 
 
 _cfg = config.get()

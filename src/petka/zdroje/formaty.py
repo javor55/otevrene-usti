@@ -21,7 +21,7 @@ from urllib.parse import urljoin, urlsplit
 from lxml import etree
 
 from ..spolecne import cas
-from .model import Zdroj
+from .model import DO_KALENDARE, Zdroj
 
 
 class FormatError(ValueError):
@@ -68,6 +68,10 @@ def _xml_get(el: ET.Element, path: str) -> list[Any]:
     return [(e.text or "").strip() for e in el.findall(path)]
 
 
+SABLONA = re.compile(r"{([^{}]*[^{}\d,][^{}]*)}")          # {path}; not the braces of a regular expression, \d{1,2}
+VYRAZ = " =~ "
+
+
 def _text(el) -> str:
     return " ".join(el.text_content().split())
 
@@ -111,9 +115,13 @@ def get(item: Any, path: str | None) -> Any:
     HTML), or None. A Czech OFN text {"cs": …} gives its Czech text."""
     if not path:
         return None
-    if "{" in path and not isinstance(item, ET.Element):          # (in XML braces are a namespace)
-        hodnoty = {p: get(item, p) for p in re.findall(r"{([^{}]+)}", path)}
-        return None if None in hodnoty.values() else re.sub(r"{([^{}]+)}", lambda m: str(hodnoty[m[1]]), path)
+    if SABLONA.search(path) and not isinstance(item, ET.Element):          # (in XML braces are a namespace)
+        hodnoty = {p: get(item, p) for p in SABLONA.findall(path)}
+        return None if None in hodnoty.values() else SABLONA.sub(lambda m: str(hodnoty[m[1]]), path)
+    if VYRAZ in path:
+        path, _, vyraz = path.partition(VYRAZ)
+        m = re.search(vyraz.strip(), str(get(item, path.strip()) or ""), re.S)
+        return (m[1] if m.re.groups else m[0]).strip() if m else None
     if isinstance(item, ET.Element):
         vals = _xml_get(item, path)
     elif hasattr(item, "cssselect"):
@@ -126,6 +134,16 @@ def get(item: Any, path: str | None) -> Any:
         if v not in (None, "", [], {}):
             return v
     return None
+
+
+def cesty(path: str) -> list[str]:
+    """The plain paths inside a mapped value: of a template, without the regular expressions."""
+    return [p.partition(VYRAZ)[0].strip() for p in (SABLONA.findall(path) or [path])]
+
+
+def vyrazy(path: str) -> list[str]:
+    """The regular expressions of a mapped value."""
+    return [p.partition(VYRAZ)[2].strip() for p in (SABLONA.findall(path) or [path]) if VYRAZ in p]
 
 
 # --- documents --------------------------------------------------------------------------------
@@ -166,8 +184,10 @@ def items(body: bytes, z: Zdroj, encoding: str | None = None) -> list[Any]:
             import lxml.html
             from lxml.etree import ParserError
             try:
+                # the page says its encoding itself; when it doesn't, the server's answer does
+                jen_server = encoding if not re.search(rb"<meta[^>]+charset|<\?xml[^>]+encoding", body[:4096], re.I) else None
                 doc = (lxml.html.document_fromstring(body.decode(z.stahovani.kodovani)) if z.stahovani.kodovani
-                       else lxml.html.document_fromstring(body))
+                       else lxml.html.document_fromstring(body, parser=lxml.html.HTMLParser(encoding=jen_server)))
             except ParserError as e:
                 raise ValueError(str(e)) from None
             doc.make_links_absolute(z.stahovani.url, resolve_base_href=True)   # links work off the page
@@ -349,6 +369,12 @@ def _ofn_board(item: dict, z: Zdroj) -> dict:
     }
 
 
+def _odkaz(html: Any) -> str | None:
+    """The first link to another web in a text given as HTML."""
+    m = re.search(r"""<a\s[^>]*?href=["'](https?://[^"'\s]+)""", html, re.I) if isinstance(html, str) else None
+    return m[1].replace("&amp;", "&") if m else None
+
+
 def record(item: Any, z: Zdroj) -> Zaznam | None:
     """The record of one item, None when it has no title nor text (nothing to show)
     or the source leaves it out (`vynechat`)."""
@@ -366,6 +392,11 @@ def record(item: Any, z: Zdroj) -> Zaznam | None:
                 f["lon"], f["lat"] = g["coordinates"][:2]
             elif g:
                 f["atributy"]["geometrie"] = g
+    f.update({k: v for k, v in z.doplnit.items() if f.get(k) in (None, "")})
+    if (z.druh in DO_KALENDARE or m.od and z.druh == "akce") and when(f.get("od")) is None:
+        return None                            # an item of a calendar without a day is a heading, a menu
+    if not f["atributy"].get("odkaz") and (u := _odkaz(f.get("text"))) and (u := bezpecna_url(u, z.stahovani.url)):
+        f["atributy"]["odkaz"] = u             # „více zde“: the text is stored without its links
     titulek, text = _str(f.get("titulek")), bez_html(_str(f.get("text")))
     if not titulek and not text:
         return None

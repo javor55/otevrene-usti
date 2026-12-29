@@ -1804,3 +1804,53 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 .ak-l.ak-mk-p .ak-tip { left: auto; right: 20px; }
 .ul-lg i.ul-lg-p { display: inline-block; vertical-align: -2px; margin: 0 .5rem 0 1px; width: 12px; height: 12px; }
 .map-ne { margin: 0; padding: 2rem 1.5rem; max-width: 34rem; }
+
+/* Kalendář (petka.kalendar.web): a month of dots beside the list; the kinds' colours always come with words */
+:root { --kl-akce: #0b57d0; --kl-stihnout: #c0121c; --kl-zasedani: #6b3fa0; --kl-odpad: #0a7550; --kl-zmeny: #a85400; --kl-volno: #6a7178; }
+.kl-d { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; }
+.kl-akce { background: var(--kl-akce); } .kl-stihnout { background: var(--kl-stihnout); } .kl-zasedani { background: var(--kl-zasedani); }
+.kl-odpad { background: var(--kl-odpad); } .kl-zmeny { background: var(--kl-zmeny); } .kl-volno { background: var(--kl-volno); }
+.kl-f { display: flex; flex-wrap: wrap; gap: .5rem .6rem; margin: 0 0 1.2rem; }
+.kl-f a { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--field); border-radius: 99px; padding: .3rem .9rem; text-decoration: none; color: var(--ink); font-weight: 600; }
+.kl-f a span { color: var(--muted); font-weight: 400; }
+.kl-f a.kl-0 { color: var(--muted); border-style: dashed; font-weight: 400; }
+.kl-f a[aria-current], .kl-f a[aria-current] span { background: var(--ink); color: #fff; }
+.kl-f a[aria-current] { border-color: var(--ink); }
+.kl-f a[aria-current] .kl-d, .kl-m a[aria-current] .kl-d { box-shadow: 0 0 0 1.5px #fff; }
+.kl { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 3rem; align-items: start; margin-top: 1.8rem; }
+.kl-h { display: flex; align-items: center; gap: .7rem; margin: 0 0 .6rem; }
+.kl-m table + .kl-h { margin-top: 1.4rem; }
+.kl-h h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+.kl-h h2 a { color: inherit; text-decoration: none; }
+.kl-h h2 a:hover { text-decoration: underline; }
+.kl-h > a, .kl-h > span { border: 1px solid var(--field); border-radius: 3px; padding: .3rem .8rem; text-decoration: none; color: var(--ink); font-weight: 650; }
+.kl-h > span { color: var(--muted); border-color: var(--rule); }
+.kl-m table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 0; }
+.kl-m th { text-align: center; padding: .3rem 0; font-size: .85rem; font-weight: 650; color: var(--ink-2); border-bottom: 3px solid var(--ink); background: none; }
+.kl-m th abbr { text-decoration: none; }
+.kl-m td { padding: 0; border: 0; height: 52px; text-align: center; }
+.kl-m td > a, .kl-m td > span { display: block; box-sizing: border-box; height: 48px; margin: 2px; padding-top: .28rem; border-radius: 4px; line-height: 1.3; }
+.kl-m td > a { background: #eef1f5; color: var(--ink); text-decoration: none; font-weight: 650; }
+.kl-m td > a:hover { background: #dfe5ec; }
+.kl-m td > span { color: var(--ink-2); }
+.kl-m td > span.kl-min { color: var(--muted); opacity: .75; }
+.kl-m td > .kl-dnes { box-shadow: inset 0 0 0 2px var(--ink); }
+.kl-m td > a[aria-current] { background: var(--ink); color: #fff; }
+.kl-m small { display: flex; justify-content: center; gap: 3px; margin-top: 3px; }
+.kl-m small .kl-d { width: 8px; height: 8px; }
+.kl-m p { margin: .8rem 0 0; font-size: .92rem; color: var(--ink-2); }
+.kl-s > .ak-dl { margin-top: 0; }
+.kl-den h2 { margin: 0 0 .6rem; }
+.kl-den + .kl-den h2 { margin-top: 2.2rem; }
+.kl-den ol { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+.kl-den li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: .1rem 1rem; border-bottom: 1px solid var(--rule); padding: .75rem 0; }
+.kl-den h3 { margin: 0; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
+.kl-den h3 a { color: var(--ink); text-decoration: none; }
+.kl-den h3 a:hover { text-decoration: underline; }
+.kl-den p { margin: .1rem 0 0; color: var(--ink-2); font-size: .95rem; }
+.kl-c { font-weight: 650; line-height: 1.35; }
+.kl-z { font-size: .9rem; color: var(--muted); }
+.kl-t { display: inline-flex; align-items: center; align-self: start; gap: .45rem; margin-top: .15rem; color: var(--ink-2); font-size: .9rem; }
+.kl-dal { margin: 1.6rem 0 0; }
+@media (max-width: 900px) { .kl { display: block; } .kl-s { margin-top: 2rem; } .kl-m { max-width: 460px; } }
+@media (max-width: 640px) { .kl-den li { grid-template-columns: 3.6rem minmax(0, 1fr); } .kl-t { grid-column: 2; margin-top: .3rem; } .kl-c { font-size: .95rem; } }

@@ -372,7 +372,8 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
   nepodařilo zpracovat, tam jde pustit znovu.
 - **Jazykový model** (tamtéž nahoře): služba, modely, spotřeba za 30 dní a hláška, když služba nejede. Klíč se nastavuje jen v
   `.env`, na webu není vidět. *Na zkoušku* jsou úlohy, které se samy nespouštějí: dotaz na model, pár karet, dvě jednání.
-- **Novinky ze vzoru** (`/admin/konfigurace/vzor`): po aktualizaci portálu ukáže části vzorové konfigurace města, které ta vaše nemá, a vybrané doplní.
+- **Novinky ze vzoru** (`/admin/konfigurace/vzor`): po aktualizaci portálu ukáže části vzorové konfigurace města, které ta vaše nemá nebo má jinak, a vybrané doplní.
+- **Kalendář** (`/admin/kalendar`): vlastní události, i každoroční, a přehled, co se do kalendáře doplňuje samo.
 - **Zálohy** (`/admin/zalohy`): viz níže.
 - **Ohlasy** (`/admin/ohlasy`): co čtenáři nahlásili přes „Něco je tu špatně“ a slova, která hledali a nenašli.
 - **Karty úřední desky** (`/admin/deska`, počet čekajících je v Přehledu): ukázka karty,

@@ -94,6 +94,6 @@ def velikost(n: int) -> str:
 
 
 TEMPLATE_GLOBALS = {"cl_plural": plural, "cl_until": until}
-TEMPLATE_FILTERS = {"cl_dm": dm, "velikost": velikost, "cl_wd": lambda d: WD[d.weekday()], "cl_weekday": lambda d: WEEKDAY[d.weekday()],
+TEMPLATE_FILTERS = {"domena": lambda u: re.sub(r"^https?://(www\.)?([^/?#]*).*$", r"\2", u or ""), "cl_dm": dm, "velikost": velikost, "cl_wd": lambda d: WD[d.weekday()], "cl_weekday": lambda d: WEEKDAY[d.weekday()],
                     "cl_on": lambda d: ON_DAY[d.weekday()], "cl_month": lambda m: MONTH[m - 1],
                     "cl_cap1": lambda s: s[:1].upper() + s[1:], "cl_dmy": dmy}

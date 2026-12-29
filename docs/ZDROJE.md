@@ -318,7 +318,7 @@ sekce:
 `ulice` a `kod` vrstvy jsou pole s kódem ulice a adresy z RÚIAN, `cisla` pole s číslem domu („1466/80“). Úloha `okoli` je stahuje jednou
 měsíčně. Kde město vrstvu s adresami nemá, školy se neukážou.
 
-**Akce** (`/akce`, položka v menu, tři nejbližší na úvodu, odběr `/akce.ics`) se objeví, jakmile má konfigurace zapnutý zdroj s `druh: akce`.
+**Akce** (v Kalendáři, kap. 12, tři nejbližší na úvodu, odběr `/akce.ics`) se objeví, jakmile má konfigurace zapnutý zdroj s `druh: akce`.
 Povinné je `titulek` a `od` (začátek), hodí se `do`, `text`, `url`, `adresa`, `lat`, `lon` a atributy `druh`, `typ` a `misto`. Podrobné druhy
 sloučí `kategorie: {sport: [sportovní, hokej]}`.
 
@@ -326,3 +326,41 @@ sloučí `kategorie: {sport: [sportovní, hokej]}`.
 roky). V `mapovani` smí být šablona z polí položky, např. `url: "https://mesto.cz/akce?id={id}"`.
 
 Nový zdroj nečeká na svůj rozvrh: plánovač ho poprvé stáhne sám do několika minut po uložení konfigurace.
+
+## 12. Kalendář
+
+`/kalendar` skládá všechno, co má den. Samo se doplňují svátky, školní prázdniny, termíny z úřední desky a zakázek. Ze zdrojů bere tři druhy:
+
+| `druh` | Co to je | Povinné |
+|---|---|---|
+| `akce` | kulturní a sportovní akce (kap. 11) | `titulek`, `od` |
+| `jednani` | veřejná zasedání zastupitelstva | `od` |
+| `svoz` | svoz odpadu | `od` |
+
+```yaml
+  - id: zasedani-zm
+    nazev: Termíny zasedání Zastupitelstva města
+    druh: jednani
+    rozvrh: "41 5 * * 1"
+    stranka: https://…/terminy-zasedani.html
+    stahovani: {url: "https://…/terminy-zasedani.html", format: html}
+    mapovani: {polozky: "li", od: "."}          # položky bez data se vynechají
+    doplnit: {titulek: Zasedání Zastupitelstva města, text: "Veřejné, přijít může každý."}
+    min_podil: 0                                 # seznam se s novým rokem zkrátí
+```
+
+- **`doplnit`** dá položkám, co samy neuvádějí: pevný `titulek`, `text`, `url` nebo `adresa`.
+- **Výřez z textu.** Za ` =~ ` je regulární výraz, bere se jeho první skupina: `od: 'strong =~ Datum svozu:\s*(.+)'`. Jde použít i v šabloně:
+  `titulek: 'Svoz: {strong =~ ^(.+?)\s*Datum}'`.
+- **Odkaz na pořadatele.** První odkaz v popisu z HTML („více zde“) se uloží do atributu `odkaz`, stránka na něj vede jako na původní zdroj. Atribut
+  `vstupenky` je odkaz na prodej.
+
+```yaml
+sekce:
+  kalendar:
+    okres: Teplice              # jen když město není sídlem okresu; Praha 1 až 5, Praha 6 až 10
+    kazdorocne:                 # dny, které se opakují
+      - {den: 30. 4., nazev: Zaplatit poplatek za odpad, text: "…", odkaz: "https://…", druh: stihnout}
+```
+
+Druhy pro `kazdorocne`: `akce`, `stihnout`, `zasedani`, `odpad`, `zmeny`, `volno`. Jednotlivé dny se přidávají v administraci, **Kalendář**.

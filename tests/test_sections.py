@@ -22,7 +22,7 @@ def test_registry():
         assert gone not in BY_SLUG
     assert BY_SLUG["ulice"].front and not BY_SLUG["ulice"].listed
     assert BY_SLUG["mista"].status == "live" and not BY_SLUG["mista"].listed       # data only, in Data a API
-    assert {s.slug for s in WITH_CODE} == {"uredni-deska", "usneseni", "rozpocet", "ankety", "ulice", "uzavirky", "okoli", "mista", "zdroje"}
+    assert {s.slug for s in WITH_CODE} == {"uredni-deska", "usneseni", "rozpocet", "ankety", "ulice", "uzavirky", "okoli", "mista", "kalendar", "zdroje"}
     assert BY_SLUG["okoli"].status == "live" and not BY_SLUG["okoli"].listed         # a part of a street's page
 
 

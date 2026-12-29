@@ -41,7 +41,7 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
     if druh:
         where.append("druh = ANY(%s)"); args.append(druh)
     if bez_kalendare:
-        where.append("NOT (druh = 'akce' AND zverejneno IS NULL)")
+        where.append("NOT (druh = ANY('{akce,jednani,svoz}') AND zverejneno IS NULL)")
     if aktivni:
         where.append("stav = 'aktivni' AND zdroj = ANY(%s)"); args.append(zapnute())
     if od:
@@ -72,7 +72,7 @@ def o_ulici(nazev: str, od: dt.date, limit: int = 100) -> list[dict]:
     with db.pool().connection() as conn:
         rows = conn.execute(
             f"""SELECT {COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND coalesce(zverejneno, prvni) >= %s
-                AND druh <> 'misto' AND NOT (druh = 'akce' AND zverejneno IS NULL)
+                AND druh <> 'misto' AND NOT (druh = ANY('{{akce,jednani,svoz}}') AND zverejneno IS NULL)
                 AND public.unaccent(lower(concat_ws(' ', titulek, text, adresa))) LIKE %s
                 ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (zapnute(), od, vzor, limit)).fetchall()
     names = zdroj_nazvy()

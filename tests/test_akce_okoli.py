@@ -73,18 +73,12 @@ def test_weekends():
     assert akce.vikend(PO) == (dt.date(2027, 1, 1), dt.date(2027, 1, 3))
     assert akce.vikend(dt.date(2027, 1, 2)) == (dt.date(2027, 1, 2), dt.date(2027, 1, 3))          # it has begun: from today
     assert akce.vikend(dt.date(2027, 1, 3)) == (dt.date(2027, 1, 3), dt.date(2027, 1, 3))
-
-
-def test_long_events_are_apart():
-    dlouha, dnes, zitra = _a(dt.date(2026, 11, 1), dt.date(2027, 2, 1)), _a(PO), _a(dt.date(2026, 12, 29))
-    probiha, dny = akce.vyber([dlouha, dnes, zitra], *akce.rozsah("dnes", PO), PO)
-    assert probiha == [dlouha] and dny == [(PO, [dnes])]
-    assert akce.vyber([dlouha, dnes], *akce.rozsah("vse", PO), PO)[1] == [(PO, [dnes])]
     assert akce.den_slovy(PO, PO) == "Dnes, pondělí 28. 12." and akce.den_slovy(dt.date(2027, 1, 1), PO) == "Pátek 1. 1."
 
 
 def test_the_calendar_file():
-    t = akce.ics([_a(PO), _a(dt.date(2026, 11, 1), dt.date(2027, 1, 3)), _a(PO, h=0)], "Akce", "https://x.cz", dt.datetime(2026, 12, 28, tzinfo=dt.UTC))
+    rows = [_a(PO), _a(dt.date(2026, 11, 1), dt.date(2027, 1, 3)), _a(PO, h=0)]
+    t = akce.ics([akce.vevent(r, "https://x.cz", "20261228T000000Z") for r in rows], "Akce", "https://x.cz")
     assert "DTSTART:20261228T180000Z\r\nDTEND:20261228T200000Z" in t                                    # two hours when the end isn't known
     assert "DTSTART;VALUE=DATE:20261101\r\nDTEND;VALUE=DATE:20270104" in t and "DTSTART;VALUE=DATE:20261228\r\nDTEND;VALUE=DATE:20261229" in t
     assert "LOCATION:Sál\\, Náměstí 1" in t and t.count("BEGIN:VEVENT") == 3
@@ -190,7 +184,7 @@ finally:
         for x in ("okoli_adresy", "okoli_skoly", "zaznamy", "beh_pozadavky"): c.execute(f"DELETE FROM {x}")
         c.commit()
     db.pool().close()
-print(json.dumps({"stranky": out, "nove": nove, "znovu": znovu, "akce": bool(nav.TEMPLATE_GLOBALS["NAV_AKCE"])}))
+print(json.dumps({"stranky": out, "nove": nove, "znovu": znovu, "akce": bool(nav.TEMPLATE_GLOBALS["NAV_KALENDAR"])}))
 """
 
 
@@ -212,7 +206,7 @@ def test_the_pages(tmp_path):
                               "odpad": {"dvory": [{"nazev": "Dvůr daleko", "lat": 50.7, "lon": 14.1}, {"nazev": "Dvůr blízko", "hodiny": "po 8–18", "lat": 50.662, "lon": 14.031}]}}}
     (tmp_path / "portal.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True))
     ul = "/verejny-prostor/ulice/skolni"
-    cesty = [ul, ul + "?cp=2", ul + "?cp=11", ul + "?cp=99", "/akce", "/akce?kdy=vse&druh=koncert", "/akce?kdy=dnes", "/akce/kal-1", "/akce/kal-1.ics", "/akce.ics", "/", "/novinky",
+    cesty = [ul, ul + "?cp=2", ul + "?cp=11", ul + "?cp=99", "/kalendar", "/kalendar?druh=akce&typ=koncert", "/kalendar?kdy=dnes", "/akce/kal-1", "/akce/kal-1.ics", "/akce.ics", "/", "/novinky",
              "/radnice/terminy", "/zdroje", "/akce/kal-9", "/akce/nic-1"]
     r = subprocess.run([sys.executable, "-c", STRANKY, *cesty], cwd=ROOT, capture_output=True, text=True, timeout=120, env={
         **os.environ, "PETKA_CONFIG": str(tmp_path / "portal.yaml"), "DATA_DIR": str(tmp_path), "PYTHONUTF8": "1"})
@@ -225,15 +219,15 @@ def test_the_pages(tmp_path):
     assert "ZŠ První<br>Školní 1" in s[ul + "?cp=2"] and "1. stupeň" not in s[ul + "?cp=2"] and "Počítáme od domu Školní 10/2" in s[ul + "?cp=2"]
     assert "Základní škola, 1. stupeň" in s[ul + "?cp=11"] and "ZŠ Třetí" in s[ul + "?cp=11"] and "Číslo 99 v ulici Školní neznáme" in s[ul + "?cp=99"]
     assert "Divadlo · linky 1, 2 (stav 5/2020)" in s[ul] and s[ul].index("Dvůr blízko") < s[ul].index("Dvůr daleko")
-    assert "Zítřejší koncert" in s["/akce"] and "Právě probíhá: 1 výstava" in s["/akce"] and "Loňský ples" not in s["/akce?kdy=vse&druh=koncert"] + s["/akce"]
-    assert "Zítřejší koncert" not in s["/akce?kdy=dnes"] and "Dlouhá výstava" not in s["/akce?kdy=vse&druh=koncert"] and "Přidat do kalendáře" in s["/akce/kal-1"]
+    assert "Zítřejší koncert" in s["/kalendar"] and "Právě probíhá: 1 výstava" in s["/kalendar"] and "Loňský ples" not in s["/kalendar?druh=akce&typ=koncert"] + s["/kalendar"]
+    assert "Zítřejší koncert" not in s["/kalendar?kdy=dnes"] and "Dlouhá výstava" not in s["/kalendar?druh=akce&typ=koncert"] and "Přidat do kalendáře" in s["/akce/kal-1"]
     assert "SUMMARY:Zítřejší koncert" in s["/akce/kal-1.ics"] and "Loňský" not in s["/akce.ics"]
     assert "Kam ve městě" in s["/"] and "Dlouhá výstava" not in s["/"]
     assert "Zítřejší koncert" not in s["/novinky"] + s["/radnice/terminy"] and "nepodařilo stáhnout" not in s["/novinky"]
-    assert "https://gis.cz/2" in s["/zdroje"] and '<a href="/akce">Akce</a>' in s["/zdroje"].split("Kalendář", 1)[1][:900]
+    assert "https://gis.cz/2" in s["/zdroje"] and '<a href="/kalendar">Kalendář</a>' in s["/zdroje"].split("<main")[1]
     assert set(d["nove"]) == {"zdroj-kal", "zdroj-zast", "okoli", "zastupitele"} and d["znovu"] == []          # asked for once
 
 
 def test_no_calendar_no_page():
     from petka import nav
-    assert not [z for z in config.get().zdroje if z.druh == "akce"] and nav.TEMPLATE_GLOBALS["NAV_AKCE"] is None
+    assert not [z for z in config.get().zdroje if z.druh == "akce"] and nav.TEMPLATE_GLOBALS["NAV_KALENDAR"] is None

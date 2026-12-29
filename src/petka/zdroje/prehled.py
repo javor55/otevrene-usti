@@ -112,7 +112,7 @@ def skupiny(cfg=None, now: dt.datetime | None = None) -> list[dict]:
             for z in (cfg.sekce[sec.slug].zdroje or [z.id for z in cfg.zdroje]):
                 ukazuje.setdefault(z, (sec.title, PATHS.get(sec.slug, "/novinky")))
     rows = [cas_a_rozvrh(Radek(z.nazev, stranka(z), adresy(stranka(z), [z.stahovani.url]),
-                               ukazuje.get(z.id, ("Akce", "/akce") if z.druh == "akce" else ("Novinky", "/novinky")), licence=z.licence or "",
+                               ukazuje.get(z.id, ("Kalendář", "/kalendar") if z.druh in ("akce", "jednani", "svoz") else ("Novinky", "/novinky")), licence=z.licence or "",
                                pocet=_cislo(n, "záznam", "záznamy", "záznamů") if (n := s.get("zaznamy", {}).get(z.id)) else ""),
                          f"zdroj-{z.id}", s.get("zdroje", {}).get(z.id))
             for z in cfg.zdroje if z.zapnuto and z.id not in desky]

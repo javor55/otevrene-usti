@@ -633,7 +633,7 @@ má i pět.
 Vlastní nastavení se nemění: výsledek se znovu přečte a musí se rovnat původní konfiguraci s přidanou částí, jinak se nic neuloží. Předchozí verze
 zůstane v historii.
 
-**Zatím ne:** Změny uvnitř částí, které už konfigurace má (třeba opravený selektor zdroje), a města bez vzoru.
+**Zatím ne:** Města bez vzoru. (Změny uvnitř zdrojů, které už konfigurace má, umí od 49.)
 
 ## 47. Usnesení s překlepy v dokumentech
 
@@ -657,3 +657,19 @@ svého dne. U usnesení je zase „rada“ nebo „RMO Neštěmice“ místo „
 a akce objevily jako „zveřejněno“ i v odběru sledovaných ulic; ten je teď vynechává.
 
 **Zatím ne:** Usnesení na mapě ulice. Polohu má jen malá část z nich (parcely a ulice celé), adresy se z textu zatím nedohledávají.
+
+## 49. Kalendář místo Akcí
+
+**Co:** Stránka Kalendář dává dohromady všechno, co má den: akce, termíny z úřední desky a zakázek, veřejná zasedání zastupitelstev města i
+obvodů, svozy odpadu, uzavírky, poplatky, svátky a školní prázdniny. Měsíc s barevnými tečkami je vedle seznamu, druhy jde filtrovat a výběr odebírat do
+vlastního kalendáře. U každé položky je původní zdroj, u akcí pořadatel a vstupenky. Vlastní události se přidávají v administraci.
+
+**Proč:** Samotné akce opisovaly kalendář města. Termíny, zasedání a svozy jsou každé na jiném webu a jiné stránce; lhůta pro návrh na místní
+referendum (14. 1. 2027) v kalendáři města není. Odkaz na akci navíc vedl na obecný seznam, protože v adrese chybělo `detail=true`.
+
+Svátky se počítají. Školní prázdniny vydává MŠMT jen v PDF, portál proto nese tabulku pro všechny okresy na roky 2026/27 a 2027/28
+(`scripts/prazdniny.py`); administrace včas napíše, že dochází. Oznámení téže věci na více deskách je v kalendáři jednou, se všemi zdroji. Vzorová
+konfigurace nově nabízí i opravy zdrojů, které už konfigurace má, s rozdílem a nezaškrtnuté.
+
+**Zatím ne:** Schůze rad (neveřejné), kulturní akce obvodů (stránky bez pevné struktury, na rok 2027 zatím prázdné), blokové čištění a čas zasedání (weby ho
+u termínů neuvádějí).

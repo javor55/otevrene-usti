@@ -14,7 +14,7 @@ Vlastní zdroje (aktuality, seznamy, mapy, cokoli s API nebo souborem) popisuje 
 | [Místa](#místa) | OpenStreetMap, All The Places, weby míst | přispěvatelé OSM | nic | úplnost neznámá |
 | [Ulice a obvody](#ulice-a-obvody) | RÚIAN | ČÚZK | kód obce | – |
 | [Služby u vás](#služby-u-vás) | OpenStreetMap, mapový server města | OSM, obec | školy: `sekce.okoli.skoly` | vzdálenost vzdušnou čarou |
-| [Akce](#akce) | kalendář města | obec, pořadatelé | zdroj s `druh: akce` | změny a zrušení jen podle kalendáře |
+| [Kalendář](#kalendář) | kalendář města, stránky s termíny, MŠMT | obec, pořadatelé, stát | zdroje s `druh: akce`, `jednani`, `svoz` | změny a zrušení jen podle zdroje |
 | [Mapa](#mapa) | OpenStreetMap přes Protomaps, ortofoto ČÚZK | OSM, ČÚZK | `petka mapa stahnout` | výřez se neobnovuje sám |
 | [Ankety](#ankety) | vlastní data portálu | provozovatel | nic | – |
 
@@ -89,9 +89,12 @@ ulice obce s geometrií a hranice obvodů, jednou měsíčně. Licence ČÚZK s 
 - **Vady:** otevírací dobu má jen část míst, složitější zápis (sezony) web vynechá. Dvory a jejich hodiny se neaktualizují samy, web
   proto píše, kdy je někdo naposledy porovnal s webem města.
 
-## Akce
+## Kalendář
 
 - **Odkud:** záznamy zdrojů s `druh: akce` (`src/petka/akce.py`). V Ústí veřejné rozhraní kalendáře města.
+- **Zasedání a svozy:** zdroje s `druh: jednani` a `svoz` ze stránek města a obvodů; den bez data se neuloží.
+- **Svátky** se počítají, **školní prázdniny** jsou z dokumentů MŠMT „Organizace školního roku“ pro všechny okresy
+  (`src/petka/kalendar/prazdniny.json`). Další rok doplní `python scripts/prazdniny.py <adresa PDF>`.
 - **Vady:** názvy jsou, jak je napsal pořadatel, často velkými písmeny. Do Termínů akce nejdou a do Novinek jen ty, u kterých zdroj říká, kdy byly zveřejněné; jinak by je zahltily.
 
 ## Mapa

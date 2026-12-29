@@ -46,7 +46,7 @@
   <ul class="link-list">
     {% for a in akce %}<li><a href="/akce/{{ a.id|urlencode }}">{{ a.nazev|truncate(110) }}</a><span class="ak-n"><b>{{ a.den }}{% if a.cas %} {{ a.cas }}{% endif %}</b>{% if a.misto %} {{ a.misto }}{% endif %}</span></li>{% endfor %}
   </ul>
-  <p><a class="more" href="/akce">Všechny akce</a></p>
+  <p><a class="more" href="/kalendar">Celý kalendář</a></p>
 </section>
 {% endif %}
 

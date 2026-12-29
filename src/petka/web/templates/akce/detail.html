@@ -13,9 +13,11 @@
   {% if a.podrobne or a.kategorie %}<dt>Druh</dt><dd>{{ a.podrobne or a.kategorie }}</dd>{% endif %}
 </dl>
 <ul class="link-list">
-  {% if a.url %}<li><a href="{{ a.url }}" rel="noopener">Podrobnosti a vstupenky u zdroje</a></li>{% endif %}
+  {% if a.web %}<li><a href="{{ a.web }}" rel="noopener">Podrobnosti u pořadatele</a><span class="ak-n">{{ a.web|domena }}</span></li>{% endif %}
+  {% if a.vstupenky %}<li><a href="{{ a.vstupenky }}" rel="noopener">Vstupenky</a><span class="ak-n">{{ a.vstupenky|domena }}</span></li>{% endif %}
+  {% if a.url and a.url != a.web %}<li><a href="{{ a.url }}" rel="noopener">{{ z.nazev }}</a><span class="ak-n">{{ a.url|domena }}</span></li>{% endif %}
   {% if not bylo %}<li><a href="/akce/{{ a.id|urlencode }}.ics">Přidat do kalendáře</a></li>{% endif %}
-  <li><a href="/akce">Všechny akce</a></li>
+  <li><a href="/kalendar?druh=akce">Všechny akce</a></li>
 </ul>
 </div>
 {% call source() %}Akci přebíráme beze změny, zdroj: <a href="{{ a.url or z.stranka or z.stahovani.url }}">{{ z.nazev }}</a>. Změny a zrušení ověřte u pořadatele.{% endcall %}

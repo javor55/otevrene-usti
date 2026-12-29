@@ -3,7 +3,8 @@ at a click (/admin/konfigurace/vzor, docs/ZLEPSENI.md, 46).
 
 An update brings new sections and sources only as text in the example; the portal's configuration is the
 administrator's and nobody changes it. Compared are whole parts – a source, a section, a setting of an organ – never
-values: what the administrator wrote stays. A part is copied as the example's own text with its comments, and the
+values: what the administrator wrote stays. A source both have but not the same is offered apart and never chosen
+beforehand: an update may have repaired it, or the administrator changed it on purpose. A part is copied as the example's own text with its comments, and the
 result must read exactly as the old configuration plus that part, or nothing is saved."""
 
 import logging
@@ -32,6 +33,7 @@ class Cast:
     popis: str                   # the comment above it in the example
     text: str                    # as it stands in the example, without its indentation
     potrebuje: tuple[str, ...] = ()       # x-… blocks its aliases come from
+    rozdily: tuple[tuple[str, str, str], ...] = ()       # of a source both have: (where, mine, the example's)
 
 
 def soubor(cfg: config.Config) -> Path | None:
@@ -117,6 +119,27 @@ def chybi(muj: str, vzor: str) -> list[Cast]:
     return out
 
 
+def _rozdil(a, b, kde: str = "") -> list[tuple[str, str, str]]:
+    """Where two values differ: („mapovani.url“, mine, the example's); „–“ is nothing."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return [x for k in [*b, *(k for k in a if k not in b)] for x in _rozdil(a.get(k), b.get(k), f"{kde}.{k}".strip("."))]
+    s = lambda v: "–" if v is None else v if isinstance(v, str) else yaml.safe_dump(v, allow_unicode=True, default_flow_style=True, width=10**6).removesuffix("\n...\n").strip()    # noqa: E731
+    return [] if a == b else [(kde, s(a), s(b))]
+
+
+def zmenene(muj: str, vzor: str) -> list[Cast]:
+    """Sources the configuration has in another form than the example."""
+    m, v = _nacti(muj) or {}, _nacti(vzor) or {}
+    moje, radky = {z.get("id"): z for z in m.get("zdroje") or []}, vzor.split("\n")
+    hit, out = _dite(yaml.compose(vzor, Loader=yaml.SafeLoader), "zdroje"), []
+    for z, n in zip(v.get("zdroje") or [], hit[1].value if hit else []):
+        if z["id"] in moje and (r := _rozdil({k: x for k, x in moje[z["id"]].items() if k != "zapnuto"}, {k: x for k, x in z.items() if k != "zapnuto"})):
+            text, popis = _blok(radky, n.start_mark.line, _konec_uzlu(n, radky), hit[1].start_mark.column)
+            kotvy = tuple(k for a in sorted(_kotvy(text)) for k in v if str(k).startswith("x-") and k not in m and re.search(rf"^{re.escape(k)}:\s*&{re.escape(a)}\b", vzor, re.M))
+            out.append(Cast(f"zdroje.{z['id']}", f"Zdroj {z['nazev']}", popis, text, kotvy, tuple(r)))
+    return out
+
+
 # --- adding ------------------------------------------------------------------------------------------------
 
 def _odsad(text: str, n: int) -> str:
@@ -151,12 +174,25 @@ def _vloz(text: str, c: Cast) -> str:
     return _za(text, _konec_uzlu(node, radky), _odsad(c.text, node.start_mark.column))
 
 
+def _vymen(text: str, c: Cast) -> str:
+    """The text with the source of the same id replaced; its comment above it too."""
+    zid, radky = c.id.split(".", 1)[1], text.split("\n")
+    node = _dite(yaml.compose(text, Loader=yaml.SafeLoader), "zdroje")[1]
+    if node.flow_style:
+        raise NejdeUpravit(f"{c.nazev}: tahle část má ve vašem souboru jiný tvar, upravte ji v editoru.")
+    n, sloupec = next(n for n in node.value if _dite(n, "id")[1].value == zid), node.start_mark.column
+    od, do = _komentar(radky, n.start_mark.line, sloupec), _konec(radky, n.start_mark.line, _konec_uzlu(n, radky))
+    return "\n".join([*radky[:od], _odsad(c.text, sloupec), *radky[do:]])
+
+
 def _ocekavane(data: dict, c: Cast, vzor: dict) -> dict:
     kam, data = c.id.split("."), dict(data)
     if len(kam) == 1:
         return {**data, kam[0]: vzor[kam[0]]}
     if kam[0] == "sekce":
         return {**data, "sekce": {**(data.get("sekce") or {}), kam[1]: vzor["sekce"][kam[1]]}}
+    if kam[0] == "zdroje" and c.rozdily:
+        return {**data, "zdroje": [next(x for x in vzor["zdroje"] if x["id"] == kam[1]) if z["id"] == kam[1] else z for z in data["zdroje"]]}
     if kam[0] == "zdroje":
         return {**data, "zdroje": [*(data.get("zdroje") or []), next(z for z in vzor["zdroje"] if z["id"] == kam[1])]}
     novy = next(o for o in vzor["organy"] if o["id"] == kam[1])[kam[2]]
@@ -166,7 +202,7 @@ def _ocekavane(data: dict, c: Cast, vzor: dict) -> dict:
 def dopln(muj: str, vzor: str, ids: list[str]) -> str:
     """The configuration with the chosen parts; raises NejdeUpravit. Parts that are not missing are ignored."""
     v, text = _nacti(vzor), muj
-    vybrane = [c for c in chybi(muj, vzor) if c.id in ids]
+    vybrane = [c for c in [*chybi(muj, vzor), *zmenene(muj, vzor)] if c.id in ids]
     radky, koren = vzor.split("\n"), yaml.compose(vzor, Loader=yaml.SafeLoader)
     bloky = []
     for k in dict.fromkeys(x for c in vybrane for x in c.potrebuje):
@@ -174,7 +210,7 @@ def dopln(muj: str, vzor: str, ids: list[str]) -> str:
         bloky.append(Cast(k, k, "", _blok(radky, klic.start_mark.line, _konec_uzlu(val, radky), 0)[0]))
     for c in [*bloky, *vybrane]:
         try:
-            novy = _vloz(text, c)
+            novy = (_vymen if c.rozdily else _vloz)(text, c)
             if _nacti(novy) != _ocekavane(_nacti(text), c, v):
                 raise NejdeUpravit
         except (yaml.YAMLError, NejdeUpravit, TypeError, AttributeError, KeyError, StopIteration) as e:
@@ -193,24 +229,24 @@ def _texty() -> tuple[bytes, str] | None:
     return (data, p.read_text(encoding="utf-8")) if p else None
 
 
-def pocet() -> int:
-    """How many parts the example has more, for the page of the configuration."""
+def pocet() -> tuple[int, int]:
+    """How many parts the example has more and how many otherwise, for the page of the configuration."""
     try:
         t = _texty()
-        return len(chybi(t[0].decode("utf-8"), t[1])) if t else 0
+        return (len(chybi(t[0].decode("utf-8"), t[1])), len(zmenene(t[0].decode("utf-8"), t[1]))) if t else (0, 0)
     except Exception:
         log.exception("porovnání se vzorem")
-        return 0
+        return 0, 0
 
 
 def _page(request: Request, chyba: str | None = None, vybrano: list[str] | None = None, status: int = 200) -> HTMLResponse:
     try:
         t = _texty()
-        casti = chybi(t[0].decode("utf-8"), t[1]) if t else []
+        casti = [*chybi(t[0].decode("utf-8"), t[1]), *zmenene(t[0].decode("utf-8"), t[1])] if t else []
     except (config.ConfigError, OSError) as e:
         t, casti, chyba = None, [], chyba or f"Vaši konfiguraci nejde přečíst: {e}"
     return tpl.TemplateResponse(request, "admin/vzor.html", {
-        "casti": casti, "je_vzor": bool(t), "chyba": chyba, "vybrano": vybrano, "otisk": config.otisk_dat(t[0]) if t else ""},
+        "nove": [c for c in casti if not c.rozdily], "jine": [c for c in casti if c.rozdily], "je_vzor": bool(t), "chyba": chyba, "vybrano": vybrano, "otisk": config.otisk_dat(t[0]) if t else ""},
         status_code=status, headers={"Cache-Control": "no-store"})
 
 

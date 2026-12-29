@@ -22,7 +22,7 @@ soubor YAML, který jde upravovat ve webové administraci. První instancí je *
 | Místa | OpenStreetMap a další otevřené zdroje | nic |
 | Ulice | RÚIAN (ČÚZK) a data ostatních sekcí | nic |
 | Služby u vás (na stránce ulice) | OpenStreetMap, spádové školy a odpad z dat města | nic; školy a odpad adresy v konfiguraci |
-| Akce | kalendář města nebo pořadatelů (JSON, RSS, web) | zdroj druhu `akce` v konfiguraci |
+| Kalendář | akce z kalendáře města, termíny z desky a zakázek, zasedání, svozy, svátky a školní prázdniny | nic; akce, zasedání a svozy jako zdroje v konfiguraci, vlastní dny v administraci |
 | Uzavírky | dopravní informace NDIC | předplatné NDIC (přístupové údaje) |
 | Ankety | konfigurace | nic |
 | Vlastní sekce a zdroje | libovolné API, RSS, CSV, XLSX nebo web, popsané v konfiguraci ([docs/ZDROJE.md](docs/ZDROJE.md)) | podle zdroje |

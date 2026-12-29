@@ -1,0 +1,48 @@
+{#- Own days of the calendar and what is added by itself (petka.web.kalendar). -#}
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Kalendář – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block main %}
+<section class="adm">
+  {{ nav("kalendar") }}
+  <h1>Kalendář</h1>
+  <p class="adm-note">Svátky, školní prázdniny, akce, termíny i zasedání doplňuje portál sám. Tady přidáte, co jinde není. <a href="/kalendar">Ukázat kalendář na webu</a></p>
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
+  {% if chyba %}<p class="adm-box adm-err" role="alert">{{ chyba }}</p>{% endif %}
+
+  <form method="post" action="/admin/kalendar" class="adm-form" id="formular">
+    <h2>{{ 'Upravit událost' if uid else 'Přidat událost' }}</h2>
+    {% if uid %}<input type="hidden" name="id" value="{{ uid }}">{% endif %}
+    <div class="adm-pole-2">
+      <div class="adm-pole"><label for="k-nazev">Název</label><input id="k-nazev" name="nazev" value="{{ f.nazev }}" maxlength="160" required></div>
+      <div class="adm-pole"><label for="k-druh">Druh</label><select id="k-druh" name="druh">{% for k, d in DRUHY.items() %}<option value="{{ k }}"{% if f.druh == k %} selected{% endif %}>{{ d[0] }}</option>{% endfor %}</select></div>
+      <div class="adm-pole"><label for="k-od">Den, nebo začátek</label><input type="date" id="k-od" name="od" value="{{ f.od }}" required></div>
+      <div class="adm-pole"><label for="k-do">Konec</label><input type="date" id="k-do" name="do" value="{{ f.do }}" aria-describedby="k-do-p"><small id="k-do-p">Jen když to trvá víc dní.</small></div>
+      <div class="adm-pole"><label for="k-cas">Čas</label><input id="k-cas" name="cas" value="{{ f.cas }}" placeholder="17:30" inputmode="numeric" aria-describedby="k-cas-p"><small id="k-cas-p">Prázdné = celý den.</small></div>
+      <div class="adm-pole"><label for="k-odkaz">Odkaz na původní zdroj</label><input id="k-odkaz" name="odkaz" value="{{ f.odkaz }}" placeholder="https://" aria-describedby="k-odkaz-p"><small id="k-odkaz-p">Ukáže se u události. Bez něj je tam, že ji doplnil portál.</small></div>
+    </div>
+    <div class="adm-pole"><label for="k-text">Popis</label><textarea id="k-text" name="text" rows="3" maxlength="1000">{{ f.text }}</textarea></div>
+    <div class="adm-pole adm-volba"><label for="k-rok"><input type="checkbox" id="k-rok" name="kazdy_rok" value="1"{% if f.kazdy_rok %} checked{% endif %}> Opakovat každý rok ve stejný den</label></div>
+    <div class="adm-bar"><button type="submit" name="co" value="ulozit">{{ 'Uložit změny' if uid else 'Přidat' }}</button>{% if uid %} <button type="submit" name="co" value="smazat" class="adm-link" formnovalidate>Smazat</button> <a href="/admin/kalendar">Zrušit</a>{% endif %}</div>
+  </form>
+
+  <h2>Vaše události</h2>
+  {% if rows %}<ul class="adm-sources">{% for r in rows %}<li><b>{{ r.nazev }}</b>{% if r.minule %} <small>(už bylo)</small>{% endif %}<br>
+    <small>{{ DRUHY[r.druh][0] if r.druh in DRUHY else r.druh }} · {% if r.kazdy_rok %}každý rok {{ r.od.day }}. {{ r.od.month }}.{% else %}{{ r.od|d }}{% endif %}{% if r.do %} – {{ r.do|d }}{% endif %}{% if r.cas %} v {{ r.cas }}{% endif %}{% if r.kdo %} · {{ r.kdo }}{% endif %}</small>
+    <a href="/admin/kalendar?upravit={{ r.id }}#formular" aria-label="Upravit: {{ r.nazev }}">Upravit</a></li>{% endfor %}</ul>
+  {% else %}<p>Zatím žádné.</p>{% endif %}
+
+  <h2>Co se doplňuje samo</h2>
+  <dl class="adm-kal">
+    <dt>Státní svátky</dt><dd>Počítají se, žádná údržba.</dd>
+    <dt>Školní prázdniny</dt><dd>Oficiální termíny ministerstva školství do roku {{ prazdniny_do }}, přicházejí s aktualizací portálu.
+      {% if okres %}Jarní podle okresu {{ okres }}.{% else %}<b>Jarní chybí:</b> doplňte <code>sekce.kalendar.okres</code> v <a href="/admin/konfigurace#soubor-h">konfiguraci</a>.{% endif %}
+      {% if dochazi %}<b>Termíny brzy dojdou</b>, aktualizujte portál, nebo je přidejte výše.{% endif %}
+      <ul>{% for r in prazdniny %}<li>{{ r.nazev }}: {{ r.od|d }}{% if r.do %} – {{ r.do|d }}{% endif %}</li>{% endfor %}</ul></dd>
+    {% if kazdorocne %}<dt>Každý rok z konfigurace</dt><dd><ul>{% for k in kazdorocne %}<li>{{ k.den }} {{ k.nazev }}</li>{% endfor %}</ul></dd>{% endif %}
+    <dt>Zdroje</dt><dd>{% if zdroje %}<ul>{% for z in zdroje %}<li><a href="{{ z.stranka or z.stahovani.url }}" rel="noopener">{{ z.nazev }}</a>{% if not z.zapnuto %} (vypnutý){% endif %}</li>{% endfor %}</ul>{% else %}Žádné.{% endif %}
+      Další přidáte v <a href="/admin/zdroj">Přidat zdroj</a>. {% if SECTION_ON('uredni-deska') %}Termíny z úřední desky se berou z karet.{% endif %}</dd>
+  </dl>
+</section>
+{% endblock %}

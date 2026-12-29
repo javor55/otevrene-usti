@@ -237,7 +237,7 @@
     },
     "Mapovani": {
       "additionalProperties": false,
-      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV and XLSX – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector\ninside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the\nitem itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:\n`data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).\nA value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`.",
+      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV and XLSX – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector\ninside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the\nitem itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:\n`data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).\nA value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`. After ` =~ ` a\nregular expression picks a part of the text: `strong =~ Datum svozu: (.+)` (its first group).",
       "properties": {
         "polozky": {
           "anyOf": [
@@ -1296,7 +1296,7 @@
           "type": "string"
         },
         "druh": {
-          "description": "Druh záznamů: oznameni, smlouva, akce, uzavirka…",
+          "description": "Druh záznamů: oznameni, zprava, zakazka, misto… Do kalendáře patří akce, jednani (zasedání zastupitelstva) a svoz (odpad).",
           "pattern": "^[a-z][a-z0-9_-]{0,47}$",
           "title": "Druh",
           "type": "string"
@@ -1403,6 +1403,22 @@
           },
           "description": "Sloučení podrobných druhů do několika pro lidi: název → hodnoty kteréhokoli atributu, např. sport: [sportovní, hokej]. Vybraný název je v atributu `kategorie`; rozhoduje první shoda shora.",
           "title": "Kategorie",
+          "type": "object"
+        },
+        "doplnit": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Co položky samy neuvádějí: pole → pevný text, např. titulek: Zasedání zastupitelstva.",
+          "propertyNames": {
+            "enum": [
+              "titulek",
+              "text",
+              "url",
+              "adresa"
+            ]
+          },
+          "title": "Doplnit",
           "type": "object"
         },
         "neukladat": {

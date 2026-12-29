@@ -49,6 +49,17 @@ def test_new_parts_are_added_and_the_rest_stays():
     assert vzor.chybi(nova, USTI) == [] and vzor.dopln(nova, USTI, NOVE) == nova
 
 
+def test_a_source_that_differs_is_offered_with_the_difference():
+    """An update may have repaired it: replaced whole when chosen, everything around it stays."""
+    jina = USTI.replace("?detail=true&id={id}", "?id={id}").replace('rozvrh: "35 5,13 * * *"', 'rozvrh: "1 1 * * *"   # moje')
+    assert vzor.chybi(jina, USTI) == [] and vzor.zmenene(USTI, USTI) == []
+    [c] = vzor.zmenene(jina, USTI)
+    assert c.id == "zdroje.akce-mesto" and [(k, a) for k, a, _ in c.rozdily] == [("rozvrh", "1 1 * * *"), ("mapovani.url", "https://www.usti.cz/cz/volny-cas/kultura/informace-akci.html?id={id}")]
+    assert formular._nacti(vzor.dopln(jina, USTI, [c.id])) == formular._nacti(USTI) and vzor.dopln(jina, USTI, []) == jina
+    vypnuty = USTI.replace("  - id: hriste\n", "  - id: hriste\n    zapnuto: false\n")
+    assert vzor.zmenene(vypnuty, USTI) == []                     # switched off is a decision
+
+
 def test_only_what_was_chosen():
     stara = bez(USTI, *NOVE)
     assert [c.id for c in vzor.chybi(vzor.dopln(stara, USTI, ["sekce.okoli"]), USTI)] == ["organy.zm.clenove", "zdroje.akce-mesto"]

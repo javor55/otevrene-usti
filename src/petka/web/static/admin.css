@@ -109,3 +109,9 @@
 .adm-vzor details { margin: .4rem 0 0 1.75rem; }
 .adm-vzor .adm-bar { margin-top: 1.25rem; }
 .adm-vzor pre { max-height: 40vh; overflow: auto; background: #f5f6f7; color: #191c1f; padding: .75rem; border-radius: 6px; font-size: 12px; }
+.adm-kal { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .8rem 1.5rem; }
+.adm-kal dt { font-weight: 650; } .adm-kal dd { margin: 0; } .adm-kal ul { margin: .3rem 0 0; }
+@media (max-width: 700px) { .adm-kal { display: block; } .adm-kal dd { margin: .2rem 0 1rem; } }
+.adm-rozdil { list-style: none; margin: .5rem 0 0 1.75rem; padding: 0; font-size: .9rem; }
+.adm-rozdil li { padding: .4rem 0; border-top: 1px solid #e3e6e9; overflow-wrap: anywhere; }
+.adm-rozdil span { display: block; } .adm-rozdil b { display: inline-block; min-width: 3rem; font-weight: 650; }
