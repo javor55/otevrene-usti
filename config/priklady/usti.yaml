@@ -416,7 +416,7 @@ zdroje:
       klic: id
       titulek: nazev
       text: popis
-      url: "https://www.usti.cz/cz/volny-cas/kultura/informace-akci.html?id={id}"
+      url: "https://www.usti.cz/cz/volny-cas/kultura/informace-akci.html?detail=true&id={id}"
       od: datumOd
       do: datumDo
       lat: facilityGpsLat
