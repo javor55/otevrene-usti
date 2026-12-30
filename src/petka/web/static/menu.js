@@ -25,7 +25,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.classList.contains("open")) set(false); });
   // a narrow window that grows wide closes it
   if (location.hash === "#menu") set(true);
-  matchMedia("(min-width: 901px)").addEventListener("change", (m) => { if (m.matches && menu.classList.contains("open")) set(false); });
+  matchMedia("(min-width: 56.3em)").addEventListener("change", (m) => { if (m.matches && menu.classList.contains("open")) set(false); });
 })();
 
 // a row of years or of choices wider than the screen starts at the one shown

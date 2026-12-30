@@ -750,7 +750,8 @@ zákona č. 99/2019 Sb.
 - **Menu:** tenké čáry mezi položkami, položka pod myší je vidět. Na telefonu má každá oblast linku a každá stránka oddělovač, na tabletu jsou dva sloupce
   a tlačítko Zavřít zůstává nahoře.
 - **Klávesnice:** z otevřeného menu fokus neutíká na stránku pod ním, rámeček fokusu je všude celý.
-- **Větší písmo:** web se řídí velikostí písma nastavenou v prohlížeči. Horní lišta se přitom zalomí, místo aby vyjela z okna.
+- **Větší písmo:** web se řídí velikostí písma nastavenou v prohlížeči. Oblasti se pak dřív
+  schovají do tlačítka Menu. Do dvou řádků se horní lišta neláme nikdy.
 
 **Proč:** Hlavička a filtry na telefonu zabíraly na výšce 844 bodů až 700 z nich, takže bez posunutí nebylo vidět, co stránka říká. Velikost písma
 v bodech přebíjela nastavení lidí, kteří hůř vidí. Tlačítka na telefonu zůstala vysoká 44 bodů.
