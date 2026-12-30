@@ -237,7 +237,7 @@
     },
     "Mapovani": {
       "additionalProperties": false,
-      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV and XLSX – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector\ninside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the\nitem itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:\n`data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).\nA value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`. After ` =~ ` a\nregular expression picks a part of the text: `strong =~ Datum svozu: (.+)` (its first group).",
+      "description": "Where each field of a record is in an item of the source.\n\nA path is: JSON / GeoJSON – dots and indexes from the item (`nazev.cs`, `prilohy[0].url`,\n`properties.name`); CSV and XLSX – the column's header; XML / RSS – a child element's tag\n(`title`, `pubDate`, `{namespace}tag`, `a/b` for nested) or `@attr`; HTML – a CSS selector\ninside the item (`h3 a`, `.datum`), its text, or `selector@attr` (`a@href`), `@attr` of the\nitem itself, `.` the item's own text. `polozky` finds the items in the whole document (JSON:\n`data.items[*]`, XML: an ElementTree path `.//item`, HTML: a CSS selector `table.deska tr`).\nA value with `{path}` in it is a template: `https://mesto.cz/akce?id={id}`. After ` =~ ` a\nregular expression picks a part of the text: `strong =~ Datum svozu: (.+)` (its first group).\nHTML: `^ h1` is looked for in the whole page, not in the item (a year only its heading says).",
       "properties": {
         "polozky": {
           "anyOf": [
@@ -636,6 +636,45 @@
         "mandatu"
       ],
       "title": "Organ",
+      "type": "object"
+    },
+    "Podrobnosti": {
+      "additionalProperties": false,
+      "description": "What only the item's own page says: the same paths, in the whole page at the item's `url` (HTML). What\nis found there replaces the value from the list. A page is read once, then again only when the item changed.",
+      "properties": {
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "adresa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Adresa"
+        },
+        "atributy": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Atributy",
+          "type": "object"
+        }
+      },
+      "title": "Podrobnosti",
       "type": "object"
     },
     "Portal": {
@@ -1302,7 +1341,7 @@
           "type": "string"
         },
         "druh": {
-          "description": "Druh záznamů: oznameni, zprava, zakazka, misto… Do kalendáře patří akce, jednani (zasedání zastupitelstva) a svoz (odpad).",
+          "description": "Druh záznamů: oznameni, zprava, zakazka, misto… Do kalendáře patří akce, jednani (zasedání zastupitelstva) a svoz (odpad); na stránku Výpadky vypadek.",
           "pattern": "^[a-z][a-z0-9_-]{0,47}$",
           "title": "Druh",
           "type": "string"
@@ -1344,6 +1383,26 @@
             "adresa": null,
             "atributy": {}
           }
+        },
+        "podrobnosti": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Podrobnosti"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Co je až na vlastní stránce položky (HTML na její `url`): text, adresa, atributy. Cesty jako v mapování. Stránka se čte znovu, jen když se položka změnila."
+        },
+        "jen": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Uložit jen položky, kde pole (titulek, text, adresa nebo atribut) odpovídá regulárnímu výrazu, např. obec: ^Ústí nad Labem$ u zdroje za celý kraj.",
+          "title": "Jen",
+          "type": "object"
         },
         "jednotky": {
           "description": "Obvody (nebo obec), kterých se záznamy týkají; prázdné = celé město.",
@@ -1412,17 +1471,11 @@
           "type": "object"
         },
         "doplnit": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Co položky samy neuvádějí: pole → pevný text, např. titulek: Zasedání zastupitelstva.",
-          "propertyNames": {
-            "enum": [
-              "titulek",
-              "text",
-              "url",
-              "adresa"
-            ]
+          "description": "Co položky samy neuvádějí: pole (titulek, text, url, adresa, atributy.název) → pevný text, např. titulek: Zasedání zastupitelstva.",
+          "patternProperties": {
+            "^(titulek|text|url|adresa|atributy\\.[a-z0-9_]+)$": {
+              "type": "string"
+            }
           },
           "title": "Doplnit",
           "type": "object"

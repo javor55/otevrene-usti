@@ -1,0 +1,35 @@
+{#- Cuts of water, power and heating (petka.vypadky.web): what is off now, what is planned by days, whom to call. -#}
+{% extends "base.html" %}
+{% from "_portal.html" import band, source %}
+{% from "vypadky/_vypadek.html" import ramecek, radek with context %}
+{% block title %}Výpadky a odstávky {{ TOWN.v }}{% endblock %}
+{% block description %}Kde teď {{ TOWN.v }} neteče voda nebo nejde proud a teplo, co se chystá a kam volat při poruše.{% endblock %}
+{% block head %}{% if sluzba or hledana %}<link rel="canonical" href="{{ PUBLIC_URL }}/verejny-prostor/vypadky">{% endif %}{% endblock %}
+{% block hero %}{{ band('Výpadky a odstávky', 'Kde teď ' ~ TOWN.v ~ ' neteče voda nebo nejde proud a teplo, a co se chystá.') }}{% endblock %}
+{% block main %}
+<form class="vy-hl" method="get" action="/verejny-prostor/vypadky" role="search"><label for="vy-q">Týká se to vaší ulice?</label>
+  <div><input id="vy-q" name="ulice" type="search" list="ul-streets" data-combo autocomplete="off" required placeholder="Napište ulici" value="{{ jedna[1] if jedna else hledana }}"><button>Ukázat</button></div>
+  <datalist id="ul-streets">{% for s, n in names.items() %}<option value="{{ n }}"></option>{% endfor %}</datalist></form>
+{% if hledana and not jedna %}<p class="vy-nic" role="status">{% if nalezene %}Myslíte {% for s, n in nalezene %}<a href="/verejny-prostor/vypadky?ulice={{ s }}">{{ n }}</a>{{ ', ' if not loop.last }}{% endfor %}?{% else %}Ulici „{{ hledana }}“ neznáme. Zkuste přesný název.{% endif %}</p>{% endif %}
+{% if jedna %}<p class="vy-nic" role="status">{% if celkem %}Ulice <b>{{ jedna[1] }}</b>: {{ celkem }} {{ cl_plural(celkem, 'výpadek nebo odstávka', 'výpadky nebo odstávky', 'výpadků nebo odstávek') }}.{% else %}O výpadku ani odstávce v ulici <b>{{ jedna[1] }}</b> nevíme.{% endif %} <a href="/verejny-prostor/vypadky">Celé město</a> · <a href="/verejny-prostor/ulice/{{ jedna[0] }}">Vše o ulici</a></p>{% endif %}
+<nav class="kl-f" aria-label="Co ukázat"><a href="{{ vse_href }}"{% if not sluzba %} aria-current="true"{% endif %}>Vše <span>{{ celkem }}</span></a>
+  {% for f in filtry %}<a href="{{ f.href }}"{% if f.on %} aria-current="true"{% endif %}{% if not f.n and not f.on %} class="kl-0"{% endif %}><i class="kl-d vy-{{ f.id }}"></i>{{ f.nazev }} <span>{{ f.n }}</span></a>
+  {% endfor %}</nav>
+<div class="vy"><div>
+  <h2>Právě teď</h2>
+  {% if chyba %}<div class="vy-klid vy-chyba" role="alert"><h3>Teď nevíme</h3><p>Výpadky se nám nedaří načíst. Volejte prosím přímo firmě.</p></div>{% endif %}
+  {% for v in ted + po %}{{ ramecek(v, SLUZBY, kdy, dnes) }}{% endfor %}
+  {% for n in nevime %}<div class="vy-klid vy-chyba"><h3>{{ n.nazev }}: teď nevíme</h3><p>{% if n.od %}Naposledy jsme údaje načetli {{ n.od|cl_dm }} v {{ n.od.strftime('%-H:%M') }}, od té doby se to nedaří.{% else %}Údaje se ještě nestáhly.{% endif %} <a href="{{ n.odkaz }}" rel="noopener">Podívejte se přímo u zdroje</a>.</p></div>{% endfor %}
+  {% if not (ted or po or nevime or chyba) %}<div class="vy-klid"><h3>Žádný hlášený výpadek</h3><p>Zdroje, které sledujeme, teď nic nehlásí.</p>{% if overeno %}<span class="kl-z">ověřeno {{ overeno|cl_dm if overeno.date() != dnes }} v {{ overeno.strftime('%-H:%M') }}</span>{% endif %}</div>{% endif %}
+  <h2>Co se chystá</h2>
+  <div class="vy-ch">{% for den, rr in dny %}<section class="kl-den"><h3 class="vy-den">{{ den }}</h3><ol>{% for v in rr %}{{ radek(v, SLUZBY) }}{% endfor %}</ol></section>{% else %}<p>O žádné další odstávce nevíme.</p>{% endfor %}</div>
+</div>
+<aside class="vy-bok">
+  {% if kontakty %}<section><h2>Nejde vám něco a není to tu?</h2><dl>{% for k in kontakty %}<dt><i class="kl-d vy-{{ k.sluzba }}"></i>{{ k.nazev or SLUZBY[k.sluzba][0] }}</dt>
+    <dd>{% if k.telefon %}<a class="vy-tel" href="tel:{{ k.telefon|replace(' ', '') }}">{{ k.telefon }}</a>{% endif %}{% if k.text %}<span>{{ k.text }}</span>{% endif %}{% if k.odkaz %}<a href="{{ k.odkaz }}" rel="noopener">{{ k.odkaz_text or 'Web' }}</a>{% endif %}</dd>{% endfor %}</dl></section>{% endif %}
+  {% if NAV_KALENDAR %}<section><h2>Plánované i v kalendáři</h2><p><a href="/kalendar?druh=vypadky">Odstávky v Kalendáři</a> jde odebírat do telefonu.</p></section>{% endif %}
+  <section><h2>Co tu není</h2><p>{{ nesledujeme }}</p></section>
+</aside></div>
+{% call source() %}Výpadky a odstávky bereme z webů firem a z oznámení na úředních deskách, u každé položky je odkaz na zdroj. Ulice a časy z oznámení úřadu čteme z přepisu do běžné řeči, závazné je původní oznámení.{% if SECTION_ON('zdroje') %} Odkud a jak často data bereme: <a href="/zdroje">Odkud jsou data</a>.{% endif %}{% endcall %}
+{% endblock %}
+{% block scripts %}<script src="{{ asset('combo.js') }}" defer></script>{% endblock %}

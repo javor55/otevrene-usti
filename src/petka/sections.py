@@ -16,6 +16,8 @@ from .ulice.section import SECTION as ULICE
 from .uredni_deska.section import SECTION as UREDNI_DESKA
 from .uzavirky.section import SECTION as UZAVIRKY
 from .usneseni.section import SECTION as USNESENI
+from .vypadky import nastaveni as _vypadky
+from .vypadky.section import SECTION as VYPADKY
 from .zastupitele.section import SECTION as ZASTUPITELE, ZAPNUTO as _ZASTUPITELE
 from .zdroje.section import SECTION as ZDROJE
 
@@ -32,7 +34,7 @@ SMLOUVY = Section(
 )
 
 # Every section the code has; which of them run is the configuration's `sekce` (ADR 0003).
-ALL: list[Section] = [UREDNI_DESKA, USNESENI, ZASTUPITELE, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, ULICE, OKOLI, MISTA, KALENDAR, ZDROJE]
+ALL: list[Section] = [UREDNI_DESKA, USNESENI, ZASTUPITELE, ROZPOCET, SMLOUVY, UZAVIRKY, ANKETY, ULICE, VYPADKY, OKOLI, MISTA, KALENDAR, ZDROJE]
 ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 BUILTIN = {s.slug for s in ALL}     # sections with code
@@ -46,7 +48,7 @@ def config_errors(cfg) -> list[tuple[str, str]]:
             *((f"sekce.{k}", "tento slug má sekce s kódem; vlastní sekci pojmenujte jinak")
               for k, s in cfg.sekce.items() if s.typ and k in BUILTIN),
             *(("sekce.rozpocet.adapter", f"neznámý adaptér {s.adapter!r}, známé jsou {', '.join(ADAPTERS)}")
-              for k, s in cfg.sekce.items() if k == "rozpocet" and s.adapter not in (None, *ADAPTERS)), *_okoli.chyby(cfg), *_kalendar.chyby(cfg)]
+              for k, s in cfg.sekce.items() if k == "rozpocet" and s.adapter not in (None, *ADAPTERS)), *_okoli.chyby(cfg), *_kalendar.chyby(cfg), *_vypadky.chyby(cfg)]
 
 
 _cfg = config.get()
@@ -61,7 +63,7 @@ ALL_BY_SLUG = {s.slug: s for s in ALL}
 
 # The sections that run: routers, MCP tools, commands, jobs. A switched-off section is only
 # metadata (templates may still name it, ALL_BY_SLUG).
-REGISTRY: list[Section] = [s for s in ALL if _cfg.sekce_zapnuta(s.slug) and (s is not ZASTUPITELE or _ZASTUPITELE)]
+REGISTRY: list[Section] = [s for s in ALL if _cfg.sekce_zapnuta(s.slug) and (s is not ZASTUPITELE or _ZASTUPITELE) and (s is not VYPADKY or _vypadky.zapnuto(_cfg))]
 
 SECTIONS = [s for s in REGISTRY if s.listed]    # what the portal's pages show
 BY_SLUG = {s.slug: s for s in REGISTRY}

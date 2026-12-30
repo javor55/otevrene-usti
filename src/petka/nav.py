@@ -75,6 +75,7 @@ GROUPS = [
     ]),
     Group("Veřejný prostor", "/verejny-prostor", [
         Item("Ulice", "/verejny-prostor/ulice", "Co se děje v mé ulici?", was="/ulice", needs="ulice"),
+        Item("Výpadky", "/verejny-prostor/vypadky", "Kde neteče voda nebo nejde proud a co se chystá?", "vypadky"),
         Item("Uzavírky", "/verejny-prostor/uzavirky", "Kde se teď nedá projet?", "uzavirky", was="/uzavirky"),
     ]),
     Group("Zapojte se", "/zapojte-se", [

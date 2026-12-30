@@ -238,6 +238,15 @@ sekce:
       - {den: 31. 3., nazev: Zaplatit poplatek ze psů, text: "Platí se úřadu městského obvodu. Nad 400 Kč jde platit na čtyři splátky.", odkaz: "https://www.mesto-ul.cz/cz/urad/mistni-poplatky/poplatek-ze-psu/"}
       - {den: 30. 4., nazev: Zaplatit poplatek za komunální odpad, text: "Platí se magistrátu na celý rok, zaplatit jde kdykoli od 1. ledna.", odkaz: "https://www.usti.cz/cz/uredni-portal/obcan/potrebuji-si-vyridit/mistni-poplatky/poplatek-za-komunalni-odpad.html"}
 
+  # Výpadky a odstávky (docs/ZDROJE.md, kap. 13): kam volat. Data jsou zdroje s `druh: vypadek` a oznámení na deskách.
+  vypadky:
+    kontakty:
+      - {sluzba: voda, nazev: "Voda, havárie", telefon: 840 111 111, text: "nebo 601 267 267, SčVK"}
+      - {sluzba: elektrina, nazev: "Elektřina, porucha", telefon: 800 850 860, text: "nonstop, ČEZ Distribuce"}
+      - {sluzba: teplo, nazev: Teplo a teplá voda, odkaz: "https://www.cezteplarenska.cz/cs/podpora/poruchy", odkaz_text: Poruchy na webu ČEZ Teplárenské}
+      - {sluzba: plyn, text: "Údaje nemáme.", odkaz: "https://www.gasnet.cz/", odkaz_text: Web GasNet}
+    nesledujeme: "Náhlé poruchy elektřiny, tepla a plynu a odstávky, které úřad nevyvěsil. Prázdný seznam proto neznamená, že všude všechno jde."
+
 # Plánované úlohy (docs/PROVOZ.md): jiný rozvrh nebo vypnutí; `petka scheduler --plan` je vypíše.
 ulohy:
   deska: {rozvrh: "7 6-22 * * *"}     # úřední desky magistrátu a obvodů (zdroje deska-*)
@@ -502,6 +511,74 @@ zdroje:
       od: 'strong =~ Datum svozu:\s*(.+)'
       text: '. =~ 20\d\d \w\w\s*(.+)'
     doplnit: {text: "Zastávky a časy příjezdu jsou na webu města."}
+    min_podil: 0
+  # --- výpadky a odstávky (sekce.vypadky, docs/ZDROJE.md, kap. 13). Ověřeno 30. 12. 2026. ---
+  # Vodárny pro celý kraj: `jen` vybere obec. Elektřina je na úředních deskách, zdroj nepotřebuje.
+  - id: voda-havarie
+    nazev: Havárie na vodovodu (SčVK)
+    druh: vypadek
+    rozvrh: "*/15 * * * *"
+    stranka: https://www.scvk.cz/vodovody-a-kanalizace/odstavky-a-havarie/
+    citace: Severočeské vodovody a kanalizace
+    stahovani: {url: "https://www.scvk.cz/vodovody-a-kanalizace/odstavky-a-havarie/havarie/", format: html}
+    mapovani:
+      polozky: "a.component__item, #Pager"      # #Pager je na stránce vždy: prázdný seznam tak není chyba stránky
+      klic: '@href =~ (\d+)/?$'
+      titulek: 'Havárie vody: {h3 =~ část obce (.+)}'
+      text: ".is-text"
+      url: "@href"
+      zverejneno: '. =~ Zveřejněno: ([\d. :]+)'
+      od: '. =~ (\d+\.\d+\.\d\d\d\d \d+:\d+) - '
+      do: '. =~ - (\d+\.\d+\.\d\d\d\d \d+:\d+)'
+      atributy: {obec: 'h3 =~ obec ([^,]+)', cast: 'h3 =~ část obce (.+)', zmeneno: '. =~ Aktualizováno: ([\d. :]+)'}
+    jen: {obec: "^Ústí nad Labem$"}
+    podrobnosti:                                # ulice jsou až na stránce hlášení
+      text: ".component__text p"
+      adresa: '.component__text =~ Upřesnění místa:\s*(.+?)(?:\.\s*(?:Odstávka|Z provozních).*)?$'
+      atributy: {poznamka: 'Náhradní zásobování vodou {.component__text =~ Náhradní zásobování (nebude|bude) zajištěno} zajištěné.'}
+    doplnit: {titulek: Havárie vody, atributy.sluzba: voda, atributy.typ: havárie}
+    min_podil: 0
+  - id: voda-odstavky
+    nazev: Plánované odstávky vody (SčVK)
+    druh: vypadek
+    rozvrh: "41 * * * *"
+    stranka: https://www.scvk.cz/vodovody-a-kanalizace/odstavky-a-havarie/
+    citace: Severočeské vodovody a kanalizace
+    stahovani: {url: "https://www.scvk.cz/vodovody-a-kanalizace/odstavky-a-havarie/planovane-odstavky/", format: html}
+    mapovani:
+      polozky: "a.component__item, #Pager"      # #Pager je na stránce vždy: prázdný seznam tak není chyba stránky
+      klic: '@href =~ (\d+)/?$'
+      titulek: 'Odstávka vody: {h3 =~ část obce (.+)}'
+      text: ".is-text"
+      url: "@href"
+      zverejneno: '. =~ Zveřejněno: ([\d. :]+)'
+      od: '. =~ (\d+\.\d+\.\d\d\d\d \d+:\d+) - '
+      do: '. =~ - (\d+\.\d+\.\d\d\d\d \d+:\d+)'
+      atributy: {obec: 'h3 =~ obec ([^,]+)', cast: 'h3 =~ část obce (.+)', zmeneno: '. =~ Aktualizováno: ([\d. :]+)'}
+    jen: {obec: "^Ústí nad Labem$"}
+    podrobnosti:                                # ulice jsou až na stránce hlášení
+      text: ".component__text p"
+      adresa: '.component__text =~ Upřesnění místa:\s*(.+?)(?:\.\s*(?:Odstávka|Z provozních).*)?$'
+      atributy: {poznamka: 'Náhradní zásobování vodou {.component__text =~ Náhradní zásobování (nebude|bude) zajištěno} zajištěné.'}
+    doplnit: {titulek: Odstávka vody, atributy.sluzba: voda, atributy.typ: plánovaná odstávka}
+    min_podil: 0
+  # Letní odstávky po ulicích; rok je jen v nadpisu stránky. Poruchy tepla web hlásí v tvaru, který neznáme.
+  - id: teplo-letni
+    nazev: Letní odstávky teplé vody (ČEZ Teplárenská)
+    druh: vypadek
+    rozvrh: "26 5 * * *"
+    stranka: https://www.cezteplarenska.cz/cs/podpora/letni-odstavky
+    citace: ČEZ Teplárenská
+    stahovani: {url: "https://www.cezteplarenska.cz/cs/podpora/letni-odstavky", format: html}
+    mapovani:
+      polozky: "table tr"
+      titulek: 'Letní odstávka teplé vody: {td:nth-child(2) =~ \((.+)\)}'
+      adresa: "td:nth-child(3)"
+      od: '{td:nth-child(4) =~ ^(\d+\.\s*\d+\.)} {^ h1 =~ (\d\d\d\d)}'
+      do: '{td:nth-child(4) =~ (\d+\.\s*\d+\.)$} {^ h1 =~ (\d\d\d\d)}'
+      atributy: {mesto: "td:nth-child(2)", cast: 'td:nth-child(2) =~ \((.+)\)'}
+    jen: {mesto: "^Ústí nad Labem"}
+    doplnit: {atributy.sluzba: teplo, atributy.typ: letní odstávka teplé vody}
     min_podil: 0
   # Zastávky a jejich linky z mapového serveru města, pro Služby u vás na stránce ulice.
   - id: zastavky-mhd

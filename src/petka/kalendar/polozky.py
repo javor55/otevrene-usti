@@ -10,7 +10,7 @@ import re
 from urllib.parse import urlparse
 
 from .. import akce, config, db, terminy
-from ..obvody import ObvodFilter
+from ..obvody import ObvodFilter, TOWN_UNIT
 from ..spolecne import cas
 from ..spolecne.slova import fold
 from ..spolecne.svatky import svatky
@@ -18,7 +18,7 @@ from . import nastaveni, rucne
 
 log = logging.getLogger(__name__)
 ZE_ZDROJU = {"jednani": "zasedani", "svoz": "odpad"}          # kinds of records -> kinds of items; `akce` has petka.akce
-PORADI = {k: i for i, k in enumerate(("volno", "zasedani", "stihnout", "odpad", "zmeny", "akce"))}
+PORADI = {k: i for i, k in enumerate(("volno", "zasedani", "stihnout", "odpad", "vypadky", "zmeny", "akce"))}
 ZAKON = "https://www.zakonyprolidi.cz/cs/2000-245"
 
 
@@ -97,6 +97,28 @@ def ze_zdroju(obvod: ObvodFilter, dnes: dt.date) -> list[dict]:
     return out
 
 
+def z_vypadku(obvod: ObvodFilter, dnes: dt.date) -> list[dict]:
+    """Water, power and heating that is or will be off (petka.vypadky)."""
+    from ..sections import enabled
+    from ..vypadky import polozky as v
+    from ..vypadky.nastaveni import SLUZBY
+    if not enabled("vypadky"):
+        return []
+    out = []
+    for r in v.polozky(obvod, obvod.ids[0] if len(obvod.ids) == 1 else TOWN_UNIT.id):
+        if r["stav"] == "po":
+            continue
+        cas_ = lambda t: f"{t.hour}:{t.minute:02d}"                                          # noqa: E731
+        ulice = ", ".join(n for n, _ in r["ulice"])
+        konec = r["do"] if r["do"] and r["do"].date() > r["od"].date() else None
+        casy = not r["cele_dny"]
+        out.append(polozka(f"vypadek-{r['id']}", "vypadky", r["od"].date(), f"{SLUZBY[r['sluzba']][2]}: {r['nadpis']}", do=konec.date() if konec else None,
+                           cas=cas_(r["od"]) if casy else None, cas_do=cas_(r["do"]) if casy and r["do"] and not konec else None,
+                           text=", ".join(x for x in (f"do {cas_(r['do'])}" if casy and r["do"] and not konec else None, ulice if ulice != r["nadpis"] else None, r["poznamka"]) if x) or None, kde=ulice or None,
+                           podrobne=SLUZBY[r["sluzba"]][0].lower(), url=f"/verejny-prostor/vypadky#v-{r['id']}", zdroje=r["zdroje"], pokryva=r["zdroje"]))
+    return out
+
+
 def volno(od: dt.date, do: dt.date) -> list[dict]:
     """Public holidays, and school holidays with the week of the town's district."""
     out = [polozka(f"svatek-{d}", "volno", d, n, text="Státem uznaný svátek, den pracovního klidu", podrobne="svátek", zdroje=[("zákon č. 245/2000 Sb.", ZAKON)])
@@ -143,12 +165,14 @@ def rucni(od: dt.date, do: dt.date) -> list[dict]:
 def polozky(obvod: ObvodFilter, od: dt.date, do: dt.date, dnes: dt.date | None = None) -> tuple[list[dict], bool]:
     """(items that touch the days from `od` to `do`, by their day, whether a part could not be read)."""
     dnes, out, chyba = dnes or cas.dnes(), [], False
-    for cast, args in ((z_akci, (obvod, dnes)), (z_terminu, (obvod, dnes)), (ze_zdroju, (obvod, dnes)), (volno, (od, do)), (kazdorocni, (od, do)), (rucni, (od, do))):
+    for cast, args in ((z_akci, (obvod, dnes)), (z_terminu, (obvod, dnes)), (z_vypadku, (obvod, dnes)), (ze_zdroju, (obvod, dnes)), (volno, (od, do)), (kazdorocni, (od, do)), (rucni, (od, do))):
         try:
             out += cast(*args)
         except Exception:
             log.exception("kalendář: %s", cast.__name__)
             chyba = True
+    jinak = {u for p in out for _, u in p.get("pokryva", ())}          # a cut of the board is there once, by its hours
+    out = [p for p in out if not (p["druh"] == "zmeny" and p["url"] in jinak)]
     out = [p for p in out if p["od"] <= do and (p["do"] or p["od"]) >= od]
     hodina = lambda p: tuple(map(int, p["cas"].split(":"))) if p["cas"] else (-1, 0)             # noqa: E731
     return sorted(out, key=lambda p: (p["od"], PORADI[p["druh"]], hodina(p), p["nazev"])), chyba

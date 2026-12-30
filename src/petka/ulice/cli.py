@@ -18,6 +18,7 @@ def update(a) -> int:
         r = Ruian(conn)
         r.prefetch(kod for kod, _ in r.streets())
         r.obvody()
+        r.parts()
         fetched = r.cache.fetched
     streets._cache.clear()
     print(json.dumps({"fetched": fetched, "streets": {o: len(streets.streets(o)) for o in obvody.BY_ID}},

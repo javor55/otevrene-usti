@@ -4,6 +4,7 @@
     point at each other, ulice.js) and links to the rest. Phone: one column, the list under
     the map. -#}
 {% from "_portal.html" import band, source, column_chart %}
+{% from "vypadky/_vypadek.html" import ramecek with context %}
 {% block title %}{{ s.name }}{% endblock %}
 {% block description %}Ulice {{ s.name }} {{ obvod.v }}: co o ní rozhodla rada a zastupitelstvo, co visí na úřední desce, uzavírky a co o ní město zveřejnilo.{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('map/maplibre-gl.css') }}">{% endblock %}
@@ -20,6 +21,7 @@
 {% block hero %}{{ band(s.name, 'Co se o ulici rozhodlo, co o ní visí na úřední desce a co se v ní děje.' ~ (' Část ulice patří k sousednímu obvodu.' if s.share < 0.95 else '')) }}{% endblock %}
 
 {% block main %}
+{% if vypadky %}<div class="vy-ulice">{% for v in vypadky %}{{ ramecek(v, VY_SLUZBY, vy_kdy, dnes, s.name) }}{% endfor %}</div>{% endif %}
 <div class="kpi-wrap" id="prehled">
 <div class="pd-kpi ul-kpi" data-kpi-remember="ulice">
   {% call tile('usneseni', 'Po letech') %}<b>{{ n_res|ul_thousands if n_res else 'žádné' }} usnesení</b><span>rady a zastupitelstva, která ulici zmiňují</span>{% endcall %}

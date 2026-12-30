@@ -101,7 +101,9 @@ def _xml_root(body: bytes) -> ET.Element:
 
 
 def _html_get(el, path: str) -> list[Any]:
-    """A CSS selector inside an HTML item: its text, `sel@attr`, `@attr` of the item, `.` itself."""
+    """A CSS selector inside an HTML item: its text, `sel@attr`, `@attr` of the item, `.` itself; `^ sel` in the whole page."""
+    if path.startswith("^"):
+        el, path = el.getroottree().getroot(), path[1:]
     sel, _, attr = path.partition("@")
     sel = sel.strip()
     found = [el] if sel in ("", ".") else _inside(sel)(el)
@@ -155,6 +157,33 @@ def _strip_ns(root: ET.Element) -> None:
             el.tag = el.tag.split("}", 1)[1]
 
 
+def _stranka(body: bytes, kodovani: str | None, encoding: str | None, url: str):
+    """The parsed HTML page at `url`."""
+    import lxml.html
+    from lxml.etree import ParserError
+    try:
+        # the page says its encoding itself; when it doesn't, the server's answer does
+        jen_server = encoding if not re.search(rb"<meta[^>]+charset|<\?xml[^>]+encoding", body[:4096], re.I) else None
+        doc = (lxml.html.document_fromstring(body.decode(kodovani)) if kodovani
+               else lxml.html.document_fromstring(body, parser=lxml.html.HTMLParser(encoding=jen_server)))
+    except ParserError as e:
+        raise ValueError(str(e)) from None
+    doc.make_links_absolute(url, resolve_base_href=True)   # links work off the page
+    return doc
+
+
+def podrobnosti(body: bytes, z: Zdroj, url: str, encoding: str | None = None) -> dict:
+    """What an item's own page adds (`podrobnosti`): {text, adresa, atributy}, only what is there."""
+    try:
+        doc = _stranka(body, None, encoding, url)
+    except ValueError as e:
+        raise FormatError(f"{z.id}: stránka položky není HTML: {e}") from None
+    p = z.podrobnosti
+    pole = {"text": bez_html(_str(get(doc, p.text))), "adresa": _str(get(doc, p.adresa))}
+    atributy = {k: v for k, c in p.atributy.items() if k not in z.neukladat and (v := get(doc, c)) not in (None, "")}
+    return {**{k: v for k, v in pole.items() if v}, **({"atributy": atributy} if atributy else {})}
+
+
 def items(body: bytes, z: Zdroj, encoding: str | None = None) -> list[Any]:
     """The items of a document of source `z`."""
     fmt, where = z.stahovani.format, z.mapovani.polozky
@@ -181,16 +210,7 @@ def items(body: bytes, z: Zdroj, encoding: str | None = None) -> list[Any]:
                              ".//entry" if fmt == "rss" else "./*")
             return root.findall(path)
         if fmt == "html":
-            import lxml.html
-            from lxml.etree import ParserError
-            try:
-                # the page says its encoding itself; when it doesn't, the server's answer does
-                jen_server = encoding if not re.search(rb"<meta[^>]+charset|<\?xml[^>]+encoding", body[:4096], re.I) else None
-                doc = (lxml.html.document_fromstring(body.decode(z.stahovani.kodovani)) if z.stahovani.kodovani
-                       else lxml.html.document_fromstring(body, parser=lxml.html.HTMLParser(encoding=jen_server)))
-            except ParserError as e:
-                raise ValueError(str(e)) from None
-            doc.make_links_absolute(z.stahovani.url, resolve_base_href=True)   # links work off the page
+            doc = _stranka(body, z.stahovani.kodovani, encoding, z.stahovani.url)
             found = doc.cssselect(where)
             if not found:
                 raise FormatError(f"{z.id}: selektor položek „{where}“ na stránce nic nenašel "
@@ -392,7 +412,12 @@ def record(item: Any, z: Zdroj) -> Zaznam | None:
                 f["lon"], f["lat"] = g["coordinates"][:2]
             elif g:
                 f["atributy"]["geometrie"] = g
-    f.update({k: v for k, v in z.doplnit.items() if f.get(k) in (None, "")})
+    for k, v in z.doplnit.items():
+        kam, k = (f["atributy"], k.removeprefix("atributy.")) if k.startswith("atributy.") else (f, k)
+        if kam.get(k) in (None, ""):
+            kam[k] = v
+    if any(not re.search(vyraz, _str(f.get(k, f["atributy"].get(k))) or "") for k, vyraz in z.jen.items()):
+        return None
     if (z.druh in DO_KALENDARE or m.od and z.druh == "akce") and when(f.get("od")) is None:
         return None                            # an item of a calendar without a day is a heading, a menu
     if not f["atributy"].get("odkaz") and (u := _odkaz(f.get("text"))) and (u := bezpecna_url(u, z.stahovani.url)):

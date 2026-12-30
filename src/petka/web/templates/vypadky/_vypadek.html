@@ -1,0 +1,21 @@
+{#- A cut of water, power or heating: the box of one that runs (or should be over), and a row of a planned one. -#}
+{% macro ulice(v, bez=None) %}{% set u = v.ulice|rejectattr(0, 'equalto', bez)|list %}{% for n, s in u[:14] %}{% if s %}<a href="/verejny-prostor/ulice/{{ s }}">{{ n }}</a>{% else %}{{ n }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}{% if u|length > 14 %}<details class="vy-dalsi"><summary>a {{ u|length - 14 }} {{ cl_plural(u|length - 14, 'další ulice', 'další ulice', 'dalších ulic') }}</summary>{% for n, s in u[14:] %}{% if s %}<a href="/verejny-prostor/ulice/{{ s }}">{{ n }}</a>{% else %}{{ n }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}</details>{% endif %}{% endmacro %}
+{% macro nadpis(v) %}{% if v.cast or not v.ulice %}{{ v.nadpis }}{% else %}{% for n, s in v.ulice[:3] %}{% if s %}<a href="/verejny-prostor/ulice/{{ s }}">{{ n }}</a>{% else %}{{ n }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}{% endif %}{% endmacro %}
+{% macro zdroje(v) %}<span class="kl-z">zdroj: {% for n, u in v.zdroje %}{{ ' · ' if not loop.first }}<a href="{{ u }}"{% if not u.startswith('/') %} rel="noopener"{% endif %}>{{ n }}</a>{% endfor %}{% if v.overeno and v.stav != 'chysta' %} · ověřeno {{ v.overeno|cl_dm if v.overeno.date() != dnes }} v {{ v.overeno.strftime('%-H:%M') }}{% endif %}</span>{% endmacro %}
+
+{% macro ramecek(v, SLUZBY, kdy, dnes, v_ulici=None) %}{% set po = v.stav == 'po' %}
+<div class="vy-ted vy-b-{{ 'po' if po else v.sluzba }}" id="v-{{ v.id }}"><p class="kl-t"><i class="kl-d vy-{{ v.sluzba }}"></i>{{ SLUZBY[v.sluzba][0] if po or v.stav == 'chysta' else SLUZBY[v.sluzba][1] }} · {{ v.typ }}</p>
+  <h3>{% if v_ulici %}{% if po %}mělo být hotovo {{ kdy(v, dnes, True) }}{% else %}{{ kdy(v, dnes) }}{% endif %}{% else %}{{ nadpis(v) }}{% endif %}</h3>
+  {% if not v_ulici %}<p class="vy-kdy"><b>{% if po %}mělo být hotovo {{ kdy(v, dnes, True) }}{% else %}{{ kdy(v, dnes) }}{% endif %}</b>{% if v.sledovane and v.do and not po %}, konec je odhad{% endif %}</p>
+  {%- elif v.sledovane and v.do and not po %}<p class="vy-kdy">Konec je odhad.</p>{% endif %}
+  {% if po %}<p class="vy-p">Hlášení je pořád v seznamu. Jestli už je po výpadku, nevíme.</p>{% endif %}
+  {% set u = ulice(v, v_ulici) %}{% if v.ulice|rejectattr(0, 'equalto', v_ulici)|list and (v_ulici or v.cast or v.ulice|length > 3) %}<div class="vy-u">{{ 'Také: ' if v_ulici }}{{ u }}</div>{% endif %}
+  {% if v.domy or v.poznamka %}<p class="vy-p">{{ [v.domy, v.poznamka]|select|join(' ') }}</p>{% endif %}
+  {{ zdroje(v) }}</div>{% endmacro %}
+
+{% macro radek(v, SLUZBY) %}<li id="v-{{ v.id }}"><span class="kl-c">{% if v.cele_dny %}{{ 'od ' ~ (v.od|cl_dm) if v.do and v.do.date() != v.od.date() }}{% else %}{{ v.od.strftime('%-H:%M') }}{% if v.do and v.do.date() == v.od.date() %}<br>– {{ v.do.strftime('%-H:%M') }}{% endif %}{% endif %}</span>
+  <div><h3>{{ nadpis(v) }}</h3>{% if v.do and v.do.date() != v.od.date() %}<p>do {{ v.do|cl_dm }}{% if not v.cele_dny %} {{ v.do.strftime('%-H:%M') }}{% endif %}</p>{% endif %}
+    {% if v.ulice and (v.cast or v.ulice|length > 3) %}<div class="vy-u">{{ ulice(v) }}</div>{% endif %}
+    {% if v.domy or v.poznamka %}<p>{{ [v.domy, v.poznamka]|select|join(' ') }}</p>{% endif %}
+    {{ zdroje(v) }}</div>
+  <span class="kl-t"><i class="kl-d vy-{{ v.sluzba }}"></i>{{ SLUZBY[v.sluzba][0]|lower }}</span></li>{% endmacro %}

@@ -86,6 +86,7 @@ def seznam(rows: list[dict], od: dt.date, do: dt.date, dnes: dt.date) -> tuple[l
 
 @pages.get("/kalendar", response_class=HTMLResponse)
 def kalendar_page(request: Request, obvod: ObvodParam, kdy: str = "", mesic: str = "", den: str = "", druh: str = "", typ: str = ""):
+    from ..sections import enabled
     from ..web.render import tpl
     dnes = cas.dnes()
     v, druhy = pohled(kdy, mesic, den, dnes), druhy_z(druh)
@@ -115,7 +116,7 @@ def kalendar_page(request: Request, obvod: ObvodParam, kdy: str = "", mesic: str
     probiha, dny = seznam(v_case(videt), v["od"], v["do"], dnes)
     return tpl.TemplateResponse(request, "kalendar/prehled.html", {
         "pohledy": [(n, url(**{**cas_, **({"mesic": f"{m:%Y-%m}"} if k == "mesic" else {"kdy": k})}), k == v["kdy"]) for k, n in POHLEDY],
-        "druhy": [{"id": k, "nazev": n, "n": pocty[k], "on": k in druhy, "href": url(druh=prepni(k), typ="")} for k, (n, _) in DRUHY.items()],
+        "druhy": [{"id": k, "nazev": n, "n": pocty[k], "on": k in druhy, "href": url(druh=prepni(k), typ="")} for k, (n, _) in DRUHY.items() if k != "vypadky" or enabled("vypadky")],
         "vse_href": url(druh="", typ=""), "vybrano": druhy, "celkem": sum(pocty.values()),
         "typy": [(t, n, url(typ="" if t == typ else t), t == typ) for t, n in typy] if len(typy) > 1 else [],
         "mesice": [{"nazev": f"{MONTH[x.month - 1]} {x.year}", "tydny": mrizka(x, videt, dnes), "href": url(**{**cas_, "mesic": f"{x:%Y-%m}"})} for x in mesice],
@@ -135,7 +136,8 @@ def vevent(r: dict, base: str, razitko: str) -> list[str]:
     stihnout = r["druh"] == "stihnout"
     if r["cas"]:
         zacatek = dt.datetime.combine(r["od"], dt.time(*map(int, r["cas"].split(":"))), cas.pasmo())
-        kdy = [f"{k}:{x.astimezone(dt.UTC):%Y%m%dT%H%M%SZ}" for k, x in (("DTSTART", zacatek), ("DTEND", zacatek + dt.timedelta(hours=2)))]
+        konec = dt.datetime.combine(r["od"], dt.time(*map(int, r["cas_do"].split(":"))), cas.pasmo()) if r.get("cas_do") else zacatek + dt.timedelta(hours=2)
+        kdy = [f"{k}:{x.astimezone(dt.UTC):%Y%m%dT%H%M%SZ}" for k, x in (("DTSTART", zacatek), ("DTEND", konec))]
     else:
         kdy = [f"DTSTART;VALUE=DATE:{r['od']:%Y%m%d}", f"DTEND;VALUE=DATE:{(r['do'] or r['od']) + dt.timedelta(days=1):%Y%m%d}", "TRANSP:TRANSPARENT"]
     odkazy = [base + u if u.startswith("/") else u for u in dict.fromkeys([r["url"], *(u for _, u in r["zdroje"])]) if u]

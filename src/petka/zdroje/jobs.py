@@ -17,7 +17,7 @@ import httpx
 
 from .. import config
 from ..spolecne import cas
-from .formaty import FormatError, Zaznam, records
+from .formaty import FormatError, Zaznam, podrobnosti, records
 from .model import Zdroj
 
 log = logging.getLogger(__name__)
@@ -110,11 +110,57 @@ def _lidsky(e: Exception) -> str:
     return str(e)
 
 
+PODROBNE_NEJVIC, PODROBNE_ZNOVU = 40, dt.timedelta(hours=6)      # pages of items read in one run; an unchanged one again after
+
+
+def _pridej(r: Zaznam, pole: dict) -> None:
+    r.text, r.adresa = pole.get("text") or r.text, pole.get("adresa") or r.adresa
+    r.atributy = {**r.atributy, **(pole.get("atributy") or {})}
+
+
+def _otisk_polozky(r: Zaznam) -> str:
+    return hashlib.sha256(json.dumps(r.json(), sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:24]
+
+
+def dopln_podrobnosti(z: Zdroj, recs: list[Zaznam], ulozene: dict[str, dict], now: dt.datetime, client: httpx.Client | None = None,
+                      nejvic: int = PODROBNE_NEJVIC) -> dict[str, dict]:
+    """Adds to the records what only their own pages say; `ulozene` and the answer: {klic: {otisk, kdy, pole}}. A page is
+    read when its item is new or changed, only on the source's own server. One that fails keeps what is known."""
+    from urllib.parse import urlsplit
+    if not z.podrobnosti:
+        return {}
+    server, out = urlsplit(z.stahovani.url).netloc, {}
+    own = client is None
+    client = client or httpx.Client(follow_redirects=True, timeout=min(z.stahovani.timeout, 30))
+    try:
+        for r in recs:
+            ot, u = _otisk_polozky(r), ulozene.get(r.klic) or {}
+            if u.get("otisk") == ot and dt.datetime.fromisoformat(u["kdy"]) > now - PODROBNE_ZNOVU:
+                out[r.klic] = u
+            elif r.url and urlsplit(r.url).netloc == server and nejvic > 0:
+                nejvic -= 1
+                try:
+                    o = client.get(r.url, headers={"User-Agent": config.user_agent()})
+                    o.raise_for_status()
+                    out[r.klic] = {"otisk": ot, "kdy": now.isoformat(), "pole": podrobnosti(o.content, z, r.url, o.encoding)}
+                except (httpx.HTTPError, FormatError) as e:
+                    log.warning("%s: podrobnosti %s: %s", z.id, r.url, _lidsky(e))
+                    if u:
+                        out[r.klic] = {**u, "otisk": ""}            # what is known stays, the next run asks again
+            if r.klic in out:
+                _pridej(r, out[r.klic].get("pole") or {})
+    finally:
+        if own:
+            client.close()
+    return out
+
+
 def zkusit(z: Zdroj, client: httpx.Client | None = None, limit: int = 20) -> dict:
     """Download and map, store nothing: {"pocet", "zaznamy" (the first `limit`), "chyba"}."""
     try:
         r = download(z, client)
         recs = records(r.content, z, r.encoding)
+        dopln_podrobnosti(z, recs[:limit], {}, dt.datetime.now(dt.UTC), client, nejvic=10)
     except (httpx.HTTPError, FormatError) as e:
         return {"zdroj": z.id, "pocet": 0, "zaznamy": [], "chyba": _lidsky(e)}
     return {"zdroj": z.id, "pocet": len(recs), "zaznamy": [x.json() for x in recs[:limit]], "chyba": None}
@@ -175,8 +221,14 @@ def stahnout(z: Zdroj, conn, client: httpx.Client | None = None, force: bool = F
             if not force and before >= 10 and malo:
                 raise Vypadek(f"{z.id}: {len(recs)} záznamů proti {before} minule (pod {z.min_podil:.0%}), "
                               "neuloženo; po skutečném úbytku spusťte s --force")
+            ulozene = {x["klic"]: x["podrobnosti"] for x in conn.execute(
+                "SELECT klic, podrobnosti FROM zaznamy WHERE zdroj = %s AND podrobnosti IS NOT NULL", (z.id,)).fetchall()} if z.podrobnosti and stejny else {}
+            conn.commit()                    # no transaction stays open while pages are read
+            podrobne = dopln_podrobnosti(z, recs, ulozene, now, client)
             with conn.transaction():
                 nove, zmenene = _upsert(conn, recs, now)
+                for klic, p in podrobne.items():
+                    conn.execute("UPDATE zaznamy SET podrobnosti = %s WHERE zdroj = %s AND klic = %s", (json.dumps(p, ensure_ascii=False, default=str), z.id, klic))
                 sejmute = 0
                 if z.po_zmizeni == "sejmout":
                     sejmute = conn.execute("""UPDATE zaznamy SET stav = 'sejmuto', zmeneno = %s

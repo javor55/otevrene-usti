@@ -20,6 +20,8 @@ from ..usneseni import queries as uq
 from ..uredni_deska import queries as dq
 from ..web.render import tpl
 from .. import akce
+from ..spolecne import cas
+from ..vypadky import nastaveni as vypadky_n, polozky as vypadky_p
 from ..terminy import nejblizsi
 from . import feed, push, queries as q, streets as st
 
@@ -172,6 +174,7 @@ def home(request: Request):
         "traffic": traffic, "board": board, "has_other": bool(board), "news": _news(request),
         "terminy": nejblizsi(obvody.ObvodFilter.only(obvod)) if SECTION_ON("uredni-deska") else [],
         "akce": akce.nejblizsi(obvody.ObvodFilter.only(obvod)) if SECTION_ON("zdroje") else [], "akt": data,
+        "vypadek": vypadky_p.pruh(_vypadky(obvod), cas.dnes()),
     })
 
 
@@ -251,6 +254,7 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
         "detail": detail if detail in DETAILS else "usneseni",
         "q_url": f"/verejny-prostor/ulice/{slug}?radky=vse#aktualne",
         "deska_url": "/radnice/uredni-deska?q=" + quote_plus(s.name), "n_notices": _safe(q.notices_posted, s.name, names.values()) or 0,
+        "vypadky": [v for v in _vypadky(obvod) if slug in {x for _, x in v["ulice"]}], "VY_SLUZBY": vypadky_n.SLUZBY, "vy_kdy": vypadky_p.kdy, "dnes": cas.dnes(),
         "rows": shown, "data": data,
         "views": [{"label": label, "hint": hint, "n": q.count(q.view(rows, k, today)), "on": k == radky,
                    "href": f"/verejny-prostor/ulice/{slug}" + (f"?radky={k}" if k else "") + "#aktualne"}
@@ -283,6 +287,10 @@ def _near(mark: dict, geometry: dict | None, tol: float = 0.003) -> bool:
         return True
     from shapely.geometry import Point, shape
     return shape(geometry).distance(Point(mark["lng"], mark["lat"])) <= tol
+
+
+def _vypadky(obvod: str) -> list[dict]:
+    return vypadky_p.bezpecne(obvody.ObvodFilter.only(obvod), obvod)
 
 
 def _records(name: str, today: dt.date, names=()) -> list[dict]:

@@ -10,6 +10,7 @@
 {% set LEAD %}{{ PORTAL.popis or ('Co rozhodla rada a zastupitelstvo, co visí na úřední desce, kde se staví a co zveřejňuje město: ' ~ obvod.label ~ ' na jednom místě a lidskou řečí.') }}{% endset %}
 
 {% macro zdroj(s, url) %}<li>{% if url %}<a href="{{ url }}">{{ s }}</a>{% else %}<span>{{ s }}</span>{% endif %}</li>{% endmacro %}
+{% block before_hero %}{% if vypadek %}<div class="vy-pruh"><div class="wrap"><a href="/verejny-prostor/vypadky"><i class="kl-d vy-{{ vypadek.sluzba }}"></i><span><b>Teď {{ vypadek.tucne }}</b>{{ vypadek.text }}</span><u>Všechny výpadky</u></a></div></div>{% endif %}{% endblock %}
 {% block hero %}
 <section class="uv" aria-labelledby="uv-h">
   <div class="wrap">

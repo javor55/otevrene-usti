@@ -12,6 +12,7 @@ from .. import config
 
 # kind -> (name of the filter, what one item is called)
 DRUHY = {"akce": ("Akce", "akce"), "stihnout": ("Stihnout do", "poslední den"), "zasedani": ("Zasedání", "zasedání"), "odpad": ("Odpady", "svoz odpadu"),
+         "vypadky": ("Výpadky", "odstávka"),
          "zmeny": ("Uzavírky a změny", "změna"), "volno": ("Prázdniny a svátky", "volno")}
 PRAZDNINY = Path(__file__).with_name("prazdniny.json")
 

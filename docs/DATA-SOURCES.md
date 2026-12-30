@@ -14,6 +14,7 @@ Vlastní zdroje (aktuality, seznamy, mapy, cokoli s API nebo souborem) popisuje 
 | [Místa](#místa) | OpenStreetMap, All The Places, weby míst | přispěvatelé OSM | nic | úplnost neznámá |
 | [Ulice a obvody](#ulice-a-obvody) | RÚIAN | ČÚZK | kód obce | – |
 | [Služby u vás](#služby-u-vás) | OpenStreetMap, mapový server města | OSM, obec | školy: `sekce.okoli.skoly` | vzdálenost vzdušnou čarou |
+| [Výpadky](#výpadky) | weby vodáren a tepláren, úřední desky | firmy, obec | zdroje s `druh: vypadek`, `sekce.vypadky` | náhlé poruchy elektřiny a plynu chybí |
 | [Kalendář](#kalendář) | kalendář města, stránky s termíny, MŠMT | obec, pořadatelé, stát | zdroje s `druh: akce`, `jednani`, `svoz` | změny a zrušení jen podle zdroje |
 | [Mapa](#mapa) | OpenStreetMap přes Protomaps, ortofoto ČÚZK | OSM, ČÚZK | `petka mapa stahnout` | výřez se neobnovuje sám |
 | [Ankety](#ankety) | vlastní data portálu | provozovatel | nic | – |
@@ -88,6 +89,12 @@ ulice obce s geometrií a hranice obvodů, jednou měsíčně. Licence ČÚZK s 
   (`src/petka/okoli`), sběrné dvory opsané z webu města do konfigurace.
 - **Vady:** otevírací dobu má jen část míst, složitější zápis (sezony) web vynechá. Dvory a jejich hodiny se neaktualizují samy, web
   proto píše, kdy je někdo naposledy porovnal s webem města.
+
+## Výpadky
+
+- **Odkud:** záznamy zdrojů s `druh: vypadek` (`src/petka/vypadky`) a oznámení o přerušení dodávek z úřední desky. V Ústí [SčVK](https://www.scvk.cz/vodovody-a-kanalizace/odstavky-a-havarie/)
+  a [ČEZ Teplárenská](https://www.cezteplarenska.cz/cs/podpora/letni-odstavky). Weby licenci neuvádějí, portál přebírá jen kde a kdy a odkazuje na hlášení.
+- **Vady:** konec havárie je odhad firmy. Ulice a hodiny z oznámení úřadu jsou z přepisu jazykovým modelem; dokud přepis není, je známý jen den.
 
 ## Kalendář
 

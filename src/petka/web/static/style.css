@@ -1806,10 +1806,10 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 .map-ne { margin: 0; padding: 2rem 1.5rem; max-width: 34rem; }
 
 /* Kalendář (petka.kalendar.web): a month of dots beside the list; the kinds' colours always come with words */
-:root { --kl-akce: #0b57d0; --kl-stihnout: #c0121c; --kl-zasedani: #6b3fa0; --kl-odpad: #0a7550; --kl-zmeny: #a85400; --kl-volno: #6a7178; }
+:root { --kl-akce: #0b57d0; --kl-stihnout: #c0121c; --kl-zasedani: #6b3fa0; --kl-odpad: #0a7550; --kl-vypadky: #a3217a; --kl-zmeny: #a85400; --kl-volno: #6a7178; }
 .kl-d { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; }
 .kl-akce { background: var(--kl-akce); } .kl-stihnout { background: var(--kl-stihnout); } .kl-zasedani { background: var(--kl-zasedani); }
-.kl-odpad { background: var(--kl-odpad); } .kl-zmeny { background: var(--kl-zmeny); } .kl-volno { background: var(--kl-volno); }
+.kl-odpad { background: var(--kl-odpad); } .kl-vypadky { background: var(--kl-vypadky); } .kl-zmeny { background: var(--kl-zmeny); } .kl-volno { background: var(--kl-volno); }
 .kl-f { display: flex; flex-wrap: wrap; gap: .5rem .6rem; margin: 0 0 1.2rem; }
 .kl-f a { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--field); border-radius: 99px; padding: .3rem .9rem; text-decoration: none; color: var(--ink); font-weight: 600; }
 .kl-f a span { color: var(--muted); font-weight: 400; }
@@ -1854,3 +1854,43 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 .kl-dal { margin: 1.6rem 0 0; }
 @media (max-width: 900px) { .kl { display: block; } .kl-s { margin-top: 2rem; } .kl-m { max-width: 460px; } }
 @media (max-width: 640px) { .kl-den li { grid-template-columns: 3.6rem minmax(0, 1fr); } .kl-t { grid-column: 2; margin-top: .3rem; } .kl-c { font-size: .95rem; } }
+
+/* --- výpadky (petka.vypadky): what is off now in a box, planned ones as the calendar's rows --- */
+:root { --vy-voda: #0b63ce; --vy-elektrina: #a65a00; --vy-teplo: #ad0716; --vy-plyn: #5b3aa6; --vy-jine: #5f6368; }
+.vy-voda { background: var(--vy-voda); } .vy-elektrina { background: var(--vy-elektrina); } .vy-teplo { background: var(--vy-teplo); }
+.vy-plyn { background: var(--vy-plyn); } .vy-jine { background: var(--vy-jine); }
+.vy-hl { margin: 0 0 1.2rem; max-width: 640px; }
+.vy-hl label { display: block; font-weight: 650; margin: 0 0 .4rem; }
+.vy-hl > div { display: flex; gap: .6rem; position: relative; }
+.vy-hl input { flex: 1; min-width: 0; width: 100%; font: inherit; padding: .6rem .8rem; border: 2px solid var(--ink); border-radius: 3px; background: #fff; color: var(--ink); }
+.vy-hl button { font: inherit; font-weight: 650; background: var(--ink); color: #fff; border: 0; border-radius: 3px; padding: .6rem 1.3rem; cursor: pointer; }
+.vy-nic { margin: 0 0 1.2rem; }
+.vy { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 3rem; align-items: start; margin-top: 1.8rem; }
+.vy h2 { margin: 0 0 .8rem; }
+.vy-ted { border: 2px solid var(--ink); border-left: 10px solid var(--vy-jine); border-radius: 3px; padding: 1.1rem 1.3rem 1.2rem; margin: 0 0 1.2rem; }
+.vy-b-voda { border-left-color: var(--vy-voda); } .vy-b-elektrina { border-left-color: var(--vy-elektrina); }
+.vy-b-teplo { border-left-color: var(--vy-teplo); } .vy-b-plyn { border-left-color: var(--vy-plyn); }
+.vy-ted .kl-t { margin: 0 0 .3rem; font-weight: 600; color: var(--ink); }
+.vy-ted h3 { font-size: var(--h2); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.vy-kdy { font-size: var(--h3); margin: .35rem 0 .7rem; }
+.vy-u { margin: .35rem 0; }
+.vy-p { margin: .35rem 0; color: var(--ink-2); }
+.vy-dalsi { display: inline; } .vy-dalsi summary { display: inline; cursor: pointer; font-weight: 600; margin-left: .3rem; } .vy-dalsi[open] summary { display: block; margin: .3rem 0; }
+.vy-klid { border-left: 10px solid var(--rule); background: var(--grey); border-radius: 3px; padding: 1rem 1.3rem; margin: 0 0 1.2rem; }
+.vy-klid h3 { margin: 0 0 .2rem; font-size: var(--h3); } .vy-klid p { margin: .2rem 0; color: var(--ink-2); }
+.vy-chyba { border-left-color: var(--proti-ink); }
+.vy > div > h2:not(:first-child) { margin-top: 2.4rem; }
+.vy-ch .vy-den { margin: 0 0 .6rem; font-size: var(--h3); }
+.vy-ch .kl-den ol { border-top-width: 2px; } .vy-ch .kl-den + .kl-den { margin-top: 1.7rem; }
+.vy-bok section { background: var(--grey); border-radius: 3px; padding: 1.1rem 1.25rem 1.2rem; margin: 0 0 1rem; }
+.vy-bok h2 { font-size: var(--h3); margin: 0 0 .5rem; } .vy-bok p { margin: 0; font-size: .95rem; }
+.vy-bok dl { margin: 0; } .vy-bok dt { display: flex; align-items: center; gap: .45rem; font-weight: 600; margin-top: .75rem; }
+.vy-bok dd { margin: .05rem 0 0; color: var(--ink-2); font-size: .95rem; } .vy-bok dd > * { display: block; width: fit-content; }
+.vy-tel { font-size: var(--h3); font-weight: 700; color: var(--ink); }
+.vy-pruh { background: var(--ink); color: #fff; }
+.vy-pruh a { color: #fff; display: flex; align-items: center; gap: .7rem; padding: .75rem 0; text-decoration: none; }
+.vy-pruh u { margin-left: auto; white-space: nowrap; } .vy-pruh a:hover b { text-decoration: underline; }
+.vy-pruh .kl-d { box-shadow: 0 0 0 2px #fff; }
+.vy-ulice { margin: 0 0 2.4rem; }
+@media (max-width: 900px) { .vy { display: block; } .vy-bok { margin-top: 2.4rem; } .vy-pruh u { display: none; } .vy-pruh a { align-items: flex-start; } .vy-pruh .kl-d { margin-top: .45rem; } }
+@media print { .vy-pruh { display: none; } }

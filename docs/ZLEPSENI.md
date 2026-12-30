@@ -697,3 +697,18 @@ přiřazení v usneseních (28. 12. 2026) jich po opravě zůstala necelá čtvr
 Pravidla nejsou vázaná na město: ulice jsou z RÚIAN, jméno obce a obvodů z konfigurace. Ověřeno na usneseních Ústí a Pardubic V.
 
 **Zatím ne:** Lidová jména ulic a překlepy v dokumentech. Zmínka nemusí znamenat, že se usnesení ulice týká: počítá se i sídlo školy nebo firmy v ní.
+
+## 52. Výpadky a odstávky
+
+**Co:** Stránka `/verejny-prostor/vypadky`: kde teď neteče voda nebo nejde proud a teplo, co se chystá po dnech, hledání podle ulice a kam volat. Voda je
+z webu vodáren (havárie po 15 minutách, plánované odstávky po hodině), elektřina z úředních desek, teplo z přehledu letních odstávek. Když se něco děje, je
+nahoře na úvodní stránce pruh a na stránce ulice rámeček. Plánované odstávky mají v Kalendáři vlastní filtr, oznámení ze dvou desek je tam jednou.
+
+**Proč:** Je to to první, co člověk hledá, když mu neteče voda, a dosud to bylo na webech několika firem a v oznámeních na desce. Nastavuje se jen
+konfigurací (docs/ZDROJE.md, kap. 13), jiné město vymění adresy a výběr údajů.
+
+Vodárny nechávají havárii v seznamu ještě hodiny po odhadovaném konci. Portál proto po něm píše „mělo být hotovo“, a ne že voda neteče ani že teče.
+Mlčení zdroje, který neodpovídá, nevydává za klid.
+
+**Zatím ne:** Náhlé poruchy elektřiny (ČEZ Distribuce je nabízí jen přes neoficiální adresu nebo smluvní API, obcím dává banner s plánovanými), poruchy
+tepla (v prosinci 2026 žádná nebyla, tvar výpisu neznáme) a plyn (web GasNet automatické čtení odmítá). Čísla domů z příloh vodáren (XLSX).

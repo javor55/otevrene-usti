@@ -349,7 +349,7 @@ Nový zdroj nečeká na svůj rozvrh: plánovač ho poprvé stáhne sám do něk
     min_podil: 0                                 # seznam se s novým rokem zkrátí
 ```
 
-- **`doplnit`** dá položkám, co samy neuvádějí: pevný `titulek`, `text`, `url` nebo `adresa`.
+- **`doplnit`** dá položkám, co samy neuvádějí: pevný `titulek`, `text`, `url`, `adresa` nebo atribut (`atributy.sluzba: voda`).
 - **Výřez z textu.** Za ` =~ ` je regulární výraz, bere se jeho první skupina: `od: 'strong =~ Datum svozu:\s*(.+)'`. Jde použít i v šabloně:
   `titulek: 'Svoz: {strong =~ ^(.+?)\s*Datum}'`.
 - **Odkaz na pořadatele.** První odkaz v popisu z HTML („více zde“) se uloží do atributu `odkaz`, stránka na něj vede jako na původní zdroj. Atribut
@@ -363,4 +363,57 @@ sekce:
       - {den: 30. 4., nazev: Zaplatit poplatek za odpad, text: "…", odkaz: "https://…", druh: stihnout}
 ```
 
-Druhy pro `kazdorocne`: `akce`, `stihnout`, `zasedani`, `odpad`, `zmeny`, `volno`. Jednotlivé dny se přidávají v administraci, **Kalendář**.
+Druhy pro `kazdorocne`: `akce`, `stihnout`, `zasedani`, `odpad`, `vypadky`, `zmeny`, `volno`. Jednotlivé dny se přidávají v administraci, **Kalendář**.
+
+## 13. Výpadky a odstávky
+
+`/verejny-prostor/vypadky` ukazuje, kde teď neteče voda nebo nejde proud a teplo a co se chystá. Stejné výpadky jsou na stránce ulice, v pruhu na úvodu
+a v Kalendáři. **Oznámení o odstávkách z úřední desky** portál pozná sám, nic se nenastavuje. Weby firem jsou zdroje s `druh: vypadek`:
+
+```yaml
+  - id: voda-havarie
+    nazev: Havárie na vodovodu
+    druh: vypadek
+    rozvrh: "*/15 * * * *"
+    citace: Severočeské vodovody a kanalizace    # tak se zdroj jmenuje u výpadku
+    stahovani: {url: "https://…/havarie/", format: html}
+    mapovani:
+      polozky: "a.component__item, #Pager"       # druhý selektor je na stránce vždy: prázdný seznam pak není chyba
+      klic: '@href =~ (\d+)/?$'
+      titulek: 'Havárie vody: {h3 =~ část obce (.+)}'
+      url: "@href"
+      od: '. =~ (\d+\.\d+\.\d\d\d\d \d+:\d+) - '
+      do: '. =~ - (\d+\.\d+\.\d\d\d\d \d+:\d+)'
+      atributy: {obec: 'h3 =~ obec ([^,]+)', cast: 'h3 =~ část obce (.+)'}
+    jen: {obec: "^Ústí nad Labem$"}               # zdroj je za celý kraj
+    podrobnosti:                                  # co je až na stránce hlášení
+      adresa: '.component__text =~ Upřesnění místa:\s*(.+)'
+    doplnit: {atributy.sluzba: voda, atributy.typ: havárie}
+    min_podil: 0                                  # výpadků je jednou deset, jindy žádný
+```
+
+| Pole | Co znamená |
+|---|---|
+| `atributy.sluzba` | `voda`, `elektrina`, `teplo` nebo `plyn` |
+| `atributy.typ` | `havárie` nebo `porucha`: konec je odhad a po něm portál píše „mělo být hotovo“, dokud hlášení nezmizí (nejvýš den); cokoli jiného končí podle plánu |
+| `adresa` | seznam ulic, jak ho firma napsala; portál v něm najde ulice z RÚIAN |
+| `atributy.cast`, `atributy.poznamka` | čtvrť do nadpisu, věta navíc (náhradní zásobování) |
+
+Tři možnosti fungují u každého zdroje, nejen u výpadků:
+
+- **`jen`** uloží jen položky, kde pole nebo atribut odpovídá regulárnímu výrazu. `vynechat` je opak.
+- **`podrobnosti`** (`text`, `adresa`, `atributy`) dočte údaje ze stránky položky. Stránka se čte znovu, jen když se položka změnila, nejdéle po 6 hodinách,
+  nejvýš 40 stránek najednou a jen na serveru zdroje.
+- **`^ h1`** hledá v celé stránce místo v položce, třeba rok, který je jen v nadpisu. Uvnitř šablony `{…}` pište `\d\d\d\d`, ne `\d{4}`.
+
+```yaml
+sekce:
+  vypadky:
+    kontakty:                   # kam volat; povinná je jen sluzba
+      - {sluzba: voda, nazev: "Voda, havárie", telefon: 840 111 111, text: "SčVK"}
+      - {sluzba: plyn, text: "Údaje nemáme.", odkaz: "https://www.gasnet.cz/", odkaz_text: Web GasNet}
+    nesledujeme: "Náhlé poruchy elektřiny a odstávky, které úřad nevyvěsil. Prázdný seznam proto neznamená, že všude všechno jde."
+```
+
+Stránka je v menu, jakmile je nastavená `sekce.vypadky` nebo aspoň jeden zdroj s `druh: vypadek`. Když zdroj neodpovídá déle než dva své rozvrhy, stránka
+napíše „teď nevíme“ místo „žádný výpadek“.
