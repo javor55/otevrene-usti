@@ -3,9 +3,9 @@
 {% macro nadpis(v) %}{% if v.cast or not v.ulice %}{{ v.nadpis }}{% else %}{% for n, s in v.ulice[:3] %}{% if s %}<a href="/verejny-prostor/ulice/{{ s }}">{{ n }}</a>{% else %}{{ n }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}{% endif %}{% endmacro %}
 {% macro zdroje(v) %}<span class="kl-z">zdroj: {% for n, u in v.zdroje %}{{ ' · ' if not loop.first }}<a href="{{ u }}"{% if not u.startswith('/') %} rel="noopener"{% endif %}>{{ n }}</a>{% endfor %}{% if v.overeno and v.stav != 'chysta' %} · ověřeno {{ v.overeno|cl_dm if v.overeno.date() != dnes }} v {{ v.overeno.strftime('%-H:%M') }}{% endif %}</span>{% endmacro %}
 
-{% macro ramecek(v, SLUZBY, kdy, dnes, v_ulici=None) %}{% set po = v.stav == 'po' %}
+{% macro ramecek(v, SLUZBY, kdy, dnes, v_ulici=None) %}{% set po = v.stav == 'po' %}{% set H = 'h2' if v_ulici else 'h3' %}
 <div class="vy-ted vy-b-{{ 'po' if po else v.sluzba }}" id="v-{{ v.id }}"><p class="kl-t"><i class="kl-d vy-{{ v.sluzba }}"></i>{{ SLUZBY[v.sluzba][0] if po or v.stav == 'chysta' else SLUZBY[v.sluzba][1] }} · {{ v.typ }}</p>
-  <h3>{% if v_ulici %}{% if po %}mělo být hotovo {{ kdy(v, dnes, True) }}{% else %}{{ kdy(v, dnes) }}{% endif %}{% else %}{{ nadpis(v) }}{% endif %}</h3>
+  <{{ H }}>{% if v_ulici %}{% if po %}mělo být hotovo {{ kdy(v, dnes, True) }}{% else %}{{ kdy(v, dnes) }}{% endif %}{% else %}{{ nadpis(v) }}{% endif %}</{{ H }}>
   {% if not v_ulici %}<p class="vy-kdy"><b>{% if po %}mělo být hotovo {{ kdy(v, dnes, True) }}{% else %}{{ kdy(v, dnes) }}{% endif %}</b>{% if v.sledovane and v.do and not po %}, konec je odhad{% endif %}</p>
   {%- elif v.sledovane and v.do and not po %}<p class="vy-kdy">Konec je odhad.</p>{% endif %}
   {% if po %}<p class="vy-p">Hlášení je pořád v seznamu. Jestli už je po výpadku, nevíme.</p>{% endif %}

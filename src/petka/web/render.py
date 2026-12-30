@@ -5,13 +5,14 @@ import datetime as dt
 import functools
 import hashlib
 import os
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi.templating import Jinja2Templates
 
 from jinja2 import pass_context
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from .. import config, llm, nav, obvody, texty
 from ..spolecne import cas, slova
@@ -157,6 +158,18 @@ def _jednotka(ctx, text: str) -> str:
 
 
 tpl.env.filters["jednotka"] = _jednotka
+
+
+def _desetiny(s) -> Markup:
+    """„5 086,2“ also rounded, „5 086“: a phone's chart has no room for the decimals (style.css .rz-pl, .rz-tel)."""
+    try:
+        cele = f"{Decimal(''.join(str(s).split()).replace(',', '.')).quantize(Decimal(1), ROUND_HALF_UP):,}".replace(",", "\u00a0")
+    except InvalidOperation:
+        return escape(s)
+    return escape(s) if "," not in str(s) else Markup("<i class='rz-pl'>{}</i><i class='rz-tel'>{}</i>").format(s, cele)
+
+
+tpl.env.filters["desetiny"] = _desetiny
 
 for _s in ALL:                  # a switched-off section's macros and filters may still be named
     if _s.template:

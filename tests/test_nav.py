@@ -96,3 +96,23 @@ def test_planned_page_lists_without_bullets():
     m = h.split("<main", 1)[1]
     assert 'class="tape"' in m and 'class="link-list"' in m and 'class="links"' not in m
     assert 'planned-side panel' in m and "Odkud to víme" in m
+
+
+def test_the_phone_menu_has_a_block_for_every_area():
+    """Areas are blocks (a rule under the name, two columns on a tablet) and the page's own is marked."""
+    import re
+
+    from fastapi.testclient import TestClient
+
+    from petka.web.app import app
+    h = TestClient(app).get("/nahlasit").text
+    menu = h.split('id="menu"', 1)[1].split("</nav>", 1)[0]
+    assert menu.count('<div class="mm-g">') == menu.count("<h2>") + 1 and menu.count('<div class="mm-g mm-f">') == 1
+    assert menu.count("<div") == menu.count("</div>") and re.search(r'<div class="mm-g">\s*<h2>', menu)      # .mm-top and the blocks are closed
+
+
+@pytest.mark.parametrize("cislo, html", [("5\u00a0086,2", "<i class='rz-pl'>5\u00a0086,2</i><i class='rz-tel'>5\u00a0086</i>"), ("2 266,7", "<i class='rz-pl'>2 266,7</i><i class='rz-tel'>2\u00a0267</i>"),
+                                         ("0,5", "<i class='rz-pl'>0,5</i><i class='rz-tel'>1</i>"), ("12", "12"), ("–", "–"), ("<b>", "&lt;b&gt;")])
+def test_a_chart_has_whole_numbers_for_a_phone(cislo, html):
+    from petka.web.render import tpl
+    assert str(tpl.env.filters["desetiny"](cislo)) == html

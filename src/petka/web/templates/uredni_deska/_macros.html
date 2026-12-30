@@ -103,7 +103,7 @@
 <p class="lead-text">{{ d.summary }}</p>
 {% if d.action %}
 <div class="act">
-  <h3 class="act-h">{% if d.action.deadline %}Do {{ d.action.deadline|d }}: {% endif %}{{ d.action.what }}</h3>
+  <h2 class="act-h">{% if d.action.deadline %}Do {{ d.action.deadline|d }}: {% endif %}{{ d.action.what }}</h2>
   <p>{{ d.action.how }}</p>
 </div>
 {% endif %}

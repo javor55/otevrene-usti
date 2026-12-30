@@ -741,13 +741,20 @@ Přepínač se dvěma stavy na to nestačil a formulace si má určit provozovat
 Zaškrtávátko **Web provozuje město** (`portal.oficialni`) už žádný napsaný text nemění. Zůstalo kvůli stránce Přístupnost: město je povinný subjekt podle
 zákona č. 99/2019 Sb.
 
-## 55. Telefon: nejdřív obsah
+## 55. Telefon, tablet a přístupnost
 
-**Co:** Na telefonu (do 600 bodů) je nižší hlavička s menším nadpisem. Obvody v Novinkách, druhy v Kalendáři a zdroje na úvodu jsou v jednom řádku,
-který se posouvá prstem. Filtr usnesení je dva krát dva. Ulice začíná se zavřenými dlaždicemi a mapa je nižší. Vysvětlení pod úřední deskou je
-sbalené, to platí i na počítači.
+**Co:** Kontrola 36 stránek na jedenácti velikostech od 320 do 2560 bodů a podle ní:
+- **Telefon:** nižší hlavička s menším nadpisem. Obvody, druhy v Kalendáři a zdroje na úvodu jsou v jednom řádku, který se posouvá prstem. Filtr usnesení
+  je dva krát dva. Ulice začíná se zavřenými dlaždicemi. V grafu rozpočtu jsou celé miliony, přesná čísla po klepnutí.
+- **Tablet:** seznam kalendáře je vedle měsíce, karty úřední desky na celou šířku. **Telefon na šířku:** nižší lišta i hlavička.
+- **Menu:** tenké čáry mezi položkami, položka pod myší je vidět. Na telefonu má každá oblast linku a každá stránka oddělovač, na tabletu jsou dva sloupce
+  a tlačítko Zavřít zůstává nahoře.
+- **Klávesnice:** z otevřeného menu fokus neutíká na stránku pod ním, rámeček fokusu je všude celý.
+- **Větší písmo:** web se řídí velikostí písma nastavenou v prohlížeči. Horní lišta se přitom zalomí, místo aby vyjela z okna.
 
-**Proč:** Hlavička a filtry zabíraly na výšce 844 bodů až 700 z nich, takže bez posunutí nebylo vidět, co stránka říká. Na telefonu bude většina lidí.
-Tlačítka zůstala vysoká 44 bodů, aby se dala trefit prstem.
+**Proč:** Hlavička a filtry na telefonu zabíraly na výšce 844 bodů až 700 z nich, takže bez posunutí nebylo vidět, co stránka říká. Velikost písma
+v bodech přebíjela nastavení lidí, kteří hůř vidí. Tlačítka na telefonu zůstala vysoká 44 bodů.
 
 Zpráva, kterou město označí budoucím datem, je v Novinkách u dne, kdy přišla. Dřív by stála nahoře až do toho data.
+
+**Zatím ne:** zkouška s odečítačem obrazovky a s lidmi, kteří ho používají. Automatická kontrola najde jen část překážek.

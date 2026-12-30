@@ -12,6 +12,8 @@
     menu.classList.toggle("open", on);
     document.documentElement.classList.toggle("mm-on", on);
     open.setAttribute("aria-expanded", String(on));
+    // the page under the menu is out of reach of Tab and of a screen reader
+    for (const x of document.body.children) if (x !== menu && x.tagName !== "SCRIPT") x.inert = on;
     (on ? close : open).focus();
   }
   open.addEventListener("click", (e) => { e.preventDefault(); set(true); });
