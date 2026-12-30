@@ -33,7 +33,8 @@ být o jednom obvodu (jako původní Otevřená Pětka o Pardubicích V), uveďt
 
 Blok `portal` (vzor v šabloně): `nazev`, `zkratka`, `url`, `kontakt`, `spravce`, `zdroj_dat`,
 barva značky (`znacka.barva`) a `priklad_ulice` (ulice, která ve městě opravdu je, pro nápovědu
-hledání). Logo `auto` vygeneruje monogram ze zkratky.
+hledání). Logo `auto` vygeneruje monogram ze zkratky. Má-li město grafický manuál, zapište barvy, písmo a tvar do `znacka`
+(všechna pole mají vzor v `usti.yaml`); logo nahraje správce v administraci na stránce **Vzhled**.
 
 ## 3. Sekce
 

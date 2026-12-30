@@ -116,3 +116,18 @@
 .adm-rozdil li { padding: .4rem 0; border-top: 1px solid #e3e6e9; overflow-wrap: anywhere; }
 .adm-rozdil span { display: block; } .adm-rozdil b { display: inline-block; min-width: 3rem; font-weight: 650; }
 .adm-spust { margin: .4rem 0 0; padding-left: 1.2rem; } .adm-spust li { margin: .3rem 0; }
+/* the sample of /admin/vzhled: the same variables as the pages */
+.vz { position: relative; max-width: 640px; border: 1px solid #c9cfd6; border-radius: 4px; overflow: hidden; color: var(--ink); background: #fff; font-family: var(--pismo), system-ui, sans-serif; font-size: .95rem; }
+.vz[data-pismo="bricolage"] { --pismo: "Bricolage Grotesque"; } .vz[data-pismo="roboto"] { --pismo: "Roboto"; }
+.vz-h { display: flex; align-items: center; gap: .6rem; padding: .6rem 1rem; background: var(--red); color: #fff; line-height: 1.2; }
+.vz-h img { height: 2.1rem; width: auto; max-width: 8rem; } .vz-h small { display: block; font-size: 1em; }
+.vz-p { padding: .35rem 1rem; background: var(--pas); color: #fff; font-weight: 600; } .vz-p i { font-style: normal; font-weight: 400; margin-left: 1.2rem; }
+.vz-z { position: relative; padding: .8rem 1rem 1.1rem; background: var(--red); color: #fff; } .vz-z b { display: block; font-size: 1.5rem; }
+.vz-t { padding: 1rem; } .vz-t p { margin: .3rem 0 .7rem; } .vz-t strong { font-size: 1.15rem; } .vz-t u { color: var(--red-ink); }
+.vz-t em { display: inline-block; font-style: normal; font-weight: 700; color: #fff; background: var(--ink); border-radius: 3px; padding: .35rem .9rem; } .vz-t div { margin-top: .8rem; padding: .6rem .8rem; background: var(--grey); }
+.vz-f { position: relative; height: 2.6rem; background: var(--grey); border-top: 5px solid var(--red); }
+.vz[data-tvar="seriznuty"] .vz-f { background: var(--red); }
+.vz[data-tvar="seriznuty"] .vz-z::after { content: ""; position: absolute; right: 0; bottom: 0; width: 47px; height: 24px; background: #fff; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.vz[data-tvar="seriznuty"] .vz-f::after { content: ""; position: absolute; right: 0; top: -5px; width: 55px; height: 28px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.adm-pole label.adm-volba { font-weight: 400; margin-top: .4rem; }
+#vzhled h2:not(:first-of-type) { margin-top: 2rem; } #vzhled > .adm-pole { margin-bottom: 1.1rem; }

@@ -16,7 +16,7 @@ def test_render_fits_any_title():
 
 
 def test_wrap_keeps_one_letter_words_with_the_next():
-    lines = og._wrap("smlouvy o dílo s vítězným uchazečem v Pardubicích", og._font(84, 800), 520)
+    lines = og._wrap("smlouvy o dílo s vítězným uchazečem v Pardubicích", og.font(84, 800), 520)
     assert len(lines) > 1 and not any(line.endswith((" o", " s", " v")) for line in lines)
 
 

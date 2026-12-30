@@ -16,7 +16,8 @@ from markupsafe import Markup
 from .. import config, llm, nav, obvody
 from ..spolecne import cas, slova
 from ..sections import ALL, ALL_BY_SLUG, SECTIONS, enabled
-from . import podklad
+from ..spolecne.barvy import hexa, rgb, smes, ztmav
+from . import ikony, podklad
 
 HERE = Path(__file__).parent
 
@@ -53,7 +54,9 @@ def _obvod(request) -> dict:
 
 tpl = Jinja2Templates(directory=HERE / "templates", context_processors=[_obvod])
 def _brand(name: str) -> Markup:
-    """The portal's name for the logo: the last word bold („Otevřené <b>Ústí</b>“)."""
+    """The portal's name for the logo: the last word bold („Otevřené <b>Ústí</b>“), or all of it over `znacka.podtitul`."""
+    if CFG.portal.znacka.podtitul:
+        return Markup("{}<small>{}</small>").format(name, CFG.portal.znacka.podtitul)
     head, _, last = name.rpartition(" ")
     return Markup("{}<b>{}</b>").format(head + " " if head else "", last)
 
@@ -92,18 +95,30 @@ tpl.env.filters.update(slova.TEMPLATE_FILTERS)
 
 
 def _icon(path: str, inv: bool) -> str:
-    """The logo (`inv`: for the coloured header) or the icon (on white): a file in static/, or
-    the generated monogram (/znacka.svg) for `auto` (docs/ZLEPSENI.md, 4)."""
-    if path != "auto":
+    """The logo (`inv`: for the coloured header) or the icon (on white): a file in static/ or next to the
+    configuration, or the generated monogram (/znacka.svg) for `auto` and for a file that is gone (docs/ZLEPSENI.md, 4)."""
+    if path != "auto" and (HERE / "static" / path).is_file():
         return asset(path)
+    if (own := ikony.soubor(path)):
+        return f"/znacka/{'logo' if inv else 'ikona'}?v={hashlib.sha256(own.read_bytes()).hexdigest()[:10]}"
     v = hashlib.sha1(f"{CFG.portal.zkratka}{CFG.portal.znacka.barva}".encode()).hexdigest()[:8]
     return f"/znacka.svg?{'inv=1&' if inv else ''}v={v}"
 
 
-def _ink(hex_color: str) -> str:
-    """The brand colour darkened to 78 % for text on white (links), as --red-ink is to --red."""
-    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
-    return "#{:02x}{:02x}{:02x}".format(*(round(c * 0.78) for c in (r, g, b)))
+def vzhled(z: config.Znacka) -> str:
+    """The brand as CSS variables, only what differs from style.css. A link gets on the light surfaces the nearest
+    darker shade that is readable there; one derived from the main colour is 78 % of it, as --red-ink is of --red."""
+    v, plocha = {}, z.barva_ploch or "#e8ecf0"
+    if z.barva.lower() != "#de091c":
+        v |= {"red": z.barva, "red-ink": hexa(c * 0.78 for c in rgb(z.barva))}
+    if z.barva_odkazu:
+        v |= {"red-ink": z.barva_odkazu, "pas": z.barva_odkazu, "odkaz-plocha": ztmav(z.barva_odkazu, plocha)}
+    if z.barva_textu:
+        v |= {"ink": z.barva_textu, "ink-2": smes(z.barva_textu, "#ffffff", .14)}
+    if z.barva_ploch:
+        v |= {"grey": z.barva_ploch, "muted": ztmav("#5f6368", z.barva_ploch)}
+    v |= {f"kl-{k}": b for k, b in z.kalendar.items()}
+    return ":root { " + " ".join(f"--{k}: {b};" for k, b in v.items()) + " }" if v else ""
 
 
 def _usn_zdroj() -> dict:
@@ -129,8 +144,8 @@ tpl.env.globals.update(NASAZENI=_soukromi, OZNAMENI=_oznameni,
                        USN_V_GITU=(getattr(CFG.sekce.get("usneseni"), "model_extra", None) or {}).get("data"),
                        MCP_JMENO=(urlsplit(CFG.portal.url).hostname or "portal").removeprefix("www.").split(".")[0])
 tpl.env.globals.update(LOGO=_icon(CFG.portal.znacka.logo, True), FAVICON=_icon(CFG.portal.znacka.favicon, False),
-                       BRAND_COLOR=CFG.portal.znacka.barva, BRAND_INK=_ink(CFG.portal.znacka.barva),
-                       BRAND_DEFAULT=CFG.portal.znacka.barva.lower() == "#de091c")
+                       BRAND_COLOR=CFG.portal.znacka.barva, VZHLED=Markup(vzhled(CFG.portal.znacka)), ZNACKA=CFG.portal.znacka,
+                       BRAND_TRIDA=" ".join(k for k, je in (("brand-logo", ikony.soubor(CFG.portal.znacka.logo)), ("brand-2", CFG.portal.znacka.podtitul)) if je))
 tpl.env.filters["d"] = _date
 tpl.env.filters["kdy"] = lambda t: f"{cas.mistni(t):%-d. %-m. v %-H:%M}"      # the town's time
 

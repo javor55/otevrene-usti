@@ -87,6 +87,8 @@ def vytvor(now: dt.datetime | None = None) -> Path:
             historie = Path(os.environ.get("CONFIG_HISTORY") or cfg.parent / "historie")
             if historie.is_dir():
                 t.add(historie, "konfigurace/historie")
+            if (znacka := cfg.parent / "znacka").is_dir():          # the town's logo (/admin/vzhled)
+                t.add(znacka, "konfigurace/znacka")
         archiv.replace(cil)
     for z in seznam()[KEEP:]:
         (SLOZKA / z["nazev"]).unlink(missing_ok=True)

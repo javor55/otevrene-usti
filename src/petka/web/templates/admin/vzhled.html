@@ -1,0 +1,43 @@
+{#- The portal's look: colours, typeface, shape, own logo (petka.web.vzhled). -#}
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Vzhled – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block main %}
+<section class="adm">
+  {{ nav("vzhled") }}
+  <h1>Vzhled</h1>
+  <p class="adm-note">Barvy, písmo a logo portálu. Po uložení ještě klepněte na <b>Použít změny</b>, do té doby web zůstane, jak je.</p>
+  {% if chyba %}<p class="adm-box adm-err" role="alert">{{ chyba }}</p>{% endif %}
+  {% if vzor %}<form method="post" action="/admin/vzhled" class="adm-box"><input type="hidden" name="otisk" value="{{ otisk }}">
+    <p><b>Pro vaše město je připravený vzhled podle jeho grafického manuálu.</b> Převezme barvy, písmo a tvar. Logo nahrajete níže.</p>
+    <button name="co" value="vzor">Převzít připravený vzhled</button></form>{% endif %}
+
+  <form method="post" action="/admin/vzhled" class="adm-form" enctype="multipart/form-data" id="vzhled"><input type="hidden" name="otisk" value="{{ otisk }}">
+    <h2>Náhled</h2>
+    <div class="vz" id="vz" aria-hidden="true" data-pismo="{{ f.pismo }}" data-tvar="{{ f.tvar }}"
+      style="--red: {{ z.barva }}; --pas: {{ z.barva_odkazu or z.barva }}; --red-ink: {{ z.barva_odkazu or z.barva }}; --ink: {{ z.barva_textu or '#191c1f' }}; --grey: {{ z.barva_ploch or '#e8ecf0' }}">
+      <div class="vz-h"><img src="{{ LOGO }}" alt="" id="vz-logo"><span><b>{{ nazev }}</b><small id="vz-pod">{{ f.podtitul }}</small></span></div>
+      <div class="vz-p">Ulice<i>Výpadky</i></div>
+      <div class="vz-z"><b>Kalendář</b><span>Co se děje ve městě</span></div>
+      <div class="vz-t"><strong>Dnes, středa</strong><p>Běžný text a <u>odkaz na zdroj</u>.</p><em>Tlačítko</em><div>Světlá plocha</div></div>
+      <div class="vz-f"></div>
+    </div>
+    <h2>Barvy a písmo</h2>
+    <div class="adm-pole-2">
+    {% for k, (n, p) in BARVY.items() %}<div class="adm-pole"><label for="v-{{ k }}">{{ n }}</label><span class="adm-barva"><input type="color" value="{{ f[k] or '#888888' }}" aria-label="Vybrat: {{ n }}" data-pro="v-{{ k }}"><input id="v-{{ k }}" name="{{ k }}" value="{{ f[k] }}" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#rrggbb" spellcheck="false"{% if k == 'barva' %} required{% endif %} aria-describedby="v-{{ k }}-p"></span><small id="v-{{ k }}-p">{{ p }}</small></div>
+    {% endfor %}
+    <div class="adm-pole"><label for="v-pismo">Písmo</label><select id="v-pismo" name="pismo">{% for k, n in PISMA.items() %}<option value="{{ k }}"{% if f.pismo == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div class="adm-pole"><label for="v-tvar">Tvar záhlaví a patičky</label><select id="v-tvar" name="tvar">{% for k, n in TVARY.items() %}<option value="{{ k }}"{% if f.tvar == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div class="adm-pole"><label for="v-podtitul">Druhý řádek vedle loga</label><input id="v-podtitul" name="podtitul" value="{{ f.podtitul }}" maxlength="40" aria-describedby="v-podtitul-p"><small id="v-podtitul-p">Třeba název města. Prázdné = jen název portálu.</small></div>
+    </div>
+    <h2>Vlastní logo</h2>
+    <p class="adm-note">Bez vlastního loga portál kreslí štít s prvním písmenem. {% if not oficialni %}<b>Znak nebo značku města použijte jen s jeho souhlasem</b> a zároveň zapněte <a href="/admin/konfigurace">Portál je projekt města</a>, jinak web působí jako oficiální a není.{% endif %}</p>
+    {% for k, n in SOUBORY.items() %}<div class="adm-pole"><label for="v-{{ k }}">{{ n }}</label><input type="file" id="v-{{ k }}" name="{{ k }}" accept="{{ '.png' if k == 'telefon' else '.svg,.png' }}" aria-describedby="v-{{ k }}-p">
+      <small id="v-{{ k }}-p">{{ {'logo': 'Bílé, do hlavičky. SVG nebo PNG.', 'favicon': 'Barevné, na záložku prohlížeče a do světlé patičky. SVG nebo PNG.', 'telefon': 'Čtvercové PNG aspoň 512 × 512, na plochu telefonu.'}[k] }}{% if vlastni[k] %} Teď je tu vlastní.{% endif %}</small>
+      {% if vlastni[k] %}<label class="adm-volba"><input type="checkbox" name="zrusit_{{ k }}" value="1"> Odebrat a kreslit štít</label>{% endif %}</div>{% endfor %}
+    <div class="adm-bar"><button type="submit" name="co" value="ulozit">Uložit vzhled</button></div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('vzhled.js') }}" defer></script>{% endblock %}

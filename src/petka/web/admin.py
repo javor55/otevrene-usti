@@ -280,6 +280,7 @@ def editor(request: Request, stav: str = ""):
         "errors": _errors(text) if text else [], "pole": formular.pole(), "sekce_pole": formular.sekce_pole(),
         "hodnoty": formular.hodnoty(text), "runs": runs, "sources": config.get().zdroje,
         "zprava": {"zdroj": "Zdroj je v konfiguraci. Začne se stahovat sám, na webu se objeví po tlačítku Použít změny.",
+                   "vzhled": "Vzhled je uložený. Klepněte na Použít změny, ať ho uvidí i návštěvníci.",
                    "vzor": "Doplněno. Klepněte na Použít změny, ať se nové části objeví na webu. Data k nim se začnou stahovat sama do několika minut."}.get(stav),
         "vzor": vzor.pocet(), "spusteni": _pred_spustenim(text),
     }, headers={"Cache-Control": "no-store"})

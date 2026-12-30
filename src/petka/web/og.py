@@ -12,7 +12,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 from . import ikony
-from .ikony import WHITE, Znacka, font as _font
+from .ikony import WHITE, Znacka, font
 
 SOFT = (255, 214, 214)                 # kicker: white on the default red, toned down
 
@@ -31,10 +31,10 @@ def _soft(z: Znacka) -> tuple[int, int, int]:
     return tuple(round(0.84 * a + 0.16 * b) for a, b in zip(ikony.pismo_na(z.barva), z.barva))
 
 
-def _sized(text: str, size: int, weight: int, width: int, least: int = 20) -> ImageFont.FreeTypeFont:
-    while size > least and _font(size, weight).getlength(text) > width:
+def _sized(text: str, size: int, weight: int, width: int, pismo: str, least: int = 20) -> ImageFont.FreeTypeFont:
+    while size > least and font(size, weight, pismo).getlength(text) > width:
         size -= 2
-    return _font(size, weight)
+    return font(size, weight, pismo)
 
 
 @lru_cache(maxsize=8)
@@ -46,20 +46,23 @@ def _base(z: Znacka) -> Image.Image:
     ink, soft = ikony.pismo_na(z.barva), _soft(z)
     im = Image.new("RGB", (1200, 630), z.barva)
     d = ImageDraw.Draw(im)
-    mark = ikony.stit(64, z.pismeno, ink, z.barva)
-    im.paste(mark, (LEFT, 78), mark)
+    _font = lambda size, weight: font(size, weight, z.pismo)                              # noqa: E731
+    x = LEFT
+    if not z.vlastni:
+        mark = ikony.stit(64, z.pismeno, ink, z.barva)
+        im.paste(mark, (LEFT, 78), mark)
+        x = 164
     head, _, last = z.nazev.rpartition(" ")        # the last word bold, as in the page's header
     size = 46
-    while size > 24 and _font(size, 400).getlength(head + " ") + _font(size, 800).getlength(last) > RIGHT - 164:
+    while size > 24 and _font(size, 400).getlength(head + " ") + _font(size, 800).getlength(last) > RIGHT - x:
         size -= 2
-    x = 164
     if head:
         d.text((x, 110), head + " ", font=_font(size, 400), fill=ink, anchor="lm")
         x += _font(size, 400).getlength(head + " ")
     d.text((x, 110), last, font=_font(size, 800), fill=ink, anchor="lm")
-    d.text((LEFT, 548), z.web, font=_sized(z.web, 30, 600, 480), fill=ink, anchor="ls")
+    d.text((LEFT, 548), z.web, font=_sized(z.web, 30, 600, 480, z.pismo), fill=ink, anchor="ls")
     d.text((RIGHT, 510), "Otevřená data", font=_font(28, 400), fill=soft, anchor="rs")
-    d.text((RIGHT, 548), z.popisek, font=_sized(z.popisek, 28, 400, 520), fill=soft, anchor="rs")
+    d.text((RIGHT, 548), z.popisek, font=_sized(z.popisek, 28, 400, 520, z.pismo), fill=soft, anchor="rs")
     return im
 
 
@@ -77,21 +80,21 @@ def _wrap(text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str]:
     return lines + [line] if line else lines
 
 
-def _fit(title: str, top: int) -> tuple[ImageFont.FreeTypeFont, list[str], int]:
+def _fit(title: str, top: int, pismo: str = "bricolage") -> tuple[ImageFont.FreeTypeFont, list[str], int]:
     """Largest size whose wrapped lines fit the title block; at the smallest, the last line gets an ellipsis."""
     height = TITLE_BOTTOM - top
-    font, lines, step = _font(SIZES[-1], 800), [], 1
+    f, lines, step = font(SIZES[-1], 800, pismo), [], 1
     for size in SIZES:
-        font, step = _font(size, 800), round(size * 1.05)
-        lines = _wrap(title, font, RIGHT - LEFT)
-        if len(lines) * step <= height and all(font.getlength(line) <= RIGHT - LEFT for line in lines):
-            return font, lines, step
+        f, step = font(size, 800, pismo), round(size * 1.05)
+        lines = _wrap(title, f, RIGHT - LEFT)
+        if len(lines) * step <= height and all(f.getlength(line) <= RIGHT - LEFT for line in lines):
+            return f, lines, step
     keep = max(1, height // step)
     lines = lines[:keep]
-    while lines[-1] and font.getlength(lines[-1] + " …") > RIGHT - LEFT:
+    while lines[-1] and f.getlength(lines[-1] + " …") > RIGHT - LEFT:
         lines[-1] = lines[-1].rsplit(" ", 1)[0] if " " in lines[-1] else lines[-1][:-1]
     lines[-1] += " …"
-    return font, lines, step
+    return f, lines, step
 
 
 def render(title: str, kicker: str = "", z: Znacka | None = None) -> bytes:
@@ -103,12 +106,12 @@ def render(title: str, kicker: str = "", z: Znacka | None = None) -> bytes:
     if kicker and title.casefold().startswith(kicker.casefold()):
         kicker = ""                    # the title says it already
     if kicker:
-        d.text((LEFT, KICKER_Y), kicker, font=_font(34, 500), fill=_soft(z))
+        d.text((LEFT, KICKER_Y), kicker, font=font(34, 500, z.pismo), fill=_soft(z))
     top = TITLE_TOP if kicker else TITLE_TOP_ALONE
-    font, lines, step = _fit(title, top)
+    f, lines, step = _fit(title, top, z.pismo)
     y = top
     for line in lines:
-        d.text((LEFT, y), line, font=font, fill=ink)
+        d.text((LEFT, y), line, font=f, fill=ink)
         y += step
     buf = io.BytesIO()
     im.save(buf, "PNG", optimize=True)

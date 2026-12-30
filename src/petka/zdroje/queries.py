@@ -41,7 +41,7 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
     if druh:
         where.append("druh = ANY(%s)"); args.append(druh)
     if bez_kalendare:
-        where.append("NOT (druh = ANY('{akce,jednani,svoz}') AND zverejneno IS NULL)")
+        where.append("NOT (druh = ANY('{akce,jednani,svoz,vypadek}') AND zverejneno IS NULL)")
     if aktivni:
         where.append("stav = 'aktivni' AND zdroj = ANY(%s)"); args.append(zapnute())
     if od:
@@ -66,7 +66,7 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
 def o_ulici(nazev: str, od: dt.date, limit: int = 100, names=()) -> list[dict]:
     """Active records published (or first seen) since `od` whose title, text or address names the
     street (petka.ulice.zminky; the database only narrows them down). Newest first. Not a place (a stop, a playground: it is no
-    news, `mista_u`) and not an event of a calendar (petka.akce has it by its day)."""
+    news, `mista_u`) and not an event of a calendar (petka.akce has it by its day), nor a planned cut its company only lists (petka.vypadky)."""
     from .web import zdroj_nazvy
     from ..ulice import zminky
     vzor = "%" + fold_sql(zminky.predvyber(nazev)[1]) + "%"
@@ -74,7 +74,7 @@ def o_ulici(nazev: str, od: dt.date, limit: int = 100, names=()) -> list[dict]:
     with db.pool().connection() as conn:
         rows = conn.execute(
             f"""SELECT {COLUMNS} FROM zaznamy WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND coalesce(zverejneno, prvni) >= %s
-                AND druh <> 'misto' AND NOT (druh = ANY('{{akce,jednani,svoz}}') AND zverejneno IS NULL)
+                AND druh <> 'misto' AND NOT (druh = ANY('{{akce,jednani,svoz,vypadek}}') AND zverejneno IS NULL)
                 AND public.unaccent(lower(concat_ws(' ', titulek, text, adresa))) LIKE %s
                 ORDER BY coalesce(zverejneno, prvni) DESC LIMIT %s""", (zapnute(), od, vzor, 20 * limit)).fetchall()
     zdroje = zdroj_nazvy()

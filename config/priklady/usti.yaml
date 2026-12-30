@@ -4,6 +4,17 @@ portal:
   nazev: Otevřené Ústí
   zkratka: Ústí
   url: https://otevreneusti.cz
+  # Podle grafického manuálu města (2023): modrá #212855, barvy pro web, Roboto jako písmo pro weby, seříznutí 27°.
+  # Značku města („Ú“) nahraje správce v /admin/vzhled, až ji město povolí; v repozitáři není.
+  znacka:
+    barva: "#212855"
+    barva_odkazu: "#3273bf"
+    barva_textu: "#212855"
+    barva_ploch: "#dce5ec"
+    pismo: roboto
+    tvar: seriznuty
+    podtitul: Ústí nad Labem
+    kalendar: {akce: "#3273bf", stihnout: "#d64545", zasedani: "#9b5f9a", odpad: "#2f8f63", vypadky: "#00818e", zmeny: "#d0651f", volno: "#80858e"}
   popis: >-
     Co se děje v Ústí nad Labem, srozumitelně a s odkazem na zdroj: úřední deska,
     usnesení, rozpočet, kalendář. Otevřená data, API a MCP.

@@ -764,8 +764,15 @@
           "default": {
             "logo": "auto",
             "favicon": "auto",
+            "podtitul": "",
             "ikony": "auto",
-            "barva": "#de091c"
+            "barva": "#de091c",
+            "barva_odkazu": null,
+            "barva_textu": null,
+            "barva_ploch": null,
+            "pismo": "bricolage",
+            "tvar": "rovny",
+            "kalendar": {}
           }
         },
         "indexovat": {
@@ -1521,14 +1528,21 @@
       "properties": {
         "logo": {
           "default": "auto",
-          "description": "Logo v hlavičce (na barevném pozadí), cesta ve static/; `auto` = štít s prvním písmenem zkratky portálu.",
+          "description": "Logo v hlavičce (na barevném pozadí): soubor vedle konfigurace (nahraje ho /admin/vzhled) nebo ve static/; `auto` = štít s prvním písmenem zkratky portálu.",
           "title": "Logo",
           "type": "string"
         },
         "favicon": {
           "default": "auto",
-          "description": "Ikona webu a patičky (na bílém), cesta ve static/; `auto` jako u loga.",
+          "description": "Ikona webu a logo na bílém, soubor jako u loga; `auto` jako u loga.",
           "title": "Favicon",
+          "type": "string"
+        },
+        "podtitul": {
+          "default": "",
+          "description": "Druhý řádek vedle loga, např. „Ústí nad Labem“ pod „Otevřené Ústí“.",
+          "maxLength": 40,
+          "title": "Podtitul",
           "type": "string"
         },
         "ikony": {
@@ -1539,10 +1553,92 @@
         },
         "barva": {
           "default": "#de091c",
-          "description": "Hlavní barva webu (hlavička, pásy). Odkazy dostanou její tmavší odstín.",
+          "description": "Hlavní barva webu (hlavička, pásy). Odkazy dostanou její tmavší odstín, když nemají vlastní `barva_odkazu`.",
           "pattern": "^#[0-9a-fA-F]{6}$",
           "title": "Barva",
           "type": "string"
+        },
+        "barva_odkazu": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Barva odkazů a pruhu pod hlavičkou, např. „#3273bf“.",
+          "title": "Barva Odkazu"
+        },
+        "barva_textu": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Barva textu a tmavých tlačítek; výchozí skoro černá.",
+          "title": "Barva Textu"
+        },
+        "barva_ploch": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Barva světlých ploch (rámečky, pruhy v seznamech); výchozí světle šedá.",
+          "title": "Barva Ploch"
+        },
+        "pismo": {
+          "default": "bricolage",
+          "description": "Písmo webu: `bricolage` (Bricolage Grotesque) nebo `roboto`.",
+          "enum": [
+            "bricolage",
+            "roboto"
+          ],
+          "title": "Pismo",
+          "type": "string"
+        },
+        "tvar": {
+          "default": "rovny",
+          "description": "`seriznuty` = záhlaví a patička se seříznutým rohem (27°) a patička v hlavní barvě.",
+          "enum": [
+            "rovny",
+            "seriznuty"
+          ],
+          "title": "Tvar",
+          "type": "string"
+        },
+        "kalendar": {
+          "additionalProperties": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
+          "description": "Barvy teček v Kalendáři podle druhu, např. akce: „#3273bf“; ostatní zůstanou výchozí.",
+          "propertyNames": {
+            "enum": [
+              "akce",
+              "stihnout",
+              "zasedani",
+              "odpad",
+              "vypadky",
+              "zmeny",
+              "volno"
+            ]
+          },
+          "title": "Kalendar",
+          "type": "object"
         }
       },
       "title": "Znacka",

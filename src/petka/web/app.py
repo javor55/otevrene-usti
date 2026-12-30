@@ -85,6 +85,8 @@ app.include_router(_zdroj)
 app.include_router(_vzor)
 from .kalendar import router as _kalendar      # noqa: E402  (own days of the calendar)
 app.include_router(_kalendar)
+from .vzhled import router as _vzhled      # noqa: E402  (colours, typeface, own logo)
+app.include_router(_vzhled)
 from ..ohlasy import pages as _ohlasy         # noqa: E402  („Něco je tu špatně“)
 app.include_router(_ohlasy)
 from ..hledani import pages as _hledani       # noqa: E402  (one search over every section)
@@ -298,6 +300,18 @@ def znacka(inv: bool = False):
            f'<text x="32" y="43" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" '
            f'font-size="34" fill="{ink}">{letter}</text></svg>')
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=604800"})
+
+
+@app.get("/znacka/{co}", include_in_schema=False)
+def vlastni_znacka(co: str):
+    """The town's own logo next to the configuration (`znacka.logo`, `favicon`). An SVG is an uploaded document:
+    opened by itself it may run nothing."""
+    z = config.get().portal.znacka
+    f = ikony.soubor({"logo": z.logo, "ikona": z.favicon}.get(co, "auto"))
+    if f is None:
+        raise HTTPException(404)
+    return Response(f.read_bytes(), media_type=ikony.TYPY[f.suffix.lower()], headers={
+        "Cache-Control": "public, max-age=604800", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"})
 
 
 def _ikona(name: str) -> Response:

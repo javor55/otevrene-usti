@@ -80,6 +80,8 @@ def _skalar(v, styl: str | None = None) -> str:
     """A value as one line of YAML that means the same in a block and inside {…}."""
     if isinstance(v, bool):
         return "true" if v else "false"
+    if v is None:
+        return "null"
     v = str(v)
     if styl is None and v:
         try:

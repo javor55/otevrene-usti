@@ -107,7 +107,8 @@ def test_brand_of_a_new_town_is_its_own(tmp_path):
     """A new town gets the monogram of its short name and its own colour, not the original
     portal's „5“; the source of the minutes is the configured one (docs/ZLEPSENI.md, 4)."""
     usti = (ROOT / "config" / "priklady" / "usti.yaml").read_text(encoding="utf-8")
-    r = _brand(usti.replace("portal:\n", 'portal:\n  znacka: {barva: "#1d4f91"}\n', 1), tmp_path)
+    a, b = usti.index("  znacka:\n"), usti.index("  popis: >-")
+    r = _brand(usti[:a] + '  znacka: {barva: "#1d4f91"}\n' + usti[b:], tmp_path)
     assert ">Ú</text>" in r["logo"] and 'fill="#1d4f91"' in r["logo"]
     assert "/znacka.svg?inv=1" in r["page"] and "brand-inv.svg" not in r["page"]
     assert "--red: #1d4f91; --red-ink: #173e71;" in r["page"]

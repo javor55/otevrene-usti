@@ -20,7 +20,7 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -37,16 +37,38 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+_BARVA = r"^#[0-9a-fA-F]{6}$"
+
+
 class Znacka(_Model):
-    logo: str = Field("auto", description="Logo v hlavičce (na barevném pozadí), cesta ve static/; "
-                                          "`auto` = štít s prvním písmenem zkratky portálu.")
-    favicon: str = Field("auto", description="Ikona webu a patičky (na bílém), cesta ve static/; `auto` jako u loga.")
+    logo: str = Field("auto", description="Logo v hlavičce (na barevném pozadí): soubor vedle konfigurace (nahraje ho /admin/vzhled) nebo ve "
+                                          "static/; `auto` = štít s prvním písmenem zkratky portálu.")
+    favicon: str = Field("auto", description="Ikona webu a logo na bílém, soubor jako u loga; `auto` jako u loga.")
+    podtitul: str = Field("", max_length=40, description="Druhý řádek vedle loga, např. „Ústí nad Labem“ pod „Otevřené Ústí“.")
     ikony: str = Field("auto", description="Složka s vlastními ikonami (favicon.ico, apple-touch-icon.png, icon-192.png, "
                                            "icon-512.png) a obrázkem pro sdílení (og.png, 1200 × 630, titulek stránky se "
                                            "kreslí do výšky 175–470): cesta ve static/ nebo vedle konfiguračního souboru. "
                                            "Co ve složce není, a při `auto` všechno, se nakreslí ze zkratky a barvy.")
     barva: str = Field("#de091c", pattern=r"^#[0-9a-fA-F]{6}$",
-                       description="Hlavní barva webu (hlavička, pásy). Odkazy dostanou její tmavší odstín.")
+                       description="Hlavní barva webu (hlavička, pásy). Odkazy dostanou její tmavší odstín, když nemají vlastní `barva_odkazu`.")
+    barva_odkazu: str | None = Field(None, pattern=_BARVA, description="Barva odkazů a pruhu pod hlavičkou, např. „#3273bf“.")
+    barva_textu: str | None = Field(None, pattern=_BARVA, description="Barva textu a tmavých tlačítek; výchozí skoro černá.")
+    barva_ploch: str | None = Field(None, pattern=_BARVA, description="Barva světlých ploch (rámečky, pruhy v seznamech); výchozí světle šedá.")
+    pismo: Literal["bricolage", "roboto"] = Field("bricolage", description="Písmo webu: `bricolage` (Bricolage Grotesque) nebo `roboto`.")
+    tvar: Literal["rovny", "seriznuty"] = Field("rovny", description="`seriznuty` = záhlaví a patička se seříznutým rohem (27°) a patička v hlavní barvě.")
+    kalendar: dict[Literal["akce", "stihnout", "zasedani", "odpad", "vypadky", "zmeny", "volno"], Annotated[str, Field(pattern=_BARVA)]] = Field(
+        default_factory=dict, description="Barvy teček v Kalendáři podle druhu, např. akce: „#3273bf“; ostatní zůstanou výchozí.")
+
+    @model_validator(mode="after")
+    def _citelne(self):
+        """A colour nobody could read is a mistake of the setting, not of the reader's eyes."""
+        from .spolecne.barvy import kontrast, rgb
+        bila, plocha = "#ffffff", self.barva_ploch or "#e8ecf0"
+        for co, barva, na, mez in (("barva_odkazu", self.barva_odkazu, bila, 4.5), ("barva_textu", self.barva_textu, plocha, 7),
+                                   *((f"kalendar.{k}", v, bila, 3) for k, v in self.kalendar.items())):
+            if barva and kontrast(rgb(barva), rgb(na)) < mez:
+                raise ValueError(f"{co}: barva {barva} je na světlém pozadí špatně čitelná, zvolte tmavší")
+        return self
 
 
 class Soukromi(_Model):
@@ -426,6 +448,8 @@ def pred_spustenim(c: "Config") -> list[tuple[str, str]]:
         out.append(("portal.spravce", "Doplňte správce osobních údajů, stránka Soukromí píše, že není zveřejněný."))
     if not p.kontakt:
         out.append(("portal.kontakt", "Doplňte kontaktní e-mail, je v patičce, na stránkách Soukromí a Přístupnost."))
+    if not p.oficialni and p.znacka.logo != "auto":
+        out.append(("portal.znacka.logo", "Web má vlastní logo, ale není označený jako projekt města. Je-li to značka města, použijte ji jen s jeho souhlasem."))
     if p.oficialni:
         out += [(f"portal.{k}", "Text říká, že portál je nezávislý nebo není webem města, ale je označený jako projekt města.")
                 for k, v in (("popis", p.popis), ("provozovatel", p.provozovatel), ("o_projektu", " ".join(p.o_projektu))) if _NEZAVISLY.search(v)]

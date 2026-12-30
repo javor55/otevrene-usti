@@ -244,7 +244,7 @@ je psal (kap. 25).
 **Proč:** nové město nemá sdílet odkazy s cizím logem, sestavovat kvůli mapě vlastní obraz ani slibovat lidem
 něco, co udělal jiný provozovatel.
 
-**Zatím ne:** vlastní logo v hlavičce (`znacka.logo`) musí být pořád ve `static/`. Dokumentace API načítá vzhled
+**Zatím ne:** Dokumentace API načítá vzhled
 z cizího serveru (ID-026 v AUDIT_TICKETS.md); stránka Soukromí to do té doby přiznává.
 
 ## 15. Administrace bez příkazové řádky a provoz, který o sobě mluví pravdu (23. 12. 2026)
@@ -712,3 +712,18 @@ Mlčení zdroje, který neodpovídá, nevydává za klid.
 
 **Zatím ne:** Náhlé poruchy elektřiny (ČEZ Distribuce je nabízí jen přes neoficiální adresu nebo smluvní API, obcím dává banner s plánovanými), poruchy
 tepla (v prosinci 2026 žádná nebyla, tvar výpisu neznáme) a plyn (web GasNet automatické čtení odmítá). Čísla domů z příloh vodáren (XLSX).
+
+## 53. Vzhled podle grafického manuálu města
+
+**Co:** `portal.znacka` umí vedle hlavní barvy i barvu odkazů, textu a světlých ploch, barvy Kalendáře, písmo Roboto, seříznutý roh záhlaví a patičky
+a druhý řádek vedle loga. Všechno jde nastavit v administraci na stránce **Vzhled** s náhledem, i nahrát vlastní logo a ikonu do telefonu. Vzor pro
+Ústí má vzhled podle manuálu města (2023); tlačítko **Převzít připravený vzhled** ho nastaví najednou. Bez nastavení web vypadá jako dřív.
+
+**Proč:** Projekt města má vypadat jako město. Manuál předepisuje modrou `#212855`, pro weby `#3273bf` a `#00818e`, písmo Louka PRO, nebo pro weby
+Roboto, které je zdarma, a seříznutí 27°. Značka městské služby je „Ú“, vedle něj název služby a pod ním „Ústí nad Labem“.
+
+Barvu, která by se špatně četla, portál neuloží (WCAG: odkazy 4,5 : 1, text 7 : 1). Odkaz na světlé ploše dostane sám nejbližší tmavší odstín,
+protože `#3273bf` je na ní málo kontrastní. Nahrané SVG nesmí mít skripty ani odkazy ven a samo otevřené nic nespustí.
+
+**Zatím ne:** Louka PRO (placená licence). Značka města v repozitáři není, nahraje ji správce, až ji město povolí. Na obrázcích pro sdílení je
+s vlastním logem jen název portálu.
