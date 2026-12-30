@@ -203,6 +203,15 @@ def test_silence_of_a_source_is_not_all_runs(monkeypatch):
     assert p.nevime(ted, {"voda-zk": t(29, 10)})[0]["od"] == t(29, 10) and p.nevime(ted, {})[0]["od"] is None
 
 
+def test_checked_is_about_faults(monkeypatch):
+    """The list of summer cuts is asked once a day; the faults every quarter of an hour."""
+    leto = zdroj(id="teplo-zk", doplnit={"atributy.sluzba": "teplo", "atributy.typ": "letní odstávka"})
+    monkeypatch.setattr(p, "zdroje", lambda: [zdroj(), leto])
+    assert p.overeno({"voda-zk": t(29, 11, 45), "teplo-zk": t(29, 5)}) == t(29, 11, 45) and p.overeno({"voda-zk": None, "teplo-zk": t(29, 5)}) is None
+    monkeypatch.setattr(p, "zdroje", lambda: [leto])
+    assert p.overeno({"teplo-zk": t(29, 5)}) == t(29, 5)
+
+
 @pytest.fixture
 def stranka(monkeypatch):
     """The page over given items."""

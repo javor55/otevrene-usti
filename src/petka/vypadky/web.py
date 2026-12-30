@@ -57,4 +57,4 @@ def vypadky_page(request: Request, sluzba: str = "", ulice: str = ""):
                    for k, (n, _, _) in nastaveni.SLUZBY.items() if k in znama],
         "vse_href": url(sluzba=""), "celkem": len(vse), "sluzba": sluzba, "SLUZBY": nastaveni.SLUZBY, "kontakty": kontakty.kontakty, "nesledujeme": kontakty.nesledujeme,
         "names": jmena, "hledana": hledana, "jedna": (jedna, jmena[jedna]) if jedna else None, "nalezene": [(s, jmena[s]) for s in nalezene[:8]] if not jedna else [],
-        "overeno": min((x for x in kdy.values() if x), default=None), "chyba": chyba})
+        "overeno": p.overeno(kdy), "chyba": chyba})

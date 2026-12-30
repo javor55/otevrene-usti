@@ -96,8 +96,47 @@ def test_pictures_get_their_names():
     for spatne in (png(300, 300), png(800, 600), SVG):
         with pytest.raises(v.Chyba):
             v.obrazek("telefon", spatne)
-    with pytest.raises(v.Chyba, match="500 kB"):
+    with pytest.raises(v.Chyba, match="8 MB"):
         v.obrazek("logo", SVG + b" " * v.NEJVIC)
+
+
+def kresba(pozadi, barva, fmt="PNG", strana=2000) -> bytes:
+    """What a designer exports: a drawing in the middle of a large flat square."""
+    im = Image.new("RGB", (strana, strana), pozadi)
+    im.paste(barva, (strana * 3 // 10, strana * 3 // 10, strana * 7 // 10, strana * 6 // 10))
+    buf = io.BytesIO()
+    im.save(buf, fmt, quality=95)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("fmt", ["PNG", "WEBP", "JPEG"])
+@pytest.mark.parametrize("pozadi, barva", [((33, 40, 85), (255, 255, 255)), ((255, 255, 255), (33, 40, 85))])
+def test_a_logo_loses_its_ground_and_margins(pozadi, barva, fmt):
+    nazev, data = v.obrazek("logo", kresba(pozadi, barva, fmt))
+    im = Image.open(io.BytesIO(data))
+    assert nazev.endswith(".png") and im.mode == "RGBA" and abs(im.width / im.height - 4 / 3) < .03 and im.height <= 400
+    r, g, b, a = im.getpixel((im.width // 2, im.height // 2))
+    assert a > 250 and max(abs(x - y) for x, y in zip((r, g, b), barva)) < 6
+
+
+def test_a_phone_icon_keeps_its_ground():
+    im = Image.open(io.BytesIO(v.obrazek("telefon", kresba((33, 40, 85), (255, 255, 255)))[1])).convert("RGB")
+    assert im.size == (512, 512) and im.getpixel((3, 3)) == (33, 40, 85) and im.getpixel((256, 230)) == (255, 255, 255)
+
+
+def test_a_see_through_logo_is_only_cropped():
+    im = Image.new("RGBA", (900, 900), (0, 0, 0, 0))
+    im.paste((10, 120, 60, 255), (300, 300, 600, 400))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    out = Image.open(io.BytesIO(v.obrazek("logo", buf.getvalue())[1]))
+    assert out.size == (300, 100) and out.getpixel((150, 50)) == (10, 120, 60, 255)
+
+
+def test_too_many_points_are_named(monkeypatch):
+    monkeypatch.setattr(v, "NEJVIC_BODU", 1_000_000)
+    with pytest.raises(v.Chyba, match="2000 × 2000 bodů"):
+        v.obrazek("logo", kresba((0, 0, 0), (255, 255, 255)))
 
 
 def test_a_logo_only_from_the_folder_of_the_configuration(tmp_path, monkeypatch):

@@ -33,8 +33,8 @@
     </div>
     <h2>Vlastní logo</h2>
     <p class="adm-note">Bez vlastního loga portál kreslí štít s prvním písmenem. {% if not oficialni %}<b>Znak nebo značku města použijte jen s jeho souhlasem</b> a upravte podle toho i <a href="/admin/prohlaseni">Prohlášení</a>, jinak web působí jako oficiální a není.{% endif %}</p>
-    {% for k, n in SOUBORY.items() %}<div class="adm-pole"><label for="v-{{ k }}">{{ n }}</label><input type="file" id="v-{{ k }}" name="{{ k }}" accept="{{ '.png' if k == 'telefon' else '.svg,.png' }}" aria-describedby="v-{{ k }}-p">
-      <small id="v-{{ k }}-p">{{ {'logo': 'Bílé, do hlavičky. SVG nebo PNG.', 'favicon': 'Barevné, na záložku prohlížeče a do světlé patičky. SVG nebo PNG.', 'telefon': 'Čtvercové PNG aspoň 512 × 512, na plochu telefonu.'}[k] }}{% if vlastni[k] %} Teď je tu vlastní.{% endif %}</small>
+    {% for k, n in SOUBORY.items() %}<div class="adm-pole"><label for="v-{{ k }}">{{ n }}</label><input type="file" id="v-{{ k }}" name="{{ k }}" accept="{{ '.png,.webp,.jpg,.jpeg' if k == 'telefon' else '.svg,.png,.webp,.jpg,.jpeg' }}" aria-describedby="v-{{ k }}-p">
+      <small id="v-{{ k }}-p">{{ {'logo': 'Bílé, do hlavičky. Nejlepší je SVG, jde i PNG, WebP nebo JPG: jednobarevné pozadí a okraje portál odstraní.', 'favicon': 'Barevné, na záložku prohlížeče a do světlé patičky. Stejné formáty.', 'telefon': 'Čtverec aspoň 512 × 512 i s pozadím a okrajem, na plochu telefonu. PNG, WebP nebo JPG.'}[k] }}{% if vlastni[k] %} Teď je tu vlastní.{% endif %}</small>
       {% if vlastni[k] %}<label class="adm-volba"><input type="checkbox" name="zrusit_{{ k }}" value="1"> Odebrat a kreslit štít</label>{% endif %}</div>{% endfor %}
     <div class="adm-bar"><button type="submit" name="co" value="ulozit">Uložit vzhled</button></div>
   </form>

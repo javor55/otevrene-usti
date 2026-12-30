@@ -724,6 +724,7 @@ Roboto, které je zdarma, a seříznutí 27°. Značka městské služby je „�
 
 Barvu, která by se špatně četla, portál neuloží (WCAG: odkazy 4,5 : 1, text 7 : 1). Odkaz na světlé ploše dostane sám nejbližší tmavší odstín,
 protože `#3273bf` je na ní málo kontrastní. Nahrané SVG nesmí mít skripty ani odkazy ven a samo otevřené nic nespustí.
+Logo jde nahrát tak, jak ho grafik exportuje (SVG, PNG, WebP, JPG až 80 milionů bodů): jednobarevné pozadí a okraje portál odstraní a zmenší ho.
 
 **Zatím ne:** Louka PRO (placená licence). Značka města v repozitáři není, nahraje ji správce, až ji město povolí. Na obrázcích pro sdílení je
 s vlastním logem jen název portálu.

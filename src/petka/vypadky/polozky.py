@@ -228,6 +228,13 @@ def overeni() -> dict[str, dict]:
     return {r["zdroj"]: r["overeno"] and cas.mistni(r["overeno"]) for r in rows}
 
 
+def overeno(kdy: dict[str, dt.datetime | None]) -> dt.datetime | None:
+    """When the page last asked about faults: of the sources of faults the oldest answer. A list of summer cuts is
+    asked once a day and says nothing about now."""
+    havarie = {z.id for z in zdroje() if re.search("havár|poruch", str(z.doplnit.get("atributy.typ", "")), re.I)}
+    return min((t for z, t in kdy.items() if t and (z in havarie or not havarie)), default=None)
+
+
 def nevime(ted: dt.datetime, kdy: dict[str, dt.datetime | None]) -> list[dict]:
     """The sources that have not answered for longer than two of their runs (at least an hour): the page must not
     read their silence as „all runs“."""

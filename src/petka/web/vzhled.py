@@ -12,7 +12,7 @@ import yaml
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from lxml import etree
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 from .. import config
 from . import admin, formular, vzor
@@ -26,7 +26,7 @@ BARVY = {"barva": ("Hlavní barva", "Hlavička, záhlaví stránek a ikony."), "
 PISMA = {"bricolage": "Bricolage Grotesque", "roboto": "Roboto"}
 TVARY = {"rovny": "Rovný", "seriznuty": "Seříznutý roh, patička v hlavní barvě"}
 SOUBORY = {"logo": "Logo na tmavém pozadí", "favicon": "Logo na bílém pozadí", "telefon": "Ikona do telefonu"}
-NEJVIC, SLOZKA = 500_000, "znacka"
+NEJVIC, NEJVIC_BODU, SLOZKA = 8_000_000, 80_000_000, "znacka"
 TEXTOVE = (*BARVY, "podtitul", "pismo", "tvar")
 
 
@@ -99,31 +99,66 @@ def svg_v_poradku(data: bytes) -> bool:
     return True
 
 
+def _bez_pozadi(im: Image.Image) -> Image.Image:
+    """A drawing on one flat colour without that colour: every point as see-through as it is close to it. A picture
+    that is see-through already, or has no such ground (a photograph), stays."""
+    if im.getchannel("A").getextrema()[0] < 250:
+        return im
+    w, h = im.size
+    rohy = [im.getpixel(x)[:3] for x in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+    if any(abs(a - b) > 6 for r in rohy[1:] for a, b in zip(r, rohy[0])):
+        return im
+    pozadi = Image.new("RGB", im.size, rohy[0])
+    rozdil = ImageChops.difference(im.convert("RGB"), pozadi)
+    sila = ImageChops.lighter(ImageChops.lighter(*rozdil.split()[:2]), rozdil.split()[2])
+    nejvic = sila.getextrema()[1]
+    if nejvic < 40:
+        return im
+    # the drawing's own colour everywhere, only its edge see-through: no rim of the old ground is left
+    kresba = im.convert("RGB").copy()
+    plna = sila.point(lambda v: 255 if v > .9 * nejvic else 0)
+    barva = ImageStat.Stat(kresba, plna).median
+    jedna = max(ImageStat.Stat(kresba, plna).stddev) < 12
+    vysledek = Image.new("RGB", im.size, tuple(barva)) if jedna else kresba
+    vysledek = vysledek.convert("RGBA")
+    vysledek.putalpha(sila.point(lambda v: min(255, round(255 * v / nejvic)) if v > 6 else 0))
+    return vysledek
+
+
 def obrazek(co: str, data: bytes) -> tuple[str, bytes]:
-    """(name of the file, its content) of an uploaded picture; raises Chyba."""
+    """(name of the file, its content) of an uploaded picture; raises Chyba. A logo comes out without its ground
+    and margins and not larger than a page needs, so the file a designer exports can be used as it is."""
     nazev = SOUBORY[co]
     if len(data) > NEJVIC:
-        raise Chyba(f"{nazev}: soubor má přes {NEJVIC // 1000} kB, zmenšete ho.")
+        raise Chyba(f"{nazev}: soubor má přes {NEJVIC // 1_000_000} MB, zmenšete ho.")
     otisk = hashlib.sha256(data).hexdigest()[:8]
-    if data.startswith(b"\x89PNG"):
-        try:
-            im = Image.open(io.BytesIO(data))
-            sirka, vyska = im.size
-            if sirka * vyska > 20_000_000:
-                raise ValueError
-            im.load()
-        except Exception:
-            raise Chyba(f"{nazev}: obrázek PNG je poškozený nebo moc velký.") from None
-        if co == "telefon":
-            if sirka != vyska or sirka < 512:
-                raise Chyba(f"{nazev}: potřebuje čtverec aspoň 512 × 512 bodů, tenhle má {sirka} × {vyska}.")
-            buf = io.BytesIO()
-            im.convert("RGBA").resize((512, 512), Image.LANCZOS).save(buf, "PNG", optimize=True)
-            return f"{otisk}/icon-512.png", buf.getvalue()
-        return f"{co}-{otisk}.png", data
     if co != "telefon" and svg_v_poradku(data):
         return f"{co}-{otisk}.svg", data
-    raise Chyba(f"{nazev}: {'nahrajte PNG' if co == 'telefon' else 'nahrajte SVG nebo PNG. SVG nesmí obsahovat skripty ani odkazy na jiné soubory'}.")
+    try:
+        im = Image.open(io.BytesIO(data), formats=("PNG", "WEBP", "JPEG"))
+    except Exception:
+        raise Chyba(f"{nazev}: tohle není {'PNG, WebP ani JPG' if co == 'telefon' else 'SVG, PNG, WebP ani JPG; SVG nesmí obsahovat skripty ani odkazy na jiné soubory'}.") from None
+    sirka, vyska = im.size
+    if sirka * vyska > NEJVIC_BODU:
+        raise Chyba(f"{nazev}: obrázek má {sirka} × {vyska} bodů. Zmenšete ho třeba na 2000 × {max(1, round(2000 * vyska / sirka))}.")
+    if co == "telefon" and (abs(sirka - vyska) > .01 * sirka or min(sirka, vyska) < 512):
+        raise Chyba(f"{nazev}: potřebuje čtverec aspoň 512 × 512 bodů, tenhle má {sirka} × {vyska}.")
+    try:
+        im.thumbnail((2400, 2400), Image.LANCZOS)                     # first: the rest works on a small copy
+        im = im.convert("RGBA")
+    except Exception:
+        raise Chyba(f"{nazev}: soubor je poškozený, uložte ho znovu.") from None
+    buf = io.BytesIO()
+    if co == "telefon":
+        im.resize((512, 512), Image.LANCZOS).save(buf, "PNG", optimize=True)
+        return f"{otisk}/icon-512.png", buf.getvalue()
+    im = _bez_pozadi(im)
+    if not (okraj := im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()):
+        raise Chyba(f"{nazev}: na obrázku nic není vidět.")
+    im = im.crop(okraj)
+    im.thumbnail((1200, 400), Image.LANCZOS)
+    im.save(buf, "PNG", optimize=True)
+    return f"{co}-{otisk}.png", buf.getvalue()
 
 
 # --- the page --------------------------------------------------------------------------------------------------
