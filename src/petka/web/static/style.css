@@ -42,7 +42,7 @@
   --h3: calc(19rem / 17);             /* a block, a row's title */
   --label: calc(15rem / 17);          /* a fact's label */
   --big: 2rem;            /* the number a fact is about */
-  --wrap: 1120px;
+  --wrap: calc(1120rem / 17);      /* 1120 px; wider with larger text */
   --tile: 14px;
   --gap: 3px;
 }
@@ -474,13 +474,13 @@ body > footer { flex-shrink: 0; }
 /* header: the portal's areas (level 1) on the red bar, the pages of the current area (level 2)
    on a darker strip under it (petka.nav). Phones: the brand and "Menu", which opens the whole
    list full screen (menu.js; without JS the menu is the #menu :target). */
-.top-inner { display: flex; flex-wrap: nowrap; align-items: center; gap: 2rem; min-height: 4.2rem; padding-top: 0; padding-bottom: 0; }
+.top-inner { display: flex; flex-wrap: nowrap; align-items: center; gap: 1.2rem; min-height: 4.2rem; padding-top: 0; padding-bottom: 0; }
 .top .brand { padding: 0; align-self: center; }
 .l1 { display: flex; align-items: stretch; gap: .4rem; margin-left: auto; align-self: stretch; }
-.l1 a { display: flex; align-items: center; padding: 0 .9rem; color: #fff; font-weight: 650; font-size: 1.05rem; text-decoration: none; border-radius: 3px 3px 0 0; white-space: nowrap; }
+.l1 a { display: flex; align-items: center; padding: 0 .7rem; color: #fff; font-weight: 650; font-size: 1rem; text-decoration: none; border-radius: 3px 3px 0 0; white-space: nowrap; }
 .l1 a:hover { background: rgba(255,255,255,.14); }
 .l1 a[aria-current], .l1 a[aria-current]:hover { background: var(--pas); }
-.l1 a.u { margin-left: 1rem; font-weight: 500; }
+.l1 a.u { margin-left: .4rem; font-weight: 500; }
 .l2 { background: var(--pas); }
 .l2 nav { display: flex; gap: .2rem; min-height: 2.8rem; align-items: stretch; }
 .l2 a { display: flex; align-items: center; padding: 0 .9rem; color: #fff; font-size: .95rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
@@ -496,16 +496,13 @@ body > footer { flex-shrink: 0; }
 :is(.l1, .l2, .sub-nav) a { position: relative; }
 :is(.l1, .l2, .sub-nav) a + a::before { content: ""; position: absolute; left: var(--mezi, -.13rem); top: 50%; width: 1px; height: 1.1rem; margin-top: -.55rem; background: rgba(255,255,255,.38); }
 .l1 a { --mezi: -.2rem; }
-.l1 a.u { --mezi: -.75rem; }
+.l1 a.u { --mezi: -.4rem; }
 .sub-nav a { --mezi: -.15rem; }
 :is(.l1, .sub-nav) a:is([aria-current], :hover)::before, :is(.l1, .sub-nav) a:is([aria-current], :hover) + a:not(.u)::before { display: none; }
 :is(.l1, .l2) a:focus-visible { outline-offset: -4px; }
-/* very large text: the areas go on more lines instead of out of the window */
-.l1 { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 .l2 nav { flex-wrap: wrap; }
-.l1 a { min-height: 2.6rem; }
 .mb, .mm { display: none; }
-@media (max-width: 900px) {
+@media (max-width: 56.25em) {      /* 900 px, and sooner with larger text set in the browser */
   .top-inner { min-height: 3.5rem; gap: 1rem; }
   .l1, .l2 { display: none; }
   .hledat { margin-left: auto; min-height: 2.75rem; align-self: center; }
@@ -1797,8 +1794,7 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 
 /* seven items in the header (Akce): the name of the portal stays on one line */
 .top .brand { white-space: nowrap; }
-@media (max-width: 1340px) { .l1 a { padding: 0 .7rem; font-size: 1rem; } .top-inner { gap: 1.2rem; } .l1 a.u { margin-left: .4rem; --mezi: -.4rem; } }
-@media (min-width: 901px) and (max-width: 1080px) { .l1 { gap: .1rem; } .l1 a { padding: 0 .45rem; font-size: .92rem; } .top-inner { gap: .7rem; } .l1 a.u { margin-left: 0; } .l1 a, .l1 a.u { --mezi: -.05rem; } .l1 a[aria-current] + a.u::before { display: none; } .top .hledat { margin-left: -.4rem; } .top .brand { font-size: 1.05rem; } }
+@media (min-width: 56.3em) and (max-width: 72.5em) { .l1 { gap: .1rem; } .l1 a { padding: 0 .45rem; font-size: .92rem; } .top-inner { gap: .7rem; } .l1 a.u { margin-left: 0; } .l1 a, .l1 a.u { --mezi: -.05rem; } .l1 a[aria-current] + a.u::before { display: none; } .top .hledat { margin-left: -.4rem; } .top .brand { font-size: 1.05rem; } }
 
 /* Akce (petka.akce) */
 .ak-druhy { display: flex; flex-wrap: wrap; gap: .5rem .6rem; align-items: center; margin: 0 0 1.2rem; }

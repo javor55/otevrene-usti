@@ -116,3 +116,13 @@ def test_the_phone_menu_has_a_block_for_every_area():
 def test_a_chart_has_whole_numbers_for_a_phone(cislo, html):
     from petka.web.render import tpl
     assert str(tpl.env.filters["desetiny"](cislo)) == html
+
+
+def test_the_areas_never_break_into_two_lines():
+    """The bar has one row of areas on every window; with larger text in the browser they go to „Menu“ sooner (em)."""
+    import re
+    from pathlib import Path
+    css = Path("src/petka/web/static/style.css").read_text(encoding="utf-8")
+    assert not [r for r in re.findall(r"[^{}]*\.l1(?: |,)?[^{}]*\{[^}]*\}", css) if re.search(r"\.l1\s*\{[^}]*flex-wrap:\s*wrap", r)]
+    assert re.search(r"@media \(max-width: 56\.25em\) \{[^}]*\}\s*\.l1, \.l2 \{ display: none; \}", re.sub(r"/\*.*?\*/", "", css))
+    assert "(min-width: 56.3em)" in Path("src/petka/web/static/menu.js").read_text(encoding="utf-8")
