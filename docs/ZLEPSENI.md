@@ -727,3 +727,15 @@ protože `#3273bf` je na ní málo kontrastní. Nahrané SVG nesmí mít skripty
 
 **Zatím ne:** Louka PRO (placená licence). Značka města v repozitáři není, nahraje ji správce, až ji město povolí. Na obrázcích pro sdílení je
 s vlastním logem jen název portálu.
+
+## 54. Prohlášení, kdo za webem stojí
+
+**Co:** Stránka **Prohlášení** v administraci: text patičky, popis webu, „Kdo za tím stojí a proč“ a poznámka u Nahlásit chybu jako volný text
+(`portal.paticka`, `popis`, `o_projektu`, `nahlasit`). Kdo nechce začínat od nuly, vloží si vzor pro nezávislý projekt, projekt s podporou města, nebo
+projekt města a upraví ho. Dokud texty nikdo nenapíše, patička se skládá z `provozovatel` a `oficialni` jako dřív.
+
+**Proč:** Portál začíná jako nezávislý, pak ho může město podpořit a nakonec převzít. Texty o tom byly na čtyřech místech a dvě věty byly v kódu.
+Přepínač se dvěma stavy na to nestačil a formulace si má určit provozovatel.
+
+Zaškrtávátko **Web provozuje město** (`portal.oficialni`) už žádný napsaný text nemění. Zůstalo kvůli stránce Přístupnost: město je povinný subjekt podle
+zákona č. 99/2019 Sb.

@@ -131,3 +131,6 @@
 .vz[data-tvar="seriznuty"] .vz-f::after { content: ""; position: absolute; right: 0; top: -5px; width: 55px; height: 28px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .adm-pole label.adm-volba { font-weight: 400; margin-top: .4rem; }
 #vzhled h2:not(:first-of-type) { margin-top: 2rem; } #vzhled > .adm-pole { margin-bottom: 1.1rem; }
+/* /admin/prohlaseni */
+#prohlaseni > .adm-pole { margin-bottom: 1.4rem; }
+.pr-vzory { margin: 1.4rem 0 .6rem; padding-top: 1rem; border-top: 1px solid #c8ccd0; } .pr-vzory summary { font-weight: 650; cursor: pointer; } .pr-vzory button.adm-link { margin-right: 1.4rem; font-weight: 650; }

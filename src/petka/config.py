@@ -100,8 +100,12 @@ class Portal(_Model):
     zkratka: str = Field(min_length=1, description="Krátký název (ikona na ploše telefonu, PWA), např. „Ústí“.")
     url: str = Field(description="Veřejná adresa portálu (kanonické odkazy, feedy, MCP).")
     popis: str = Field("", description="Popis webu do meta description a na úvod.")
-    provozovatel: str = Field("", description="Kdo portál provozuje: text v patičce.")
-    oficialni: bool = Field(False, description="Je portál projekt města? `false`: patička dodá „Nejde o oficiální web města.“")
+    paticka: str = Field("", description="Celý text patičky: kdo za webem stojí a co je závazné (smí obsahovat <b>, <a>). Prázdné = "
+                                         "složí se z `provozovatel` a `oficialni`.")
+    provozovatel: str = Field("", description="Kdo portál provozuje; začátek patičky, dokud není vyplněná `paticka`.")
+    oficialni: bool = Field(False, description="Provozuje portál město? Řídí se tím stránka Přístupnost (povinný subjekt podle zákona "
+                                               "č. 99/2019 Sb.) a kontrola před spuštěním. `false` a prázdná `paticka`: patička dodá „Nejde o oficiální web města.“")
+    nahlasit: str = Field("", description="Poznámka pod formulářem Nahlásit chybu, kam závady ve městě nepatří. Prázdné = výchozí.")
     zdroj_dat: str = Field("", description="Jak citovat data, např. „zdroj: Statutární město Ústí nad Labem“.")
     kontakt: str = Field("", description="Kontaktní e-mail (patička, security.txt, ochrana osobních údajů).")
     spravce: str = Field("", description="Správce osobních údajů (stránka Soukromí), např. jméno provozovatele.")
@@ -452,7 +456,7 @@ def pred_spustenim(c: "Config") -> list[tuple[str, str]]:
         out.append(("portal.znacka.logo", "Web má vlastní logo, ale není označený jako projekt města. Je-li to značka města, použijte ji jen s jeho souhlasem."))
     if p.oficialni:
         out += [(f"portal.{k}", "Text říká, že portál je nezávislý nebo není webem města, ale je označený jako projekt města.")
-                for k, v in (("popis", p.popis), ("provozovatel", p.provozovatel), ("o_projektu", " ".join(p.o_projektu))) if _NEZAVISLY.search(v)]
+                for k, v in (("popis", p.popis), ("paticka" if p.paticka else "provozovatel", p.paticka or p.provozovatel), ("o_projektu", " ".join(p.o_projektu))) if _NEZAVISLY.search(v)]
         if not p.pristupnost.datum:
             out.append(("portal.pristupnost", "Město je povinný subjekt podle zákona č. 99/2019 Sb.: nechte posoudit přístupnost a doplňte `datum` a `zpusob`. "
                                               "Prohlášení zatím píše, že posouzená nebyla."))

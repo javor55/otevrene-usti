@@ -87,6 +87,8 @@ from .kalendar import router as _kalendar      # noqa: E402  (own days of the ca
 app.include_router(_kalendar)
 from .vzhled import router as _vzhled      # noqa: E402  (colours, typeface, own logo)
 app.include_router(_vzhled)
+from .prohlaseni import router as _prohlaseni      # noqa: E402  (who stands behind the portal, the footer)
+app.include_router(_prohlaseni)
 from ..ohlasy import pages as _ohlasy         # noqa: E402  („Něco je tu špatně“)
 app.include_router(_ohlasy)
 from ..hledani import pages as _hledani       # noqa: E402  (one search over every section)

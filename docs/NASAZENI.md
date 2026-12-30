@@ -192,7 +192,7 @@ Co v ní **před spuštěním vyplnit nebo ověřit** (u Ústí):
 | `portal.url` | `https://<vaše doména>` | kanonické odkazy, feed, sitemap, MCP |
 | `portal.kontakt` | kontaktní e-mail | patička, stránka Soukromí, `security.txt` |
 | `portal.spravce` | kdo je správce osobních údajů (jméno nebo spolek) | povinná informace podle GDPR na stránce Soukromí |
-| `portal.provozovatel` | kdo web provozuje | patička |
+| `portal.paticka`, `popis`, `o_projektu`, `nahlasit` | co web říká sám o sobě; nejsnáz v administraci na stránce **Prohlášení** | patička se složí z `provozovatel` a `oficialni` |
 | `portal.indexovat` | `false` na uzavřený pilot | robots.txt zakáže vše, stránky dostanou `noindex`; před ostrým spuštěním smazat nebo dát `true` |
 | `uzemi.weby[].domeny` | vaše doména (a `www.` varianta) | podle domény web pozná, o kterou jednotku jde |
 | `portal.soukromi` | kde běží server, kde a jak dlouho se drží hlášení chyb, od kdy znění platí | stránka Soukromí tvrdí jen to, co je tady; ostatní bere z `.env` (`SENTRY_DSN`, `EMBED_URL`, `ADMIN_TOKEN`) |
@@ -373,6 +373,7 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
 - **Jazykový model** (tamtéž nahoře): služba, modely, spotřeba za 30 dní a hláška, když služba nejede. Klíč se nastavuje jen v
   `.env`, na webu není vidět. *Na zkoušku* jsou úlohy, které se samy nespouštějí: dotaz na model, pár karet, dvě jednání.
 - **Novinky ze vzoru** (`/admin/konfigurace/vzor`): po aktualizaci portálu ukáže části vzorové konfigurace města, které ta vaše nemá nebo má jinak, a vybrané doplní.
+- **Prohlášení** (`/admin/prohlaseni`): text patičky, popis webu, „Kdo za tím stojí“ a poznámka u hlášení chyb; ke vložení jsou tu vzory.
 - **Vzhled** (`/admin/vzhled`): barvy, písmo, tvar záhlaví a vlastní logo s náhledem. Když je pro město připravený vzhled ve vzoru, převezme ho jedním
   tlačítkem. Nahrané soubory jsou ve složce `znacka` vedle konfigurace a jsou i v záloze.
 - **Kalendář** (`/admin/kalendar`): vlastní události, i každoroční, a přehled, co se do kalendáře doplňuje samo.

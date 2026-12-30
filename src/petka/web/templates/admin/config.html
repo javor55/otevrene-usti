@@ -31,7 +31,8 @@
   {% if text %}
   <form id="formular" class="adm-form" novalidate>
     <h2>Základní nastavení</h2>
-    <p class="adm-note">To nejčastější bez znalosti YAML. Uložení změní v souboru jen upravené hodnoty, komentáře a všechno ostatní zůstane.</p>
+    <p class="adm-note">To nejčastější bez znalosti YAML. Uložení změní v souboru jen upravené hodnoty, komentáře a všechno ostatní zůstane.
+      Kdo za webem stojí, texty patičky a „o projektu“ jsou na stránce <a href="/admin/prohlaseni">Prohlášení</a>, barvy a logo na stránce <a href="/admin/vzhled">Vzhled</a>.</p>
     <div class="adm-pole-2">{% for p in pole %}{{ vstup(p) }}{% endfor %}</div>
     <fieldset><legend>Co portál ukazuje</legend>
       <div class="adm-pole-2">{% for p in sekce_pole %}{{ vstup(p) }}{% endfor %}</div>

@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from markupsafe import Markup
 
-from .. import config, llm, nav, obvody
+from .. import config, llm, nav, obvody, texty
 from ..spolecne import cas, slova
 from ..sections import ALL, ALL_BY_SLUG, SECTIONS, enabled
 from ..spolecne.barvy import hexa, rgb, smes, ztmav
@@ -144,7 +144,7 @@ tpl.env.globals.update(NASAZENI=_soukromi, OZNAMENI=_oznameni,
                        USN_V_GITU=(getattr(CFG.sekce.get("usneseni"), "model_extra", None) or {}).get("data"),
                        MCP_JMENO=(urlsplit(CFG.portal.url).hostname or "portal").removeprefix("www.").split(".")[0])
 tpl.env.globals.update(LOGO=_icon(CFG.portal.znacka.logo, True), FAVICON=_icon(CFG.portal.znacka.favicon, False),
-                       BRAND_COLOR=CFG.portal.znacka.barva, VZHLED=Markup(vzhled(CFG.portal.znacka)), ZNACKA=CFG.portal.znacka,
+                       PATICKA=texty.paticka_html(CFG.portal), NAHLASIT=texty.nahlasit(CFG.portal), BRAND_COLOR=CFG.portal.znacka.barva, VZHLED=Markup(vzhled(CFG.portal.znacka)), ZNACKA=CFG.portal.znacka,
                        BRAND_TRIDA=" ".join(k for k, je in (("brand-logo", ikony.soubor(CFG.portal.znacka.logo)), ("brand-2", CFG.portal.znacka.podtitul)) if je))
 tpl.env.filters["d"] = _date
 tpl.env.filters["kdy"] = lambda t: f"{cas.mistni(t):%-d. %-m. v %-H:%M}"      # the town's time

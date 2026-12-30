@@ -32,7 +32,7 @@
     <div class="adm-pole"><label for="v-podtitul">Druhý řádek vedle loga</label><input id="v-podtitul" name="podtitul" value="{{ f.podtitul }}" maxlength="40" aria-describedby="v-podtitul-p"><small id="v-podtitul-p">Třeba název města. Prázdné = jen název portálu.</small></div>
     </div>
     <h2>Vlastní logo</h2>
-    <p class="adm-note">Bez vlastního loga portál kreslí štít s prvním písmenem. {% if not oficialni %}<b>Znak nebo značku města použijte jen s jeho souhlasem</b> a zároveň zapněte <a href="/admin/konfigurace">Portál je projekt města</a>, jinak web působí jako oficiální a není.{% endif %}</p>
+    <p class="adm-note">Bez vlastního loga portál kreslí štít s prvním písmenem. {% if not oficialni %}<b>Znak nebo značku města použijte jen s jeho souhlasem</b> a upravte podle toho i <a href="/admin/prohlaseni">Prohlášení</a>, jinak web působí jako oficiální a není.{% endif %}</p>
     {% for k, n in SOUBORY.items() %}<div class="adm-pole"><label for="v-{{ k }}">{{ n }}</label><input type="file" id="v-{{ k }}" name="{{ k }}" accept="{{ '.png' if k == 'telefon' else '.svg,.png' }}" aria-describedby="v-{{ k }}-p">
       <small id="v-{{ k }}-p">{{ {'logo': 'Bílé, do hlavičky. SVG nebo PNG.', 'favicon': 'Barevné, na záložku prohlížeče a do světlé patičky. SVG nebo PNG.', 'telefon': 'Čtvercové PNG aspoň 512 × 512, na plochu telefonu.'}[k] }}{% if vlastni[k] %} Teď je tu vlastní.{% endif %}</small>
       {% if vlastni[k] %}<label class="adm-volba"><input type="checkbox" name="zrusit_{{ k }}" value="1"> Odebrat a kreslit štít</label>{% endif %}</div>{% endfor %}

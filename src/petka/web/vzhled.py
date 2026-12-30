@@ -58,15 +58,7 @@ def zapis(text: str, zmeny: dict[str, object]) -> str:
     """The text with the changed keys of `portal.znacka` („barva“, „kalendar.akce“); raises NejdeUpravit."""
     novy = _jako_blok(text)
     for klic, v in zmeny.items():
-        cesta = ["portal", "znacka", *klic.split(".")]
-        try:
-            ma_byt = formular._s_hodnotou(formular._nacti(novy), cesta, v)
-            dalsi = formular._uprav(novy, cesta, v)
-            if formular._nacti(dalsi) != ma_byt:
-                raise NejdeUpravit
-        except (yaml.YAMLError, NejdeUpravit, TypeError, AttributeError):
-            raise NejdeUpravit(f"`portal.znacka.{klic}` nejde ve vašem souboru změnit tlačítkem, upravte ho v editoru konfigurace.") from None
-        novy = dalsi
+        novy = formular.hodnota(novy, ["portal", "znacka", *klic.split(".")], v)
     return novy
 
 

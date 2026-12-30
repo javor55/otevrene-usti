@@ -28,8 +28,6 @@ def pole() -> list[dict]:
                                                     "vychozi": None if info.is_required() else info.default}
     out = [f("portal.nazev", "Název portálu", "text", P["nazev"], "V hlavičce, titulcích stránek a RSS, např. „Otevřené Ústí“."),
            f("portal.popis", "Popis webu", "dlouhy", P["popis"], "Odstavec na úvodní stránce a popis ve výsledcích vyhledávačů."),
-           f("portal.provozovatel", "Provozovatel", "text", P["provozovatel"]),
-           f("portal.oficialni", "Portál je projekt města", "volba", P["oficialni"], "Vypnuté: patička píše „Nejde o oficiální web města“. Zapněte, jen když za portálem město stojí."),
            f("portal.spravce", "Správce osobních údajů", "text", P["spravce"], "Kdo za ně odpovídá: jméno nebo úřad na stránce Soukromí."),
            f("portal.kontakt", "Kontaktní e-mail", "email", P["kontakt"], "V patičce, na stránce Soukromí a v security.txt. Prázdné = web kontakt neuvádí."),
            f("portal.znacka.barva", "Barva webu", "barva", Z["barva"]),
@@ -157,6 +155,45 @@ def _pridej(text: str, mapa, klic: str, zbytek: list[str], v) -> str:
         return text[:i] + f"\n{pad}{novy}" + text[i:]
     i = mapa.value[0][0].start_mark.index
     return text[:i] + f"{novy}\n{pad}" + text[i:]
+
+
+def odstavce(text: str, cesta: list[str], hodnoty: list[str]) -> str:
+    """The text with a list of paragraphs at the path (`portal.o_projektu`), each a folded block; raises NejdeUpravit."""
+    from .vzor import _konec_uzlu, _konec
+    rodic = yaml.compose(text, Loader=yaml.SafeLoader)
+    for klic in cesta[:-1]:
+        hit = _dite(rodic, klic)
+        rodic = hit[1] if hit else None
+    if not isinstance(rodic, yaml.MappingNode) or rodic.flow_style:
+        raise NejdeUpravit("tahle část má v souboru jiný tvar, upravte ji v editoru konfigurace")
+    sl, radky, hit = rodic.start_mark.column, text.split("\n"), _dite(rodic, cesta[-1])
+    pad = " " * sl
+    blok = [f"{pad}{cesta[-1]}:"] if hodnoty else [f"{pad}{cesta[-1]}: []"]
+    for h in hodnoty:
+        blok.append(f"{pad}  - {_slozeny(h, sl + 6) or _skalar(h)}")
+    if hit:
+        od = hit[0].start_mark.line
+        do = max(od + 1, _konec(radky, od, _konec_uzlu(hit[1], radky)))
+    else:
+        od = do = _konec(radky, 0, _konec_uzlu(rodic, radky))
+    novy = "\n".join([*radky[:od], *blok, *radky[do:]])
+    try:
+        if _nacti(novy) == _s_hodnotou(_nacti(text), cesta, hodnoty):
+            return novy
+    except yaml.YAMLError:
+        pass
+    raise NejdeUpravit("odstavce nejde ve vašem souboru změnit formulářem, upravte `o_projektu` v editoru konfigurace")
+
+
+def hodnota(text: str, cesta: list[str], v) -> str:
+    """The text with one value at the path, checked that nothing else changed; raises NejdeUpravit."""
+    try:
+        novy = _uprav(text, cesta, v)
+        if _nacti(novy) == _s_hodnotou(_nacti(text), cesta, v):
+            return novy
+    except (yaml.YAMLError, NejdeUpravit, TypeError, AttributeError):
+        pass
+    raise NejdeUpravit(f"`{'.'.join(cesta)}` nejde ve vašem souboru změnit formulářem, upravte ho v editoru konfigurace")
 
 
 def zapis(text: str, zmeny: dict[str, object]) -> str:

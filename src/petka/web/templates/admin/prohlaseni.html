@@ -1,0 +1,27 @@
+{#- What the portal says about itself, in the operator's own words (petka.web.prohlaseni). -#}
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Prohlášení – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% macro pole(k, rows, popis) %}<div class="adm-pole"><label for="p-{{ k }}">{{ NAZVY[k] }}</label><textarea id="p-{{ k }}" name="{{ k }}" rows="{{ rows }}" maxlength="{{ DELKY[k] }}" aria-describedby="p-{{ k }}-p">{{ f[k] }}</textarea><small id="p-{{ k }}-p">{{ popis }}</small></div>{% endmacro %}
+{% block main %}
+<section class="adm">
+  {{ nav("prohlaseni") }}
+  <h1>Prohlášení</h1>
+  <p class="adm-note">Co web říká sám o sobě: kdo za ním stojí a co je závazné. Texty si napište podle sebe.</p>
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
+  {% for ch in chybne %}<p class="adm-box adm-err" role="alert">{{ ch }}</p>{% endfor %}
+
+  <form method="post" action="/admin/prohlaseni" class="adm-form" id="prohlaseni"><input type="hidden" name="otisk" value="{{ otisk }}">
+    {{ pole("paticka", 4, "Dole na každé stránce.") }}
+    {{ pole("popis", 3, "Pod nadpisem na úvodu, ve vyhledávačích a při sdílení odkazu.") }}
+    {{ pole("o_projektu", 8, "Dole na úvodní stránce. Odstavce oddělte prázdným řádkem.") }}
+    {{ pole("nahlasit", 3, "Pod formulářem, kde lidé hlásí chyby na webu.") }}
+    <div class="adm-pole adm-volba"><label for="p-oficialni"><input type="checkbox" id="p-oficialni" name="oficialni" value="1"{% if f.oficialni %} checked{% endif %} aria-describedby="p-oficialni-p"> Web provozuje město</label>
+      <small id="p-oficialni-p">Texty nemění. Řídí se tím jen <a href="/pristupnost">Prohlášení o přístupnosti</a>, protože město je povinný subjekt podle zákona č. 99/2019 Sb., a kontrola před spuštěním.</small></div>
+    <div class="adm-bar"><button type="submit">Uložit</button> <small>Web se změní až po tlačítku Použít změny.</small></div>
+    <details class="pr-vzory"><summary>Vložit vzorové texty</summary><p>Přepíšou texty nahoře. Uloží se, až když klepnete na Uložit.</p>
+      {% for k, n in VZORY.items() %}<button type="submit" name="vzor" value="{{ k }}" class="adm-link">{{ n }}</button>{% endfor %}</details>
+  </form>
+</section>
+{% endblock %}

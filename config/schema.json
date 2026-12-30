@@ -703,17 +703,29 @@
           "title": "Popis",
           "type": "string"
         },
+        "paticka": {
+          "default": "",
+          "description": "Celý text patičky: kdo za webem stojí a co je závazné (smí obsahovat <b>, <a>). Prázdné = složí se z `provozovatel` a `oficialni`.",
+          "title": "Paticka",
+          "type": "string"
+        },
         "provozovatel": {
           "default": "",
-          "description": "Kdo portál provozuje: text v patičce.",
+          "description": "Kdo portál provozuje; začátek patičky, dokud není vyplněná `paticka`.",
           "title": "Provozovatel",
           "type": "string"
         },
         "oficialni": {
           "default": false,
-          "description": "Je portál projekt města? `false`: patička dodá „Nejde o oficiální web města.“",
+          "description": "Provozuje portál město? Řídí se tím stránka Přístupnost (povinný subjekt podle zákona č. 99/2019 Sb.) a kontrola před spuštěním. `false` a prázdná `paticka`: patička dodá „Nejde o oficiální web města.“",
           "title": "Oficialni",
           "type": "boolean"
+        },
+        "nahlasit": {
+          "default": "",
+          "description": "Poznámka pod formulářem Nahlásit chybu, kam závady ve městě nepatří. Prázdné = výchozí.",
+          "title": "Nahlasit",
+          "type": "string"
         },
         "zdroj_dat": {
           "default": "",
