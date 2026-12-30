@@ -1998,7 +1998,7 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
   .top .brand { font-size: 1.05rem; min-width: 0; }
   .top .brand > span { overflow: hidden; text-overflow: ellipsis; }
   .mb { padding-left: .3rem; padding-right: 0; gap: .35rem; }
-  .link-list li > span { white-space: normal; text-align: right; }
+  .link-list li > span, .ul-all .link-list .ak-n { white-space: normal; text-align: right; }
 }
 /* tiles right under the band: a white corner between two coloured areas looks like a fault */
 @media (max-width: 900px) { body:has(.page > .kpi-wrap:first-child) .band:not(.band-tabs)::after { display: none; } }
