@@ -6,8 +6,8 @@ from ..section import Section
 
 
 def _routers() -> list:
-    from . import web
-    return [web.pages]
+    from . import odber, web
+    return [web.pages, odber.pages]
 
 
 def _front():

@@ -77,4 +77,5 @@ Většinu úloh spouští sám plánovač a jdou pustit i tlačítkem v `/admin/
 | `petka mista-doplnky [--jen jen]` | doplní otevírací doby místům, která je v OSM nemají (All The Places, weby míst, vlastní seznam sekce.mista.hodiny) |
 | `petka okoli-update` | stáhne spádové školy podle adres (`sekce.okoli.skoly`) |
 | `petka muj-prehled-push` | pošle upozornění do prohlížečů: co je od minula nového v ulicích, které si lidé vybrali |
+| `petka muj-prehled-email` | pošle ranní souhrn e-mailem těm, pro které je v jejich ulicích něco nového |
 | `petka muj-prehled-vapid` | vypíše nový pár klíčů VAPID pro upozornění v prohlížeči |

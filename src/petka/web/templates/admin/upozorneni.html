@@ -1,0 +1,50 @@
+{#- How Můj přehled reaches people (petka.web.upozorneni). -#}
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% block title %}Upozornění – administrace{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow"><link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% macro pole(k, nazev, popis='', typ='text', v=None) %}<div class="adm-pole"><label for="u-{{ k }}">{{ nazev }}</label><input id="u-{{ k }}" name="{{ k }}" type="{{ typ }}" value="{{ f[k] if v is none else v }}"{% if popis %} aria-describedby="u-{{ k }}-p"{% endif %} autocomplete="off"{% for a, b in kwargs.items() %} {{ a }}="{{ b }}"{% endfor %}>{% if popis %}<small id="u-{{ k }}-p">{{ popis }}</small>{% endif %}</div>{% endmacro %}
+{% block main %}
+<section class="adm">
+  {{ nav("upozorneni") }}
+  <h1>Upozornění</h1>
+  <p class="adm-note">Jak se lidem ozve jejich <a href="/muj-prehled">Můj přehled</a>. Výpadky chodí do půl hodiny, ostatní jednou ráno, mezi 21. a 7. hodinou nic.</p>
+  {% if zprava %}<p class="adm-box" role="status">{{ zprava }}</p>{% endif %}
+  {% for ch in chybne %}<p class="adm-box adm-err" role="alert">{{ ch }}</p>{% endfor %}
+
+  <h2>Do telefonu a počítače</h2>
+  <form method="post" action="/admin/upozorneni" class="adm-form">
+    {% if push %}<p><b>Zapnuté.</b> {% if stav %}Odebírá {{ stav.push }} {{ cl_plural(stav.push, 'zařízení', 'zařízení', 'zařízení') }}{% if stav.push_kdy %}, poslední zpráva odešla {{ stav.push_kdy|kdy }}{% endif %}.{% endif %}</p>
+    <div class="adm-bar"><button type="submit" name="co" value="push-vypnout" class="adm-druhe">Vypnout</button></div>
+    {% else %}<p><b>Vypnuté.</b> Zapnutím se vytvoří klíče, nic dalšího nastavovat nemusíte. Je to zdarma.</p>
+    <div class="adm-bar"><button type="submit" name="co" value="push-zapnout">Zapnout upozornění</button></div>{% endif %}
+    <p class="adm-note">Upozornění patří k adrese <b>{{ url }}</b>. Když se doména změní, musí si je lidé zapnout znovu, proto je veřejně nabízejte až na konečné adrese.{% if push_env %} Klíče jsou v souboru .env na serveru.{% endif %}</p>
+  </form>
+
+  <h2>Ranní souhrn e-mailem</h2>
+  {% if chybi %}<p class="adm-box">Než e-maily zapnete, vyplňte v <a href="/admin/konfigurace">Konfiguraci</a>: {{ chybi|join(' a ') }}. Lidé musí vědět, kdo jejich adresu má.</p>{% endif %}
+  <form method="post" action="/admin/upozorneni" class="adm-form"><input type="hidden" name="otisk" value="{{ otisk }}">
+    <p><b>{{ 'Zapnutý.' if bezi else 'Vypnutý.' }}</b> {% if stav %}Odebírá {{ stav.email }} {{ cl_plural(stav.email, 'adresa', 'adresy', 'adres') }}{% if stav.ceka %}, {{ stav.ceka }} {{ cl_plural(stav.ceka, 'čeká', 'čekají', 'čeká') }} na potvrzení{% endif %}{% if stav.email_kdy %}, naposledy odešel {{ stav.email_kdy|kdy }}{% endif %}.{% endif %}</p>
+    <div class="adm-pole-2">
+      {{ pole("server", "Poštovní server", "Dá vám ho služba na rozesílání nebo správce pošty.", placeholder="smtp-relay.brevo.com") }}
+      {{ pole("port", "Port", typ="number", min=1, max=65535) }}
+      <div class="adm-pole"><label for="u-sifrovani">Šifrování</label><select id="u-sifrovani" name="sifrovani">{% for k, n in SIFROVANI.items() %}<option value="{{ k }}"{% if f.sifrovani == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      {{ pole("uzivatel", "Přihlašovací jméno") }}
+      <div class="adm-pole"><label for="u-heslo">Heslo nebo klíč</label><input id="u-heslo" name="heslo" type="password" autocomplete="new-password"{% if heslo_env %} disabled{% endif %} aria-describedby="u-heslo-p" placeholder="{{ 'uložené, změníte ho napsáním nového' if ma_heslo else '' }}"><small id="u-heslo-p">{% if heslo_env %}Je v souboru .env na serveru.{% else %}Uloží se do databáze, ne do konfigurace ani do záloh, a už se neukáže.{% endif %}</small></div>
+      {{ pole("odesilatel", "Adresa odesílatele", "Na doméně, za kterou smíte posílat.", placeholder="prehled@vase-domena.cz") }}
+      {{ pole("kdo", "Kdo e-maily rozesílá", "Napíše se do Ochrany osobních údajů, např. „společnost Brevo (Francie)“ nebo „poštovní server města“.") }}
+    </div>
+    <div class="adm-pole adm-volba"><label for="u-zapnuto"><input type="checkbox" id="u-zapnuto" name="zapnuto" value="1"{% if f.zapnuto %} checked{% endif %}> Nabízet souhrn e-mailem</label></div>
+    <div class="adm-bar"><button type="submit" name="co" value="ulozit">Uložit</button> <small>Začne platit po tlačítku Použít změny.</small></div>
+    <div class="adm-zkouska"><div class="adm-pole"><label for="u-komu">Zkušební e-mail na adresu</label><input id="u-komu" name="komu" type="email" value="{{ f.komu or '' }}" autocomplete="email"></div>
+      <button type="submit" name="co" value="zkouska" class="adm-druhe">Poslat zkoušku</button></div>
+    <details><summary>Aby e-maily nekončily ve spamu</summary>
+      <p>Doména odesílatele potřebuje tři záznamy DNS: <b>SPF</b> (kdo za ni smí posílat), <b>DKIM</b> (podpis zpráv) a <b>DMARC</b>. Přesné hodnoty ukáže služba na rozesílání, vkládají se tam, kde spravujete doménu. Server portálu sám e-maily nerozesílá, vždy jde přes poštovní server z formuláře.</p></details>
+  </form>
+
+  <h2>Smazat odběratele</h2>
+  <p class="adm-note">Kdo co sleduje, tu nevidíte. Když vás někdo požádá o výmaz, napište jeho adresu a smaže se i s výběrem.</p>
+  <form method="post" action="/admin/upozorneni" class="adm-form adm-zkouska"><div class="adm-pole"><label for="u-adresa">E-mail</label><input id="u-adresa" name="adresa" type="email" required autocomplete="off"></div>
+    <button type="submit" name="co" value="smazat" class="adm-druhe">Smazat adresu</button></form>
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{#- A link from an e-mail of Můj přehled (petka.ulice.odber): confirm, change, leave. What changes something is a button. -#}
+{% from "_portal.html" import band %}
+{% set NADPIS = {'potvrdit': 'Potvrďte ranní souhrn', 'hotovo': 'Hotovo, budeme posílat', 'sprava': 'Váš ranní souhrn', 'zmeneno': 'Výběr je změněný', 'zrusit': 'Odhlásit ranní souhrn?', 'zruseno': 'Odhlášeno', 'neplati': 'Odkaz už neplatí'} %}
+{% block title %}{{ NADPIS[stav] }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block hero %}{{ band(NADPIS[stav], 'Můj přehled e-mailem') }}{% endblock %}
+{% block main %}
+<div class="prose">
+{% if stav == 'neplati' %}
+  <p>Potvrzovací odkaz platí dva dny a jen jednou, po odhlášení přestanou platit i ostatní. Když už souhrn dostáváte, změníte ho odkazem v posledním e-mailu. Jinak si ho zadejte znovu.</p>
+  <p><a class="btn" href="/muj-prehled">Otevřít Můj přehled</a></p>
+{% elif stav == 'zruseno' %}
+  <p>Vaši adresu i výběr jsme smazali. Žádný další e-mail nepřijde.</p>
+  <p><a href="/muj-prehled">Zpět na Můj přehled</a></p>
+{% else %}
+  {% set token = r.ceka_token if stav == 'potvrdit' else r.token %}
+  {% if stav == 'hotovo' %}<p>První souhrn přijde ráno po sedmé, až bude ve vašem výběru něco nového. V každém e-mailu je odkaz na změnu a odhlášení.</p>
+  {% elif stav == 'zmeneno' %}<p>Od zítřka chodí souhrn podle nového výběru.</p>{% endif %}
+  <dl class="mp-vyber"><div><dt>Adresa</dt><dd>{{ r.email }}</dd></div>{% if streets %}<div><dt>Ulice</dt><dd>{% for n, s in streets %}<a href="/verejny-prostor/ulice/{{ s }}">{{ n }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd></div>{% endif %}
+    <div><dt>Co</dt><dd>{{ druhy|map(attribute=1)|join(', ') }}</dd></div></dl>
+  {% if stav == 'potvrdit' %}
+  <form method="post" action="/muj-prehled/e/{{ token }}/potvrdit"><button class="btn" type="submit">Potvrdit odběr</button></form>
+  <p class="note">Potvrzením souhlasíte, že adresu a výběr uložíme kvůli rozesílání tohoto souhrnu. Odhlášením je smažeme. <a href="/soukromi">Ochrana osobních údajů</a></p>
+  {% elif stav == 'zrusit' %}
+  <form method="post" action="/muj-prehled/e/{{ token }}/zrusit"><button class="btn" type="submit">Odhlásit a smazat adresu</button></form>
+  <p><a href="/muj-prehled/e/{{ token }}">Ne, jen změnit výběr</a></p>
+  {% else %}
+  <p><a class="btn" href="/muj-prehled?ulice={{ streets|map(attribute=1)|join(',') }}&co={{ druhy|map(attribute=0)|join(',') }}&odber={{ token }}">Změnit výběr</a></p>
+  <p><a href="/muj-prehled/e/{{ token }}/zrusit">Odhlásit</a></p>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

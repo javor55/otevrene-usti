@@ -72,7 +72,8 @@ nepište: konfigurace je vidět v /admin a v historii verzí.
 | `SENTRY_DSN` | ne | hlášení chyb (Sentry / GlitchTip) | chyby jen v logu |
 | `NTFY_URL`, `NTFY_TOKEN` | ne | upozornění na selhané úlohy (ntfy) | jen v logu a v tabulce `beh` |
 | `KUMA_PUSH_URL` | ne | „jsem naživu“ pro Uptime Kuma | |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | ne | upozornění v prohlížeči (Můj přehled); vytvoří `docker compose run --rm web petka muj-prehled-vapid` | upozornění nejsou |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | ne | klíče upozornění v prohlížeči; obvykle nejsou potřeba, vytvoří je tlačítko v `/admin/upozorneni` | platí klíče z administrace |
+| `SMTP_HESLO` | ne | heslo poštovního serveru pro ranní souhrn; obvykle se píše v `/admin/upozorneni` | platí heslo z administrace |
 | `PORT` | ne | port webu bez HTTPS sestavy (výchozí 8080) | |
 
 <details><summary>Další proměnné, které obvykle měnit nepotřebujete</summary>
@@ -373,6 +374,7 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
 - **Jazykový model** (tamtéž nahoře): služba, modely, spotřeba za 30 dní a hláška, když služba nejede. Klíč se nastavuje jen v
   `.env`, na webu není vidět. *Na zkoušku* jsou úlohy, které se samy nespouštějí: dotaz na model, pár karet, dvě jednání.
 - **Novinky ze vzoru** (`/admin/konfigurace/vzor`): po aktualizaci portálu ukáže části vzorové konfigurace města, které ta vaše nemá nebo má jinak, a vybrané doplní.
+- **Upozornění** (`/admin/upozorneni`): zapne upozornění Mého přehledu do telefonu a ranní souhrn e-mailem, viz [Upozornění a e-maily](#upozornění-a-e-maily).
 - **Prohlášení** (`/admin/prohlaseni`): text patičky, popis webu, „Kdo za tím stojí“ a poznámka u hlášení chyb; ke vložení jsou tu vzory.
 - **Vzhled** (`/admin/vzhled`): barvy, písmo, tvar záhlaví a vlastní logo s náhledem. Když je pro město připravený vzhled ve vzoru, převezme ho jedním
   tlačítkem. Nahrané soubory jsou ve složce `znacka` vedle konfigurace a jsou i v záloze.
@@ -386,6 +388,24 @@ vrátit. Proměnné `${…}`, které na serveru chybí, vypíše jako varování
   `dc up -d web`.
 - **Špatné pokusy:** po pěti z jedné adresy (nebo stu ze všech dohromady) se dá další zkusit až po
   15 minutách. Kdo je přihlášený, pracuje dál. Hned to uvolní `dc restart web`.
+
+### Upozornění a e-maily
+
+Obojí se nastavuje v `/admin/upozorneni`, bez terminálu.
+
+**Do telefonu a počítače.** Tlačítko Zapnout vytvoří klíče a uloží je do databáze. Doručují to Google, Apple, Mozilla a Microsoft zdarma. Server k nim musí
+smět ven (HTTPS). Odběry patří k doméně: po její změně si je lidé musí zapnout znovu. Na iPhonu si člověk nejdřív přidá portál na plochu.
+
+**Ranní souhrn e-mailem.** Potřebuje poštovní server: službu na rozesílání, nebo server města.
+
+1. V Konfiguraci vyplňte správce osobních údajů a kontaktní e-mail. Bez nich portál adresy sbírat nezačne.
+2. U domény odesílatele nastavte záznamy SPF, DKIM a DMARC, hodnoty ukáže služba.
+3. V `/admin/upozorneni` vyplňte server, port, jméno, heslo a adresu odesílatele a pošlete si zkušební e-mail. Heslo se uloží do databáze, ne do
+   konfigurace ani do záloh, takže po obnově ze zálohy ho zadejte znovu.
+4. Zaškrtněte *Nabízet souhrn e-mailem*, uložte a použijte změny.
+
+Adresa začne platit, až ji člověk potvrdí z e-mailu. Když rozesílací služba dovolí jen určitý počet zpráv denně, zbylé odejdou druhý den; přednost má,
+kdo čekal nejdéle. Na výmaz adresy na požádání je v administraci pole.
 
 **Zálohy.** Portál se zálohuje sám každý den ve 2:30 (úloha `zaloha`) a v `/admin/zalohy` jsou poslední zálohy ke stažení
 i tlačítko **Zálohovat teď**. V jednom souboru je databáze, data (hotové karty a usnesení, za které se platilo modelu) a

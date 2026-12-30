@@ -759,3 +759,24 @@ v bodech přebíjela nastavení lidí, kteří hůř vidí. Tlačítka na telefo
 Zpráva, kterou město označí budoucím datem, je v Novinkách u dne, kdy přišla. Dřív by stála nahoře až do toho data.
 
 **Zatím ne:** zkouška s odečítačem obrazovky a s lidmi, kteří ho používají. Automatická kontrola najde jen část překážek.
+
+## 56. Můj přehled: co se děje, co se chystá a co je nového
+
+**Co:** Stránka po výběru ulic ukazuje tři věci: **Právě teď** (výpadky a uzavírky), **Co vás čeká** (odstávky, lhůty, akce a uzavírky na 30 dní) a **Co je
+nového**. Vedle je, jak si je nechat posílat:
+- **Upozornění do telefonu a počítače.** Výpadek, který běží nebo začne do 24 hodin, do půl hodiny, ostatní jednou ráno. Den před odstávkou připomínka.
+  Mezi 21. a 7. hodinou nic.
+- **Ranní souhrn e-mailem** (`petka.ulice.odbery`), jen když je v něm co číst. Adresa platí až po potvrzení, každý e-mail má odkaz na změnu a odhlášení.
+- **RSS** zůstává pro čtečky.
+
+Kromě ulic jde sledovat i novinky z celého města. Obojí se zapíná v `/admin/upozorneni`, klíče vytvoří tlačítko a poštu jde předem vyzkoušet.
+
+**Proč:** Dřív byla stránka nastavením odběru a co se v ulici děje, neukázala. Upozornění navíc šla zapnout jen z terminálu, takže je nikdo neměl. E-mail je pro ty,
+kdo upozornění v prohlížeči nechtějí nebo nemůžou: na iPhonu si k nim člověk musí portál přidat na plochu.
+
+**Jak je to s údaji:** U upozornění se ukládá adresa prohlížeče, u souhrnu e-mail, k tomu výběr a co už bylo posláno. Odhlášením se vše maže. Kdo zadá cizí adresu, nic
+nezmění, dokud to její majitel nepotvrdí. Odkaz z e-mailu sám nic neprovede, potvrzuje se tlačítkem, protože odkazy v poště otevírají i antiviry. Otevření ani
+klepnutí se neměří. Správce vidí jen počty.
+
+**Zatím ne:** WhatsApp a SMS. Platí se za každou zprávu a portál by musel ukládat telefonní čísla. Čtení odražených e-mailů: adresa se smaže, až když ji server
+pětkrát po sobě odmítne rovnou při odeslání.

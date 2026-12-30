@@ -160,8 +160,8 @@ def make(tasks, hlidac=False):
 def test_due_tasks_start_as_their_own_runs():
     tasks = ulohy.sestavit(cfg(), ALL)
     s, started = make(tasks, hlidac=True)
-    assert set(s.tick(dt.datetime(2026, 12, 19, 10, 30, tzinfo=PRAHA))) == {"doprava", "hlidac", "zdroj-deska"}
-    assert sorted(a for a, _ in started) == [["beh", "doprava"], ["beh", "zdroj-deska"], ["hlidac"]]
+    assert set(s.tick(dt.datetime(2026, 12, 19, 10, 30, tzinfo=PRAHA))) == {"doprava", "hlidac", "muj-prehled-push", "zdroj-deska"}
+    assert sorted(a for a, _ in started) == [["beh", "doprava"], ["beh", "muj-prehled-push"], ["beh", "zdroj-deska"], ["hlidac"]]
     assert s.tick(dt.datetime(2026, 12, 19, 10, 31, tzinfo=PRAHA)) == []
 
 

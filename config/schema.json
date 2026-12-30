@@ -800,7 +800,19 @@
             "hledani": "",
             "chyby": "",
             "chyby_dny": null,
+            "posta": "",
             "platnost": null
+          }
+        },
+        "posta": {
+          "$ref": "#/$defs/Posta",
+          "default": {
+            "zapnuto": false,
+            "server": "",
+            "port": 587,
+            "sifrovani": "starttls",
+            "uzivatel": "",
+            "odesilatel": ""
           }
         },
         "pristupnost": {
@@ -825,6 +837,56 @@
         "url"
       ],
       "title": "Portal",
+      "type": "object"
+    },
+    "Posta": {
+      "additionalProperties": false,
+      "description": "The mail server Můj přehled sends through (/admin/upozorneni). The password is never here.",
+      "properties": {
+        "zapnuto": {
+          "default": false,
+          "description": "Nabízet na Mém přehledu souhrn e-mailem a posílat ho.",
+          "title": "Zapnuto",
+          "type": "boolean"
+        },
+        "server": {
+          "default": "",
+          "description": "Poštovní server, např. „smtp-relay.brevo.com“.",
+          "title": "Server",
+          "type": "string"
+        },
+        "port": {
+          "default": 587,
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        },
+        "sifrovani": {
+          "default": "starttls",
+          "description": "`starttls` (port 587), `tls` (port 465), `bez` jen pro server ve vlastní síti bez přihlášení.",
+          "enum": [
+            "starttls",
+            "tls",
+            "bez"
+          ],
+          "title": "Sifrovani",
+          "type": "string"
+        },
+        "uzivatel": {
+          "default": "",
+          "description": "Přihlašovací jméno k serveru. Heslo je v administraci nebo v proměnné SMTP_HESLO, nikdy tady.",
+          "title": "Uzivatel",
+          "type": "string"
+        },
+        "odesilatel": {
+          "default": "",
+          "description": "Adresa, ze které e-maily chodí, např. „prehled@otevreneusti.cz“.",
+          "title": "Odesilatel",
+          "type": "string"
+        }
+      },
+      "title": "Posta",
       "type": "object"
     },
     "Pristupnost": {
@@ -1013,6 +1075,12 @@
           "default": null,
           "description": "Po kolika dnech se hlášení chyb mažou.",
           "title": "Chyby Dny"
+        },
+        "posta": {
+          "default": "",
+          "description": "Kdo rozesílá e-maily Mého přehledu, např. „společnost Brevo (Francie)“ nebo „poštovní server města“.",
+          "title": "Posta",
+          "type": "string"
         },
         "platnost": {
           "anyOf": [

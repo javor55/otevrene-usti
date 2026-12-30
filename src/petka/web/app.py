@@ -89,6 +89,8 @@ from .vzhled import router as _vzhled      # noqa: E402  (colours, typeface, own
 app.include_router(_vzhled)
 from .prohlaseni import router as _prohlaseni      # noqa: E402  (who stands behind the portal, the footer)
 app.include_router(_prohlaseni)
+from .upozorneni import router as _upozorneni      # noqa: E402  (how Můj přehled reaches people)
+app.include_router(_upozorneni)
 from ..ohlasy import pages as _ohlasy         # noqa: E402  („Něco je tu špatně“)
 app.include_router(_ohlasy)
 from ..hledani import pages as _hledani       # noqa: E402  (one search over every section)

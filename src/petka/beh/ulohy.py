@@ -52,7 +52,8 @@ VSECHNY = [
     Uloha("rozpocet", ["rozpocet-update"], "Rozpočet", D + 2 * H, rozvrh="41 5 * * *"),
     Uloha("ulice", ["ulice-update"], "Ulice a obvody", 32 * D, rozvrh="47 3 2 * *"),
     Uloha("okoli", ["okoli-update"], "Spádové školy", 32 * D, rozvrh="53 3 3 * *"),
-    Uloha("muj-prehled-push", ["muj-prehled-push"], "Můj přehled – upozornění", 12 * H, rozvrh="7 7-21 * * *"),
+    Uloha("muj-prehled-push", ["muj-prehled-push"], "Můj přehled – upozornění", 13 * H, rozvrh="*/15 7-20 * * *"),
+    Uloha("muj-prehled-email", ["muj-prehled-email"], "Můj přehled – ranní e-mail", D + 2 * H, rozvrh="12 7 * * *"),
 ]
 
 # Only on request, from /admin/ulohy: trials before something big is let loose, and parts of a task.

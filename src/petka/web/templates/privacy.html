@@ -25,6 +25,7 @@
 {% if SECTION_ON('ulice') %}<h2>Můj přehled</h2>
 <p>Odkaz pro čtečku RSS a kalendář obsahují jen vybrané ulice. Nic z toho neukládáme.</p>
 {% if nas.push %}<p>Když zapnete upozornění, uložíme adresu, přes kterou vašemu prohlížeči posílá zprávy jeho poskytovatel (Google, Apple, Mozilla nebo Microsoft), její šifrovací klíče a vybrané ulice a druhy zpráv. Jméno, e-mail ani IP adresu nepotřebujeme. Text upozornění jde přes službu poskytovatele prohlížeče zašifrovaný. Když upozornění vypnete nebo je v prohlížeči zakážete, údaje smažeme. Zpracováváme je na základě vašeho souhlasu (čl. 6 odst. 1 písm. a GDPR), který zapnutím upozornění dáváte.</p>{% endif %}
+{% if nas.email %}<p>Když si zadáte ranní souhrn e-mailem, uložíme vaši adresu, vybrané ulice a druhy zpráv a seznam toho, co jsme vám už poslali. Použijeme je jen k rozesílání tohoto souhrnu, na základě vašeho souhlasu (čl. 6 odst. 1 písm. a GDPR), který dáváte potvrzením z e-mailu. {% if s.posta %}E-maily rozesílá {{ s.posta }}, která k tomu vaši adresu a text zprávy dostane.{% endif %} Neměříme, jestli jste e-mail otevřeli nebo na co jste klepli. Odhlásíte se odkazem v každém e-mailu a tím vše smažeme. Nepotvrzenou adresu mažeme do dvou dnů. V zálohách portálu může smazaná adresa zůstat ještě několik týdnů.</p>{% endif %}
 {% endif %}
 
 {% if SECTION_ON('usneseni') %}<h2>Údaje v datech o usneseních</h2>

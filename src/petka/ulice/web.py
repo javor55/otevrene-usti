@@ -7,13 +7,14 @@
 """
 
 import datetime as dt
+import re
 from urllib.parse import quote_plus
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Body, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi import APIRouter, BackgroundTasks, Body, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from .. import config, db, nav, obvody
+from .. import config, db, nav, obvody, posta
 from ..sections import enabled as SECTION_ON
 from ..spolecne import slova as cw
 from ..usneseni import queries as uq
@@ -309,7 +310,7 @@ def _safe(f, *args):
         return None
 
 
-# --- Upozornění: what is new in the streets one follows (RSS now, web push later) --------------
+# --- Můj přehled: what is going on and new in the streets one follows (the e-mail: petka.ulice.odber) ---
 
 def _sources(obvod: str) -> "feed.Sources":
     return feed.sources(obvod)
@@ -319,14 +320,18 @@ def _picked(request: Request, ulice: list[str], co: list[str]) -> tuple[list[tup
     names = _names(request.state.obvod.id)
     slugs = [s for s in dict.fromkeys(x for v in ulice for x in v.split(",")) if s in names]
     valid = [k for k, _, _ in feed.KINDS]
-    kinds = [k for k in dict.fromkeys(x for v in co for x in v.split(",")) if k in valid] or [k for k in valid if k not in feed.OPT_IN]
+    chce = {x for v in co for x in v.split(",")}
+    kinds = [k for k in valid if k in chce] or [k for k in valid if k not in feed.OPT_IN]
     return [(names[s], s) for s in slugs], kinds
 
 
+def _vychozi(kinds: list[str]) -> bool:
+    return set(kinds) == {k for k, _, _ in feed.KINDS} - feed.OPT_IN
+
+
 def _feed_url(streets: list[tuple[str, str]], kinds: list[str]) -> str:
-    every = set(kinds) == {k for k, _, _ in feed.KINDS} - feed.OPT_IN
     return (_origin() + "/muj-prehled/rss.xml?ulice=" + ",".join(s for _, s in streets)
-            + ("" if every else "&co=" + ",".join(kinds)))
+            + ("" if _vychozi(kinds) else "&co=" + ",".join(kinds)))
 
 
 def _origin() -> str:
@@ -334,27 +339,13 @@ def _origin() -> str:
     return os.environ.get("PUBLIC_URL", config.get().portal.url).rstrip("/")
 
 
-def _preview(obvod: str, streets: list[tuple[str, str]], kinds: list[str]) -> dict:
-    """The page's preview (the chosen kinds' events of the last PREVIEW days, all of them: the box
-    scrolls) and how many events of each kind the streets had in the same days."""
-    if not streets:
-        return {"rows": [], "counts": {}}
-    now = dt.datetime.now(feed.TZ)
-    every = feed.events(streets, _sources(obvod), now)
-    counts = {k: sum(1 for e in every if feed.GROUP[e.kind] == k and e.at >= now - dt.timedelta(days=feed.PREVIEW))
-              for k, _, _ in feed.KINDS}
-    since = now - dt.timedelta(days=feed.PREVIEW)
-    rows = [{"date": q.dm(e.at.date()), "head": e.head, "sub": e.sub, "status": e.status[0], "cls": e.status[1],
-             "href": e.path} for e in every if feed.GROUP[e.kind] in kinds and e.at >= since]
-    return {"rows": rows, "counts": counts}
-
-
 @pages.get("/muj-prehled", response_class=HTMLResponse)
 def follow(request: Request, ulice: list[str] = Query(default=[]), co: list[str] = Query(default=[]),
-           pridat: str = "", odebrat: str = ""):
-    """Upozornění: pick streets and what to hear about; the preview of the feed, and two ways
-    to get it (browser notifications with JS, the RSS address). Without
-    JS the form comes back here (pridat= adds a street, odebrat= drops one)."""
+           pridat: str = "", odebrat: str = "", stav: str = "", odber: str = ""):
+    """Můj přehled: what is going on, ahead and new in the chosen streets, and three ways to hear about it (notifications
+    with JS, a morning e-mail, RSS). Without JS the form comes back here (pridat= adds a street, odebrat= drops one); with it the
+    script asks for this page again and takes its middle. `odber`: the token of an e-mail whose choice is being changed."""
+    from . import prehled
     obvod = request.state.obvod.id
     names = _names(obvod)
     streets, kinds = _picked(request, ulice, co)
@@ -366,18 +357,17 @@ def follow(request: Request, ulice: list[str] = Query(default=[]), co: list[str]
             streets.append((names[hits[0]], hits[0]))
         elif not hits:
             missing = pridat.strip()
+    now = dt.datetime.now(feed.TZ)
     return tpl.TemplateResponse(request, "ulice/upozorneni.html", {
         "names": names, "streets": streets, "kinds": kinds, "KINDS": feed.KINDS, "OPT_IN": feed.OPT_IN, "missing": missing,
-        "preview": _preview(obvod, streets, kinds), "vapid": push.public_key(),
-        "feed_url": _feed_url(streets, kinds) if streets else None})
+        "mp": prehled.sestav(obvod, streets, kinds, _sources(obvod), now), "vapid": push.public_key(), "emailem": posta.zapnuto(), "stav": stav,
+        "odber": odber if re.fullmatch(r"[\w-]{20,60}", odber) else None, "DRUHY": _druhy(), "VY_SLUZBY": vypadky_n.SLUZBY, "vy_kdy": vypadky_p.kdy, "dnes": now.date(),
+        "feed_url": _feed_url(streets, kinds) if streets or "mesto" in kinds else None}, headers={"Referrer-Policy": "no-referrer"} if odber else None)
 
 
-@pages.get("/muj-prehled/nahled.json", include_in_schema=False)
-def follow_preview(request: Request, ulice: list[str] = Query(default=[]), co: list[str] = Query(default=[])):
-    """The preview and the counts for the page's script, when the choice changes."""
-    streets, kinds = _picked(request, ulice, co)
-    out = _preview(request.state.obvod.id, streets, kinds)
-    return JSONResponse({**out, "feed": _feed_url(streets, kinds) if streets else None})
+def _druhy() -> dict:
+    from ..kalendar import nastaveni
+    return nastaveni.DRUHY
 
 
 def _subscription(body: dict) -> dict:
@@ -391,15 +381,20 @@ def _subscription(body: dict) -> dict:
 
 
 @pages.post("/muj-prehled/odber", include_in_schema=False)
-def follow_push(request: Request, body: dict = Body(...)):
+def follow_push(request: Request, tasks: BackgroundTasks, body: dict = Body(...)):
     """Turn the browser's notifications on, or change what it follows: {subscription, ulice, co}."""
     sub = _subscription(body)
     streets, kinds = _picked(request, [",".join(body.get("ulice") or [])], [",".join(body.get("co") or [])])
-    if not streets:
+    if not streets and "mesto" not in kinds:
         raise HTTPException(400, "Vyberte aspoň jednu ulici.")
+    if not (k := push.keys()):
+        raise HTTPException(404)
     obvod = request.state.obvod.id
     with db.pool().connection() as conn:
-        push.save(conn, sub, obvod, streets, kinds, _sources(obvod), dt.datetime.now(feed.TZ))
+        nove = not conn.execute("SELECT 1 FROM push_subscriptions WHERE endpoint = %s", (sub["endpoint"],)).fetchone()
+        ulozeno = push.save(conn, sub, obvod, streets, kinds, _sources(obvod), dt.datetime.now(feed.TZ))
+    if nove and ulozeno:
+        tasks.add_task(push.zkusebni, k, {"endpoint": sub["endpoint"], "keys": sub["keys"]}, _origin(), "/muj-prehled?ulice=" + ",".join(s for _, s in streets))
     return {"ok": True}
 
 
@@ -424,7 +419,7 @@ def unfollow_push(body: dict = Body(...)):
 def follow_rss(request: Request, ulice: list[str] = Query(default=[]), co: list[str] = Query(default=[])):
     """RSS of the chosen streets (?ulice=wolkerova,lexova) and kinds (?co=podnety,deska; all by default)."""
     streets, kinds = _picked(request, ulice, co)
-    if not streets:
+    if not streets and "mesto" not in kinds:
         raise HTTPException(404, "Vyberte aspoň jednu ulici: ?ulice=wolkerova")
     now = dt.datetime.now(feed.TZ)
     evs = feed.events(streets, _sources(request.state.obvod.id), now, set(kinds))

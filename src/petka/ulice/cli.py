@@ -26,41 +26,75 @@ def update(a) -> int:
     return 0
 
 
-def push(a) -> int:
-    """Send the browser notifications of Můj přehled (petka.ulice.push): what is new since the last run."""
-    import datetime as dt
+TICHO = (21, 7)         # nothing is sent between these hours, whatever the schedule says
 
+
+def _denni_doba(now) -> bool:
+    return TICHO[1] <= now.hour < TICHO[0]
+
+
+def _jmena(obvod: str) -> dict[str, str]:
+    from . import streets
+    return {s.slug: s.name for s in streets.streets(obvod).values()}
+
+
+def _posilej(uloha: str, krok: str, run) -> int:
     from .. import jobs as runner
-    from . import feed, push as p, streets
-    from .web import _origin
-    k = p.keys()
-    if k is None:
-        print(json.dumps({"skipped": "VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY not set", "failures": []}))
-        return 0
-    send = p.webpush_sender(k)
-    names = lambda obvod: {s.slug: s.name for s in streets.streets(obvod).values()}
-    run = lambda conn, client: p.deliver(conn, send, feed.sources, names, _origin(), dt.datetime.now(feed.TZ))
-    report = runner.run("muj-prehled-push", "push", lambda conn, client: [runner.Unit(("push",), "push", run)])
+    report = runner.run(uloha, krok, lambda conn, client: [runner.Unit((krok,), krok, run)])
     print(json.dumps(report, ensure_ascii=False, default=str))
     return 1 if report["failures"] else 0
 
 
-def vapid(a) -> int:
-    """New VAPID keys for the secret (once; a new pair invalidates every subscription)."""
-    import base64
+def _nic(proc: str) -> int:
+    print(json.dumps({"skipped": proc, "failures": []}, ensure_ascii=False))
+    return 0
 
-    from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric import ec
-    key = ec.generate_private_key(ec.SECP256R1())
-    b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-    priv = b64(key.private_numbers().private_value.to_bytes(32, "big"))
-    pub = b64(key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
-    print(f"VAPID_PUBLIC_KEY={pub}\nVAPID_PRIVATE_KEY={priv}")
+
+def push(a) -> int:
+    """Send the browser notifications of Můj přehled (petka.ulice.push): what is new since the last run."""
+    import datetime as dt
+
+    from . import feed, push as p
+    from .web import _origin
+    now, k = dt.datetime.now(feed.TZ), p.keys()
+    if k is None:
+        return _nic("upozornění v prohlížeči jsou vypnutá (/admin/upozorneni)")
+    if not _denni_doba(now):
+        return _nic("v noci se neposílá")
+    send = p.webpush_sender(k)
+    return _posilej("muj-prehled-push", "push", lambda conn, client: p.deliver(conn, send, feed.sources, _jmena, _origin(), now, conn.commit))
+
+
+def email(a) -> int:
+    """Send the morning e-mail of Můj přehled (petka.ulice.odbery) to those who have something new."""
+    import datetime as dt
+
+    from .. import posta
+    from . import feed, odbery
+    from .web import _origin
+    now = dt.datetime.now(feed.TZ)
+    if not posta.zapnuto():
+        return _nic("e-maily jsou vypnuté (/admin/upozorneni)")
+    if not _denni_doba(now):
+        return _nic("v noci se neposílá")
+
+    def run(conn, client):
+        with posta.Schranka() as schranka:
+            return odbery.rozesli(conn, schranka.posli, feed.sources, _jmena, _origin(), now, conn.commit)
+    return _posilej("muj-prehled-email", "email", run)
+
+
+def vapid(a) -> int:
+    """New VAPID keys for `.env`; the button in /admin/upozorneni makes them without it."""
+    from .push import nove_klice
+    k = nove_klice()
+    print(f"VAPID_PUBLIC_KEY={k['vapid_public']}\nVAPID_PRIVATE_KEY={k['vapid_private']}")
     return 0
 
 
 COMMANDS = [
     Command("muj-prehled-push", "pošle upozornění do prohlížečů: co je od minula nového v ulicích, které si lidé vybrali", push),
+    Command("muj-prehled-email", "pošle ranní souhrn e-mailem těm, pro které je v jejich ulicích něco nového", email),
     Command("muj-prehled-vapid", "vypíše nový pár klíčů VAPID pro upozornění v prohlížeči", vapid),
     Command("ulice-update", "stáhne ulice města z RÚIAN, jen co chybí", update),
 ]

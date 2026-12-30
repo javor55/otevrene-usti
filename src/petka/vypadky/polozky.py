@@ -2,7 +2,8 @@
 
 From the sources of the kind `vypadek` (a company's page of faults and planned cuts) and from the notices of the
 board that announce a cut. An item: {id, sluzba, typ, cast (where, its heading), ulice [(name, slug or None)], domy, poznamka,
-od, do, cele_dny, stav, zdroje [(label, url)], zverejneno, overeno, sledovane}.
+od, do, cele_dny, stav, zdroje [(label, url)], zverejneno, overeno, sledovane, ids (of every place that posted it),
+vyhlaseno (when it was first posted: when it is news)}.
 
 `stav`: chysta (ahead), ted (now), po (the estimated end is over, but the company still lists it: nobody said the
 water runs again), konec (over). Companies leave a fault in their list for hours after its estimated end."""
@@ -124,7 +125,7 @@ def z_oznameni(n: dict, jmena: dict[str, str], casti: dict[str, str]) -> dict | 
     return {"id": n["id"], "sluzba": sluzba_z(vse), "typ": "plánovaná odstávka", "cast": cast_z(where, casti) or cast_z(obec and obec[1], casti), "kde": where or (obec and obec[1].strip()), "ulice": ulice,
             "domy": komu if re.search(r"\d", komu) else None, "poznamka": p.get("text") if od != do else f"{' a '.join(chybi).capitalize()} {'jsou' if len(chybi) > 1 or chybi == ['ulice'] else 'je'} v oznámení." if chybi else None,
             "od": cas.mistni(dt.datetime.combine(od, a)), "do": cas.mistni(dt.datetime.combine(do, b)), "cele_dny": kdy is None,
-            "zdroje": [(_deska(n), f"/radnice/uredni-deska/{n['id']}")], "zverejneno": None, "overeno": None, "sledovane": False,
+            "zdroje": [(_deska(n), f"/radnice/uredni-deska/{n['id']}")], "ids": (n["id"],), "vyhlaseno": cas.mistni(dt.datetime.combine(n["published"], dt.time(8))) if n.get("published") else None, "zverejneno": None, "overeno": None, "sledovane": False,
             "cisla": set(CISLO.findall(" ".join([n["title"], *(str(f.get("value")) for f in d.get("facts") or [])])))}
 
 
@@ -145,6 +146,7 @@ def ze_zaznamu(r: dict, z, jmena: dict[str, str], overeno: dt.datetime | None = 
             "cast": a.get("cast"), "kde": r["titulek"], "ulice": ulice,
             "domy": adresa[0].upper() + adresa[1:] if re.search(r"\d", bez) and len(adresa) < 400 else "Čísla domů jsou v příloze hlášení." if adresa != (r["adresa"] or "") else None,
             "poznamka": a.get("poznamka"), "od": od, "do": do, "cele_dny": cele, "zdroje": [(z.citace or z.nazev, r["url"] or z.stranka or z.stahovani.url)],
+            "ids": (f"{r['zdroj']}-{r['klic']}",), "vyhlaseno": cas.mistni(t) if (t := r["zverejneno"] or r.get("prvni")) else None,
             "zverejneno": cas.mistni(r["zverejneno"]) if r["zverejneno"] else None, "overeno": overeno, "sledovane": "havár" in typ.lower() or "poruch" in typ.lower(),
             "cisla": set()}
 
@@ -181,10 +183,12 @@ def spoj(rows: list[dict]) -> list[dict]:
             stejny["ulice"] = list(dict.fromkeys(stejny["ulice"] + r["ulice"]))
             stejny["zdroje"] += [z for z in r["zdroje"] if z not in stejny["zdroje"]]
             stejny["cisla"] |= r["cisla"]
+            stejny["ids"] += r.get("ids", ())
+            stejny["vyhlaseno"] = min((x for x in (stejny["vyhlaseno"], r.get("vyhlaseno")) if x), default=None)
             for k in ("cast", "domy", "poznamka"):
                 stejny[k] = stejny[k] or r[k]
         else:
-            out.append({**r, "zdroje": list(r["zdroje"]), "cisla": set(r["cisla"])})
+            out.append({**r, "zdroje": list(r["zdroje"]), "cisla": set(r["cisla"]), "ids": r.get("ids", ()), "vyhlaseno": r.get("vyhlaseno")})
     return out
 
 
@@ -259,7 +263,7 @@ def polozky(obvod: ObvodFilter, obvod_id: str, ted: dt.datetime | None = None) -
     out = []
     with db.pool().connection() as conn:
         oznameni = _oznameni(conn, obvod)
-        rows = conn.execute(f"""SELECT zdroj, klic, titulek, text, url, zverejneno, plati_od, plati_do, adresa, atributy FROM zaznamy
+        rows = conn.execute(f"""SELECT zdroj, klic, titulek, text, url, zverejneno, prvni, plati_od, plati_do, adresa, atributy FROM zaznamy
                                 WHERE stav = 'aktivni' AND zdroj = ANY(%s) AND (plati_do >= %s OR plati_do IS NULL AND plati_od >= %s) {kde}""", args).fetchall() if z_ else []
     c = casti() if oznameni else {}
     kdy = overeni() if rows else {}

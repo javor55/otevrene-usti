@@ -85,7 +85,8 @@ běží. Tabulku s kódem (`src/petka/beh/ulohy.py`) porovnává test `tests/tes
 | `rozpocet` | `41 5 * * *` | denně 5:41 | `rozpocet-update` | výkazy z Monitoru státní pokladny |
 | `ulice` | `47 3 2 * *` | 2. den v měsíci 3:47 | `ulice-update` | ulice a hranice z RÚIAN |
 | `okoli` | `53 3 3 * *` | 3. den v měsíci 3:53 | `okoli-update` | spádové školy podle adres |
-| `muj-prehled-push` | `7 7-21 * * *` | každou hodinu v :07 od 7 do 21 | `muj-prehled-push` | upozornění odběratelům Mého přehledu |
+| `muj-prehled-push` | `*/15 7-20 * * *` | každých 15 minut od 7 do 20:45 | `muj-prehled-push` | upozornění odběratelům Mého přehledu: výpadky hned, ostatní v prvním kole ráno |
+| `muj-prehled-email` | `12 7 * * *` | denně 7:12 | `muj-prehled-email` | ranní souhrn Mého přehledu e-mailem, jen komu je co poslat |
 | `hlidac` | `*/15 * * * *` | každých 15 minut | `hlidac` | ověří, že všechny úlohy proběhly |
 
 Každá úloha se zapíše do tabulky `beh`. Upozornění přijde podle pravidla úlohy (`ulohy.py`): po každém běhu, jen když něco

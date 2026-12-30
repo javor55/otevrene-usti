@@ -14,7 +14,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from markupsafe import Markup, escape
 
-from .. import config, llm, nav, obvody, texty
+from .. import config, llm, nav, obvody, posta, texty
 from ..spolecne import cas, slova
 from ..sections import ALL, ALL_BY_SLUG, SECTIONS, enabled
 from ..spolecne.barvy import hexa, rgb, smes, ztmav
@@ -135,9 +135,10 @@ def _soukromi() -> dict:
     """What this deployment really does with data (petka.web.templates privacy.html): from the
     environment, so that the page can't promise something else."""
     from ..ohlasy import DNU
+    from ..ulice.push import public_key as push_klic
     from .admin import token
     return {"ohlasy_dnu": DNU, "hlaseni": bool(os.environ.get("SENTRY_DSN")), "embed": bool(os.environ.get("EMBED_URL")),
-            "push": bool(os.environ.get("VAPID_PUBLIC_KEY")), "admin": bool(token())}
+            "push": bool(push_klic()), "email": posta.zapnuto(), "admin": bool(token())}
 
 
 from ..oznameni import aktualni as _oznameni   # noqa: E402

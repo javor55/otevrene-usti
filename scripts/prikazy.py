@@ -26,7 +26,7 @@ SKUPINY = {
     "Úřední deska": ("deska-update", "deska-auto", "deska-drafts", "deska-cekajici", "deska-publish", "deska-reject",
                      "deska-score", "deska-improve", "deska-load"),
     "Ostatní sekce": ("rozpocet-update", "rozpocet-kapitoly", "doprava-update", "ulice-update", "mista-update",
-                      "mista-doplnky", "okoli-update", "muj-prehled-push", "muj-prehled-vapid"),
+                      "mista-doplnky", "okoli-update", "muj-prehled-push", "muj-prehled-email", "muj-prehled-vapid"),
 }
 
 

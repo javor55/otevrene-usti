@@ -1,61 +1,105 @@
 {% extends "base.html" %}
+{#- Můj přehled (petka.ulice.prehled): the streets, what is going on in them, what is ahead and what is new; beside it how to
+    hear about it (petka.ulice.push, .odber) and what about. Without JS everything is one GET form back here: each street a hidden
+    field, × submits odebrat=, the field submits pridat=. The script takes it over and exchanges [data-up-obsah]. -#}
 {% block title %}Můj přehled{% endblock %}
-{% block description %}Vyberte ulice {{ obvod.v }} a co vás v nich zajímá: úřední deska, uzavírky, usnesení a zveřejněné záznamy. Upozornění v prohlížeči i RSS bez registrace.{% endblock %}
+{% block description %}Vyberte ulice {{ obvod.v }} a uvidíte, co se v nich děje, chystá a co je nového: výpadky, uzavírky, úřední deska i usnesení. S upozorněním do telefonu{% if emailem %} nebo e-mailem{% endif %}, bez registrace.{% endblock %}
 {% from "_portal.html" import band %}
-{% block hero %}{{ band('Můj přehled', 'Vyberte ulice a rozhodněte, co vás zajímá. Dáme vám vědět, když k něčemu dojde.') }}{% endblock %}
+{% from "vypadky/_vypadek.html" import ramecek with context %}
+{% from "kalendar/_radek.html" import radek %}
+{% block head %}{% if odber or stav %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block hero %}{{ band('Můj přehled', 'Co se děje, co se chystá a co je nového ve vašich ulicích.') }}{% endblock %}
+{% macro novinky(rows) %}<ol class="mbox-rows ul-rows mp-nove">
+  {%- for r in rows %}
+  <li><a href="{{ r.href }}"{% if not r.href.startswith('/') %} rel="noopener"{% endif %}><span class="pd-rd">{{ r.date }}</span><span class="pd-rt"><b>{{ r.head }}</b><span>{{ r.sub }}</span></span>{% if r.status %}<span class="st {{ r.cls }}">{{ r.status }}</span>{% endif %}</a></li>
+  {%- endfor %}
+</ol>{% endmacro %}
+{% set neco = streets or 'mesto' in kinds %}
+{% macro skryte() %}{% for n, s in streets %}<input type="hidden" name="ulice" value="{{ s }}">{% endfor %}{% for k in kinds %}<input type="hidden" name="co" value="{{ k }}">{% endfor %}{% endmacro %}
 {% block main %}
-{#- Without JS the two steps are one GET form back here: each street a hidden field, × submits
-    odebrat=, the field below submits pridat=. The script takes the same form over in place. -#}
 <div class="toast" role="status" aria-live="polite" data-up-saved hidden></div>
-<div class="up-grid" data-up>
-<div>
-  <form class="up-form" method="get" action="/muj-prehled" data-up-form>
-    <section class="up-sec" aria-labelledby="up-1">
-      <div class="step"><span class="step-n" aria-hidden="true">1</span><h2 id="up-1">Vyberte ulice</h2></div>
-      <p class="step-sub">Kde bydlíte, parkujete nebo chodíte s dětmi na hřiště.</p>
-      {% if missing %}<p class="up-miss" role="status">Ulici „{{ missing }}“ {{ 'v obvodu'|jednotka }} nemáme, nebo jich odpovídá víc. Zkuste přesný název.</p>{% endif %}
-      <ul class="toks" data-up-toks>
-        {%- for n, s in streets %}<li class="tok"><input type="hidden" name="ulice" value="{{ s }}">{{ n }}<button type="submit" name="odebrat" value="{{ s }}" aria-label="Odebrat {{ n }}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></li>{% endfor -%}
-      </ul>
-      <label class="sr" for="up-add">Přidat ulici</label>
-      <input id="up-add" class="chip-add" name="pridat" type="search" list="up-streets" data-combo autocomplete="off" placeholder="+ přidat ulici">
-      <datalist id="up-streets">{% for s, n in names.items() %}<option value="{{ n }}" data-slug="{{ s }}"></option>{% endfor %}</datalist>
-    </section>
-
-    <section class="up-sec" aria-labelledby="up-2">
-      <div class="step"><span class="step-n" aria-hidden="true">2</span><h2 id="up-2">Co vás zajímá?</h2></div>
-      <p class="step-sub">Vyberte, jaké informace vás zajímají. Číslo vpravo ukazuje, kolik takových zpráv z vašich ulic přišlo za poslední dva měsíce.</p>
-      <ul class="kinds">
-        {%- for k, label, about in KINDS %}
-        <li><label><input type="checkbox" name="co" value="{{ k }}"{% if k in kinds %} checked{% endif %}{% if k in OPT_IN %} data-optin{% endif %}><span><b>{{ label }}</b><span>{{ about }}</span></span><em data-up-count="{{ k }}"{% if not streets %} hidden{% endif %}>{{ preview.counts.get(k, 0) }}</em></label></li>
-        {%- endfor %}
-      </ul>
-      <button class="btn btn-o up-apply" type="submit" data-up-apply>Upravit výběr</button>
-    </section>
+<div data-up{% if odber %} data-odber="{{ odber }}"{% endif %}>
+  <form class="mp-ulice" id="up-form" method="get" action="/muj-prehled" data-up-form>
+    {% if odber %}<input type="hidden" name="odber" value="{{ odber }}">{% endif %}
+    {#- Enter in the field presses the form's first button: this one, not the × of the first street -#}
+    <button class="sr" type="submit" tabindex="-1" aria-hidden="true">Přidat</button>
+    <h2 id="up-1">Vaše ulice</h2>
+    {% if missing %}<p class="up-miss" role="status">Ulici „{{ missing }}“ {{ 'v obvodu'|jednotka }} nemáme, nebo jich odpovídá víc. Zkuste přesný název.</p>{% endif %}
+    <ul class="toks" data-up-toks aria-labelledby="up-1">
+      {%- for n, s in streets %}<li class="tok"><input type="hidden" name="ulice" value="{{ s }}"><a href="/verejny-prostor/ulice/{{ s }}">{{ n }}</a><button type="submit" name="odebrat" value="{{ s }}" aria-label="Odebrat {{ n }}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></li>{% endfor -%}
+    </ul>
+    <div class="mp-pridat"><label class="sr" for="up-add">Přidat ulici</label>
+      <input id="up-add" name="pridat" type="search" list="up-streets" data-combo autocomplete="off" placeholder="{{ 'Přidat další ulici' if streets else 'Napište ulici, třeba ' ~ PORTAL.priklad_ulice }}">
+      <button class="btn" type="submit">Přidat</button></div>
+    <datalist id="up-streets">{% for s, n in names.items() %}<option value="{{ n }}" data-slug="{{ s }}"></option>{% endfor %}</datalist>
   </form>
 
-  <section class="up-sec" aria-labelledby="up-3">
-    <div class="step"><span class="step-n" aria-hidden="true">3</span><h2 id="up-3">Jak vám máme dát vědět?</h2></div>
-    <p class="step-sub">Vyberte jednu cestu, nebo klidně všechny.</p>
-    <p class="up-none" data-up-none{% if streets %} hidden{% endif %}>Nejdřív vyberte aspoň jednu ulici.</p>
-    <ul class="ways" data-up-ways{% if not streets %} hidden{% endif %}>
-      {%- if vapid %}
-      <li data-up-push data-portal="{{ SITE_NAME }}" data-vapid="{{ vapid }}" hidden><span><b>Upozornění na mobil a počítač <span class="rec">doporučujeme</span></b><span>Zpráva vám přijde jako upozornění, i když portál zrovna nemáte otevřený. Nic se neinstaluje. Na iPhonu si nejdřív přidejte portál na plochu.</span></span><button class="btn" type="button" data-up-push-btn>Zapnout</button><p class="up-push-st" data-up-push-st role="status" hidden></p></li>
-      {%- endif %}
-      <li><span><b>Čtečka RSS</b><span>Pro ty, kdo čtou zprávy ve čtečce (Feedly, Inoreader). Pokud nevíte, co to je, tuhle možnost přeskočte.</span></span><button class="btn btn-o" type="button" data-copy="{{ feed_url or '' }}" data-up-rss>Kopírovat odkaz</button></li>
-    </ul>
-  </section>
-</div>
+  <div class="mp">
+  <div class="mp-obsah" data-up-obsah>
+    {% if not neco %}
+    <div class="mp-prazdne">
+      <h2>Začněte svou ulicí</h2>
+      <p>Tam, kde bydlíte, parkujete nebo vodíte děti do školy. Uvidíte tu:</p>
+      <ul><li><b>co právě nejde</b>: vodu, proud, teplo a uzavírky,</li><li><b>co vás čeká</b>: odstávky, lhůty pro připomínky a akce,</li><li><b>co je nového</b> na úřední desce, v usneseních a ve zprávách města.</li></ul>
+      <p>Bez registrace. Výběr si pamatuje jen váš prohlížeč.</p>
+    </div>
+    {% else %}
+    <p class="mp-skok"><a class="btn btn-o" href="#upozorneni">Dejte si poslat upozornění</a></p>
+    {% if streets %}<section aria-labelledby="mp-ted"><h2 id="mp-ted">Právě teď</h2>
+      {% for v in mp.vypadky %}{{ ramecek(v, VY_SLUZBY, vy_kdy, dnes) }}{% endfor %}
+      {% for c in mp.uzavirky %}<div class="vy-ted vy-b-uz"><p class="kl-t"><i class="kl-d kl-zmeny"></i>{{ 'Uzavírka' if c.closed else 'Omezení dopravy' }}</p><h3><a href="/verejny-prostor/uzavirky#uz-{{ c.id }}">{{ c.place }}</a></h3><p class="vy-kdy">{{ c.what }}{% if c.do %}, do {{ c.do|cl_dm }}{% endif %}</p></div>{% endfor %}
+      {% if not mp.vypadky and not mp.uzavirky %}<p class="mp-klid"><b>Nic hlášeného.</b> {% if SECTION_ON('vypadky') %}Nejde vám něco? <a href="/verejny-prostor/vypadky">Kam zavolat</a>{% endif %}</p>{% endif %}
+    </section>{% endif %}
+    <section aria-labelledby="mp-ceka"><h2 id="mp-ceka">Co vás čeká</h2>
+      {% for den, rr in mp.ceka %}<div class="kl-den"><h3 class="mp-den">{{ den }}</h3><ol>{% for r in rr %}{{ radek(r, DRUHY, 'h4') }}{% endfor %}</ol></div>{% else %}<p class="mp-klid">V příštích 30 dnech o {{ 'vašich ulicích' if streets|length > 1 else 'vaší ulici' if streets else 'zasedání' }} nic nevíme.</p>{% endfor %}
+      {% if SECTION_ON('kalendar') %}<p><a class="more" href="/kalendar">{% if mp.ceka_dalsi %}A dalších {{ mp.ceka_dalsi }}, celý kalendář{% else %}Co se chystá ve městě{% endif %}</a></p>{% endif %}
+    </section>
+    <section aria-labelledby="mp-nove"><h2 id="mp-nove">Co je nového</h2>
+      {% if mp.nove %}{{ novinky(mp.nove) }}{% if mp.starsi %}<details class="mp-starsi"><summary>Starší, {{ mp.starsi|length }} {{ cl_plural(mp.starsi|length, 'záznam', 'záznamy', 'záznamů') }}</summary>{{ novinky(mp.starsi) }}</details>{% endif %}
+      {% else %}<p class="mp-klid">Za posledních 60 dní nic z toho, co jste vybrali.</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
 
-<aside class="up-box" aria-labelledby="up-prev">
-  <div class="mbox-h"><h3 id="up-prev">Náhled vašeho informačního kanálu</h3><p>informace odpovídající vašemu výběru za posledních 60 dní</p></div>
-  <ol class="mbox-rows ul-rows" data-up-rows aria-live="polite">
-    {%- for r in preview.rows %}
-    <li><a href="{{ r.href }}"><span class="pd-rd">{{ r.date }}</span><span class="pd-rt"><b>{{ r.head }}</b><span>{{ r.sub }}</span></span><span class="{{ r.cls }}">{{ r.status }}</span></a></li>
-    {%- endfor %}
-  </ol>
-  <p class="up-empty" data-up-empty{% if preview.rows %} hidden{% endif %}>{% if streets %}Za posledních 60 dní se ve vybraných ulicích nic takového nestalo.{% else %}Až vyberete ulice, ukážeme tu, co by vám přišlo.{% endif %}</p>
-</aside>
+  <aside class="mp-bok">
+    <section class="mp-box" id="upozorneni" aria-labelledby="up-3">
+      <h2 id="up-3">Dejte si poslat</h2>
+      <p class="up-none" data-up-none{% if neco %} hidden{% endif %}>Nejdřív vyberte aspoň jednu ulici.</p>
+      <div data-up-ways{% if not neco %} hidden{% endif %}>
+        {%- if vapid %}
+        <div class="mp-cesta" data-up-push data-portal="{{ SITE_NAME }}" data-vapid="{{ vapid }}" hidden><h3>Upozornění do telefonu nebo počítače</h3>
+          <p>Výpadek do půl hodiny, ostatní jednou ráno. V noci nic.</p><button class="btn" type="button" data-up-push-btn>Zapnout upozornění</button><p class="up-push-st" data-up-push-st role="status" hidden></p></div>
+        {%- endif %}
+        {%- if emailem %}
+        <div class="mp-cesta" id="email"><h3>Ranní souhrn e-mailem</h3>
+          {% if odber %}<p>Měníte výběr pro svůj ranní souhrn.</p>{% if stav == 'vyber' %}<p class="up-miss" role="alert">Vyberte aspoň jednu ulici.</p>{% endif %}
+          <form method="post" action="/muj-prehled/e/{{ odber }}/zmenit" data-up-posli>{{ skryte() }}<button class="btn" type="submit">Uložit nový výběr</button></form>
+          {% elif stav == 'potvrdit' %}<p class="mp-hotovo" role="status"><b>Poslali jsme vám e-mail.</b> Klepněte v něm na Potvrdit odběr, do té doby nic neposíláme. Když do pár minut nedorazí, podívejte se do spamu.</p>
+          {% else %}<p>Jednou denně po sedmé, a jen když je co číst. Odhlásíte se jedním klepnutím.</p>
+          {% set chyba = {'adresa': 'Tohle nevypadá jako e-mailová adresa.', 'moc': 'Zkuste to prosím za chvíli znovu.', 'nejde': 'Potvrzovací e-mail se teď nepodařilo odeslat. Zkuste to prosím později.', 'vyber': 'Nejdřív vyberte aspoň jednu ulici.'}.get(stav) %}
+          <form method="post" action="/muj-prehled/email" data-up-posli>{{ skryte() }}
+            <label for="up-mail">Váš e-mail</label>
+            <div class="mp-mail"><input id="up-mail" name="email" type="email" autocomplete="email" required maxlength="254"{% if chyba %} aria-invalid="true" aria-describedby="up-mail-ch"{% endif %}><button class="btn" type="submit">Posílat</button></div>
+            <p class="nh-web" aria-hidden="true"><label>Nevyplňujte <input name="web" tabindex="-1" autocomplete="off"></label></p>
+            {% if chyba %}<p class="up-miss" id="up-mail-ch" role="alert">{{ chyba }}</p>{% endif %}
+            <p class="note">Adresu použijeme jen na tenhle souhrn. <a href="/soukromi">Ochrana údajů</a></p></form>{% endif %}</div>
+        {%- endif %}
+        <p class="mp-rss">Používáte čtečku? <button type="button" class="mp-kopie" data-copy="{{ feed_url or '' }}" data-up-rss>Zkopírovat odkaz RSS</button></p>
+      </div>
+    </section>
+
+    <section class="mp-box" aria-labelledby="up-2">
+      <h2 id="up-2">Co vás zajímá</h2>
+      <ul class="kinds">
+        {%- for k, label, about in KINDS %}
+        <li><label><input type="checkbox" name="co" value="{{ k }}" form="up-form"{% if k in kinds %} checked{% endif %}{% if k in OPT_IN %} data-optin{% endif %}><span><b>{{ label }}</b><span>{{ about }}</span></span><em data-up-count="{{ k }}"{% if not neco %} hidden{% endif %} title="za posledních 60 dní">{{ mp.counts.get(k, 0) }}</em></label></li>
+        {%- endfor %}
+      </ul>
+      <p class="note" data-up-count-pozn{% if not neco %} hidden{% endif %}>Číslo říká, kolik toho bylo za posledních 60 dní.</p>
+      <button class="btn btn-o up-apply" type="submit" form="up-form" data-up-apply>Použít výběr</button>
+    </section>
+  </aside>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ asset('combo.js') }}" defer></script><script src="{{ asset('copy.js') }}" defer></script><script src="{{ asset('upozorneni.js') }}" defer></script>{% endblock %}

@@ -1134,7 +1134,7 @@ a.btn-o:hover, .ledger td a.btn-o:hover, .band a.btn-on-red:hover { color: #fff;
 
 /* combobox (našeptávač): combo.js turns <input list> + <datalist> into this listbox */
 .combo { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
-.chips .combo, .up-form .combo { flex: 1 1 100%; }
+.chips .combo { flex: 1 1 100%; }
 .combo > input { flex: 1; min-width: 0; }
 .combo-list { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 0; list-style: none;
   max-height: 18rem; overflow-y: auto; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 3px;
@@ -1541,11 +1541,6 @@ a.ak-mk { cursor: pointer; color: var(--ink); text-decoration: none; }
 
 /* Step: a numbered heading, the number in the portal's ink square (3 px like buttons and count
    pills); its explanation under the heading, aligned with its text */
-.step { display: flex; align-items: center; gap: .75rem; margin: 0 0 .25rem; }
-.step-n { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 3px; background: var(--ink); color: #fff;
-  font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.step > h2 { margin: 0; }
-.step-sub { margin: 0 0 .8rem 42px; color: var(--ink-2); max-width: 60ch; }
 
 /* Token: a chosen value that can go again (its × says „Odebrat X“) */
 .toks { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
@@ -1556,27 +1551,20 @@ a.ak-mk { cursor: pointer; color: var(--ink); text-decoration: none; }
 .tok button:hover, .tok button:focus-visible { background: var(--ink); color: #fff; }
 
 /* Choice rows: a checkbox, its name and what it means, a count pill on the right */
-.kinds, .ways { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--off); }
-.kinds li, .ways li { border-bottom: 1px solid var(--off); }
+.kinds { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--off); }
+.kinds li { border-bottom: 1px solid var(--off); }
 .kinds label { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: .1rem .9rem; align-items: start; padding: .75rem 0; cursor: pointer; }
 .kinds input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ink); }
-.kinds b, .ways b { display: block; font-size: 1.06rem; font-weight: 750; }
-.kinds label > span > span, .ways li > span > span { display: block; margin-top: .1rem; font-size: .9rem; color: var(--ink-2); line-height: 1.4; }
+.kinds b { display: block; font-size: 1.06rem; font-weight: 750; }
+.kinds label > span > span { display: block; margin-top: .1rem; font-size: .9rem; color: var(--ink-2); line-height: 1.4; }
 .kinds em { margin-top: 3px; padding: 1px 7px; border-radius: 3px; background: var(--grey); --red-ink: var(--odkaz-plocha); color: var(--ink-2); font-style: normal; font-size: .8rem;
   font-weight: 650; font-variant-numeric: tabular-nums; }
 /* Ways rows: what it does on the left, its one button in a column of its own on the right */
-.ways li { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: .4rem 1.25rem; align-items: center; padding: .9rem 0; }
-.ways li[hidden] { display: none; }
-.ways .btn { width: 100%; }
-.ways .btn[hidden] { display: none; }
 .up-push-st { grid-column: 1 / -1; margin: 0; font-size: .9rem; font-weight: 600; }
 .up-push-st[hidden] { display: none; }
 .rec { display: inline-block; margin-left: .35rem; padding: 1px 6px; border-radius: 3px; background: var(--ink); color: #fff; font-size: .75rem; font-weight: 700; vertical-align: 2px; }
 
 /* Můj přehled: the steps on the left, the preview of the feed beside them */
-.up-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 3rem; align-items: start; }
-.up-sec + .up-sec, .up-form + .up-sec { margin-top: 3.5rem; }
-.up-form .chip-add { width: 100%; }
 .up-apply { margin-top: 1rem; }
 .up-apply[hidden] { display: none; }
 /* Toast: a short message at the top of the window, whatever is scrolled (a change that took) */
@@ -1587,21 +1575,7 @@ a.ak-mk { cursor: pointer; color: var(--ink); text-decoration: none; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -.5rem); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .up-miss { margin: 0 0 .6rem; color: var(--red-ink); font-weight: 600; }
-.up-none, .up-empty { color: var(--muted); }
-.up-box { position: sticky; top: 1.25rem; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; background: #fff; }
-.up-box .mbox-rows { max-height: 70vh; }
-.up-box .mbox-rows:empty { display: none; }
-.up-empty { margin: 0; padding: 1rem; }
-@media (max-width: 900px) {
-  .up-grid { grid-template-columns: minmax(0, 1fr); }
-  .up-box { position: static; margin: 0 -1.25rem; border-width: 2px 0; border-radius: 0; }
-  .up-box .mbox-h { margin: 0; padding: .8rem 1.25rem .7rem; }
-  .up-box .mbox-rows { margin: 0; }
-  .up-box .mbox-rows li > a { padding-left: 1.25rem; padding-right: 1.25rem; }
-  .up-box .mbox-rows { max-height: none; }
-  .ways li { grid-template-columns: minmax(0, 1fr); }
-  .step-sub { margin-left: 0; }
-}
+.up-none { color: var(--muted); }
 
 /* Uzavírky: below the map each closure as the street page's waiting reports (.ul-w), with NDIC's
    own text whole (unchanged; its source in „Odkud to víme“) */
@@ -1869,9 +1843,9 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
 .kl-den + .kl-den h2 { margin-top: 2.2rem; }
 .kl-den ol { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
 .kl-den li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: .1rem 1rem; border-bottom: 1px solid var(--rule); padding: .75rem 0; }
-.kl-den h3 { margin: 0; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
-.kl-den h3 a { color: var(--ink); text-decoration: none; }
-.kl-den h3 a:hover { text-decoration: underline; }
+.kl-den :is(h3, h4) { margin: 0; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
+.kl-den :is(h3, h4) a { color: var(--ink); text-decoration: none; }
+.kl-den :is(h3, h4) a:hover { text-decoration: underline; }
 .kl-den p { margin: .1rem 0 0; color: var(--ink-2); font-size: .95rem; }
 .kl-c { font-weight: 650; line-height: 1.35; }
 .kl-z { font-size: .9rem; color: var(--muted); }
@@ -2058,4 +2032,61 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
   .rz-chart:not(.rz-chart-small) .rz-col b:not(.low) { display: none; }
   .rz-col span { font-size: .66rem; letter-spacing: -.03em; }
   .rz-years { font-size: .62rem; }
+}
+
+/* --- Můj přehled (petka.ulice.prehled): the streets across, their news beside how to get them --- */
+.mp-ulice h2 { margin: 0 0 .7rem; }
+.mp-ulice .toks { margin-bottom: .8rem; }
+.tok a { color: var(--ink); text-decoration: none; }
+.tok a:hover { text-decoration: underline; }
+.mp-pridat { display: flex; gap: .6rem; max-width: 34rem; }
+.mp-pridat .combo { flex: 1; }
+.mp-pridat input, .mp-mail input { flex: 1; width: 100%; min-width: 0; min-height: 2.75rem; padding: .4rem .8rem; font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 3px; -webkit-appearance: none; appearance: none; }
+.mp-pridat input::placeholder { color: var(--muted); }
+.mp-mail input[aria-invalid] { border-color: var(--vy-teplo); }
+.mp { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 3.2rem; align-items: start; margin-top: 2.4rem; }
+.mp-obsah > section + section { margin-top: 2.8rem; }
+.mp-obsah[aria-busy] { opacity: .55; }
+.mp-obsah h2 { margin: 0 0 .8rem; }
+.mp-obsah .vy-ted { margin-bottom: .8rem; }
+.vy-b-uz { border-left-color: var(--kl-zmeny, #d2621a); }
+.vy-ted :is(h2, h3) a { color: inherit; }
+.mp-klid { margin: 0; padding: .9rem 1.1rem; background: var(--grey); --red-ink: var(--odkaz-plocha); border-radius: 3px; }
+.kl-den .mp-den { margin: 1.3rem 0 .4rem; font-size: 1rem; font-weight: 700; }
+section > .kl-den:first-of-type .mp-den { margin-top: 0; }
+.kl-den .mp-den + ol { border-top-width: 2px; }
+.mp-obsah .mp-nove { max-height: none; margin: 0; overflow: visible; border-top: 2px solid var(--ink); }
+.mp-obsah .mp-nove li > a { padding-left: 0; padding-right: 0; grid-template-columns: 3.6rem minmax(0, 1fr) auto; }
+.mp-nove .pd-rt b { font-weight: 400; font-size: .85rem; color: var(--ink-2); }      /* the source small, what happened large */
+.mp-nove .pd-rt span { font-size: 1rem; font-weight: 600; color: var(--ink); line-height: 1.4; }
+.mp-starsi { margin-top: .9rem; } .mp-starsi summary { cursor: pointer; padding: .4rem 0; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
+.mp-prazdne { max-width: 38rem; } .mp-prazdne h2 { margin-top: 0; } .mp-prazdne li { margin: .3rem 0; }
+.mp-skok { display: none; }
+.mp-box { padding: 1.2rem 1.3rem 1.3rem; border: 2px solid var(--ink); border-radius: 3px; }
+.mp-box + .mp-box { margin-top: 1.4rem; border-color: var(--rule); border-width: 1px; }
+.mp-box h2 { margin: 0 0 .6rem; font-size: calc(22rem / 17); }
+.mp-cesta { padding: 0 0 1.1rem; margin: 0 0 1.1rem; border-bottom: 1px solid var(--off); }
+.mp-cesta h3 { margin: 0 0 .15rem; font-size: 1.05rem; }
+.mp-cesta p { margin: 0 0 .7rem; font-size: .95rem; color: var(--ink-2); }
+.mp-cesta .btn { width: 100%; } .mp-cesta .btn[hidden] { display: none; }
+.mp-cesta label { font-weight: 650; font-size: .95rem; }
+.mp-cesta .up-push-st { margin: .6rem 0 0; }
+.mp-cesta .up-miss { margin: .5rem 0 0; color: var(--vy-teplo); }
+.mp-mail { display: flex; gap: .5rem; margin: .2rem 0 .5rem; } .mp-mail .btn { width: auto; flex: none; }
+.mp-cesta .note { margin: 0; font-size: .85rem; }
+.mp-hotovo { padding: .7rem .9rem; background: var(--grey); --red-ink: var(--odkaz-plocha); border-left: 5px solid #00714a; }
+.mp-cesta .mp-hotovo { margin: .3rem 0 0; color: var(--ink); }
+.mp-rss { margin: 0; font-size: .9rem; color: var(--ink-2); }
+.mp-kopie { font: inherit; padding: .2rem 0; border: 0; background: none; color: var(--red-ink); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.mp-box .kinds { border-top: 0; } .mp-box .kinds li:last-child { border-bottom: 0; }
+.mp-box .kinds b { font-size: 1rem; } .mp-box .kinds label > span > span { font-size: .87rem; }
+.mp-box > .note { margin: .4rem 0 0; }
+.mp-vyber { margin: 1.2rem 0; } .mp-vyber > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--off); } .mp-vyber dt { font-weight: 650; } .mp-vyber dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .mp { grid-template-columns: minmax(0, 1fr); gap: 2.8rem; margin-top: 1.4rem; }
+  .mp-skok { display: block; margin: 0 0 1.8rem; } .mp-skok .btn { width: 100%; }
+}
+@media (max-width: 600px) {
+  .mp-pridat { max-width: none; }
+  .mp-obsah .mp-nove li > a { grid-template-columns: 3.2rem minmax(0, 1fr); }
 }

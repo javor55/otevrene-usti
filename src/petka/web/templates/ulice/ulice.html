@@ -109,7 +109,7 @@
       {% if SECTION_ON('uredni-deska') %}<li><a href="{{ deska_url }}">Úřední deska</a><span class="ak-n">{% if n_notices %}<b>{{ n_notices }}</b> visí{% else %}teď nic nevisí{% endif %}</span></li>{% endif %}
       {% if SECTION_ON('uzavirky') %}<li><a href="/verejny-prostor/uzavirky">Uzavírky</a><span class="ak-n">{% if closures %}<b>{{ closures|length }}</b> teď nebo brzy{% else %}teď žádná{% endif %}</span></li>{% endif %}
       {% if n_records %}<li><a href="/novinky">Zveřejněné záznamy</a><span class="ak-n"><b>{{ n_records }}</b> za {{ record_days }} dní</span></li>{% endif %}
-      <li><a href="/muj-prehled?ulice={{ s.slug }}">Sledovat ulici</a><span class="ak-n">RSS nebo upozornění v prohlížeči</span></li>
+      <li><a href="/muj-prehled?ulice={{ s.slug }}">Sledovat ulici</a><span class="ak-n">upozornění, e-mail nebo RSS</span></li>
     </ul>
   </div>
   {% if around %}

@@ -1,7 +1,7 @@
 {#- One item of the calendar in a list; every one says where it comes from. -#}
 {% macro zdroje(r) %}<span class="kl-z">{% if r.poradatel %}pořadatel: {% elif r.zdroje %}zdroj: {% endif %}{% for n, u in r.zdroje %}{{ ' · ' if not loop.first }}{% if u %}<a href="{{ u }}"{% if not u.startswith('/') %} rel="noopener"{% endif %}>{{ n }}</a>{% else %}{{ n }}{% endif %}{% if loop.first and r.vstupenky %} · <a href="{{ r.vstupenky }}" rel="noopener">vstupenky</a>{% endif %}{% endfor %}</span>{% endmacro %}
-{% macro radek(r, DRUHY) %}<li><span class="kl-c">{% if r.cas %}<time datetime="{{ r.od }}T{{ '0' if r.cas|length == 4 }}{{ r.cas }}">{{ r.cas }}</time>{% elif r.druh == 'stihnout' %}do konce dne{% endif %}</span>
-  <div><h3>{% if r.url %}<a href="{{ r.url }}"{% if not r.url.startswith('/') %} rel="noopener"{% endif %}>{{ r.nazev }}</a>{% else %}{{ r.nazev }}{% endif %}</h3>
+{% macro radek(r, DRUHY, h='h3') %}<li><span class="kl-c">{% if r.cas %}<time datetime="{{ r.od }}T{{ '0' if r.cas|length == 4 }}{{ r.cas }}">{{ r.cas }}</time>{% elif r.druh == 'stihnout' %}do konce dne{% endif %}</span>
+  <div><{{ h }}>{% if r.url %}<a href="{{ r.url }}"{% if not r.url.startswith('/') %} rel="noopener"{% endif %}>{{ r.nazev }}</a>{% else %}{{ r.nazev }}{% endif %}</{{ h }}>
     {% set popis = r.kde if r.druh == 'akce' else r.text or r.kde %}{% if popis or r.do %}<p>{% if r.do %}{{ r.od|cl_dm }} – {{ r.do|cl_dm }}{{ ', ' if popis }}{% endif %}{{ (popis or '')|truncate(190) }}</p>{% endif %}
     {{ zdroje(r) }}</div>
   <span class="kl-t"><i class="kl-d kl-{{ r.druh }}"></i>{{ r.podrobne or DRUHY[r.druh][1] }}</span></li>{% endmacro %}

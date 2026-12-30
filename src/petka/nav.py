@@ -109,7 +109,7 @@ for _g in GROUPS:
     _g.items.sort(key=lambda i: i.soon)
 
 # a page of its own in the top row, beside the areas: the reader's own streets
-MINE = Item("Můj přehled", "/muj-prehled", "Co je nového ve vašich ulicích? Upozornění a RSS",
+MINE = Item("Můj přehled", "/muj-prehled", "Co se děje a chystá ve vašich ulicích? I s upozorněním",
             was="/zapojte-se/upozorneni")
 # everything new from every source in one list (docs/ZLEPSENI.md, 2); only with sources to show
 NEWS = Item("Novinky", "/novinky", "Co je nového ve městě? Všechny zdroje na jednom místě, i jako RSS",

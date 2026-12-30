@@ -3,12 +3,13 @@ and kinds a browser chose, each sent once.
 
 A subscription is the browser's address at its push service and the choice; nothing else. When
 it is saved (new, or the choice changed) every event it could be sent now is marked as sent, so
-it hears only of what comes after. `deliver` (the `muj-prehled-push` job) sends what is new: one
-message per event, or one that sums them up when there are more than BURST. A subscription the
-push service answers 404/410 for is gone (the person blocked notifications or left) and deleted.
+it hears only of what comes after. `deliver` (the `muj-prehled-push` job, every quarter of an hour by day) sends what is
+new: what cannot wait (a cut that runs or starts within a day) at once, the rest in the day's first round. One message per
+event, or one that sums them up when there are more than BURST. A subscription the push service answers 404/410 for is
+gone (the person blocked notifications or left) and deleted.
 
-The keys (VAPID) are in the environment: VAPID_PUBLIC_KEY (the page passes it to the browser),
-VAPID_PRIVATE_KEY, VAPID_SUBJECT (who the push services can write to; the portal's URL).
+The keys (VAPID) are made by a button in /admin/upozorneni (petka.tajne), or given in the environment: VAPID_PUBLIC_KEY
+(the page passes it to the browser), VAPID_PRIVATE_KEY, VAPID_SUBJECT (who the push services can write to; the portal's URL).
 """
 
 import datetime as dt
@@ -18,11 +19,12 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
-from .. import config
+from .. import config, tajne
 from ..spolecne import slova as cw
 from . import feed
 
 log = logging.getLogger(__name__)
+RANO = 7                # the hour of the morning round
 BURST = 3               # more new events than this at once: one message that sums them up
 TTL = 24 * 3600         # a push service keeps an undelivered message this long (seconds)
 
@@ -53,13 +55,28 @@ class Keys:
     subject: str
 
 
+def nove_klice() -> dict[str, str]:
+    """A new pair, as `klice` keeps it. A new pair invalidates every subscription made with the old one."""
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    key = ec.generate_private_key(ec.SECP256R1())
+    b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()                            # noqa: E731
+    return {"vapid_public": b64(key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)),
+            "vapid_private": b64(key.private_numbers().private_value.to_bytes(32, "big"))}
+
+
 def public_key() -> str | None:
-    """The key the page gives the browser (the web app has only this one, not the private)."""
-    return os.environ.get("VAPID_PUBLIC_KEY") or None
+    """The key the page gives the browser; None when notifications are off."""
+    if tajne.klic("push") == "vypnuto":
+        return None
+    return os.environ.get("VAPID_PUBLIC_KEY") or tajne.klic("vapid_public")
 
 
 def keys() -> Keys | None:
-    pub, priv = os.environ.get("VAPID_PUBLIC_KEY"), os.environ.get("VAPID_PRIVATE_KEY")
+    pub = public_key()
+    priv = os.environ.get("VAPID_PRIVATE_KEY") if os.environ.get("VAPID_PUBLIC_KEY") else tajne.klic("vapid_private")
     if not pub or not priv:
         return None
     return Keys(pub, priv, os.environ.get("VAPID_SUBJECT") or os.environ.get("PUBLIC_URL", config.get().portal.url))
@@ -70,14 +87,15 @@ def save(conn, sub: dict, obvod: str, streets: list[tuple[str, str]], kinds: lis
     """Store a subscription with its choice (a new one, or the same browser's new choice) and mark
     what it could be sent now as sent. An existing one changes only for its own auth secret (which
     only that browser knows): whoever learnt an endpoint cannot redirect or rewrite it."""
-    stored = conn.execute("""INSERT INTO push_subscriptions (endpoint, p256dh, auth, obvod, streets, kinds)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+    stored = conn.execute("""INSERT INTO push_subscriptions (endpoint, p256dh, auth, obvod, streets, kinds, rano)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh,
                       obvod = EXCLUDED.obvod, streets = EXCLUDED.streets, kinds = EXCLUDED.kinds, updated_at = now()
                     WHERE push_subscriptions.auth = EXCLUDED.auth""",
-                 (sub["endpoint"], sub["keys"]["p256dh"], sub["keys"]["auth"], obvod, [s for _, s in streets], kinds)).rowcount
+                 (sub["endpoint"], sub["keys"]["p256dh"], sub["keys"]["auth"], obvod, [s for _, s in streets], kinds,
+                  now.date() if now.hour >= RANO else None)).rowcount
     if stored:
-        _mark(conn, sub["endpoint"], [e.key for e in feed.events(streets, src, now, set(kinds))])
+        _mark(conn, sub["endpoint"], feed.klice(feed.events(streets, src, now, set(kinds), pripominky=True, limit=None)))
     return stored > 0
 
 
@@ -103,10 +121,11 @@ def _mark(conn, endpoint: str, keys_: list[str]) -> None:
 
 def messages(new: list[feed.Event], names: list[str], base: str, page: str) -> list[dict]:
     """What to send for the new events (newest first): each on its own, or one for all of them."""
+    new = feed.k_odeslani(new)
     if len(new) > BURST:
         n = len(new)
-        return [{"title": f"{n} {cw.plural(n, 'novinka', 'novinky', 'novinek')} "
-                          + (f"v ulici {names[0]}" if len(names) == 1 else "ve vašich ulicích"),
+        kde = "z celého města" if not names or any(e.kind == "mesto" for e in new) else f"v ulici {names[0]}" if len(names) == 1 else "ve vašich ulicích"
+        return [{"title": f"{n} {cw.plural(n, 'novinka', 'novinky', 'novinek')} {kde}",
                  "body": "; ".join(e.title for e in new[:3]) + ("…" if len(new) > 3 else ""),
                  "url": base + page, "tag": "petka-souhrn"}]
     return [{"title": e.title, "body": e.brief or (e.text if len(e.text) <= 180 else e.text[:179].rsplit(" ", 1)[0] + "…"),
@@ -137,9 +156,21 @@ def webpush_sender(k: Keys) -> Callable[[dict, dict], None]:
     return send
 
 
+def zkusebni(k: Keys, sub: dict, base: str, page: str) -> bool:
+    """The first message, right after they were turned on: it shows that they work."""
+    try:
+        webpush_sender(k)(sub, {"title": "Upozornění jsou zapnutá", "body": "Takhle vám dáme vědět, když se ve vašich ulicích něco stane.",
+                                "url": base + page, "tag": "petka-zapnuto"})
+        return True
+    except Exception as e:
+        log.warning("push: první zpráva neodešla: %s", type(e).__name__)
+        return False
+
+
 def deliver(conn, send: Callable[[dict, dict], None], sources: Callable[[str], feed.Sources],
-            names: Callable[[str], dict[str, str]], base: str, now: dt.datetime) -> dict:
-    """Send every subscription what is new for it; returns counts for the job's report."""
+            names: Callable[[str], dict[str, str]], base: str, now: dt.datetime, uloz: Callable[[], None] = lambda: None) -> dict:
+    """Send every subscription what is new for it; returns counts for the job's report. `uloz` commits after each one:
+    a run that dies in the middle must not send the first half again."""
     out = {"subscriptions": 0, "messages": 0, "gone": 0, "failed": 0}
     src, known = {}, {}
     for s in conn.execute("SELECT * FROM push_subscriptions ORDER BY created_at").fetchall():
@@ -147,11 +178,15 @@ def deliver(conn, send: Callable[[dict, dict], None], sources: Callable[[str], f
         o = s["obvod"]
         if o not in src:
             src[o], known[o] = sources(o), names(o)
+        rano = now.hour >= RANO and s["rano"] != now.date()
         streets = [(known[o][slug], slug) for slug in s["streets"] if slug in known[o]]
-        evs = feed.events(streets, src[o], now, set(s["kinds"]))
+        evs = feed.events(streets, src[o], now, set(s["kinds"]), pripominky=True, limit=None)
         sent = {r["key"] for r in conn.execute("SELECT key FROM push_sent WHERE endpoint = %s", (s["endpoint"],))}
-        new = [e for e in evs if e.key not in sent]
+        new = [e for e in evs if not sent & {e.key, *e.also} and (rano or e.now)]
         if not new:
+            if rano:
+                conn.execute("UPDATE push_subscriptions SET rano = %s WHERE endpoint = %s", (now.date(), s["endpoint"]))
+                uloz()
             continue
         page = "/muj-prehled?ulice=" + ",".join(s["streets"])
         info = {"endpoint": s["endpoint"], "keys": {"p256dh": s["p256dh"], "auth": s["auth"]}}
@@ -161,6 +196,7 @@ def deliver(conn, send: Callable[[dict, dict], None], sources: Callable[[str], f
                 out["messages"] += 1
         except Gone:
             drop(conn, s["endpoint"])
+            uloz()
             out["gone"] += 1
             continue
         except Exception as e:      # one browser's push service failing is not the others' business
@@ -170,7 +206,9 @@ def deliver(conn, send: Callable[[dict, dict], None], sources: Callable[[str], f
                         getattr(getattr(e, "response", None), "status_code", ""))
             out["failed"] += 1
             continue
-        _mark(conn, s["endpoint"], [e.key for e in new])
-        conn.execute("UPDATE push_subscriptions SET sent_at = now() WHERE endpoint = %s", (s["endpoint"],))
+        _mark(conn, s["endpoint"], feed.klice(new))
+        conn.execute("UPDATE push_subscriptions SET sent_at = now(), rano = coalesce(%s, rano) WHERE endpoint = %s", (now.date() if rano else None, s["endpoint"]))
+        uloz()
     conn.execute("DELETE FROM push_sent WHERE at < %s", (now - dt.timedelta(days=feed.WINDOW + 7),))
+    uloz()
     return out

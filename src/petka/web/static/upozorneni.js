@@ -1,7 +1,8 @@
 // Můj přehled: the form of the page works without this script (it posts back to the page); here it
 // is taken over in place. Picking a street adds its token, × drops it, a checkbox changes the
-// kinds; each change rewrites the URL, asks nahled.json for the preview, the counts and the links,
-// and the choice is remembered in the browser (also seeded from the cleaning page's streets).
+// kinds; each change rewrites the URL and takes the page's middle, its counts and links from the server.
+// The choice is remembered in the browser (also seeded from the cleaning page's streets), except one that
+// belongs to an e-mail (data-odber).
 (function () {
   "use strict";
   const root = document.querySelector("[data-up]");
@@ -15,16 +16,18 @@
     get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } },
     set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window */ } },
   };
-  root.querySelector("[data-up-apply]").hidden = true;
+  root.querySelectorAll("[data-up-apply]").forEach((b) => (b.hidden = true));
 
   const streets = () => [...toks.querySelectorAll("input[name=ulice]")].map((i) => i.value);
-  const kinds = () => [...form.querySelectorAll("input[name=co]:checked")].map((i) => i.value);
+  const boxes = [...root.querySelectorAll("input[type=checkbox][name=co]")];      // beside the form, tied to it by form=
+  const kinds = () => boxes.filter((i) => i.checked).map((i) => i.value);
   const query = () => {
     const p = new URLSearchParams();
     if (streets().length) p.set("ulice", streets().join(","));
     // the default (every kind but the opt-in ones) needs no co=
-    const k = kinds(), def = [...form.querySelectorAll("input[name=co]")].filter((i) => !i.dataset.optin).map((i) => i.value);
+    const k = kinds(), def = boxes.filter((i) => !("optin" in i.dataset)).map((i) => i.value);
     if (k.length && (k.length !== def.length || k.some((x) => !def.includes(x)))) p.set("co", k.join(","));
+    if (root.dataset.odber) p.set("odber", root.dataset.odber);
     return p.toString().replace(/%2C/g, ",");
   };
 
@@ -36,55 +39,44 @@
     x.type = "button";
     x.setAttribute("aria-label", "Odebrat " + name);
     x.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-    li.append(hid, name, x);
+    li.append(hid, Object.assign(document.createElement("a"), { href: "/verejny-prostor/ulice/" + slug, textContent: name }), x);
     return li;
   }
 
-  function row(r) {
-    const li = document.createElement("li"), a = document.createElement("a");
-    a.href = r.href;
-    const d = Object.assign(document.createElement("span"), { className: "pd-rd", textContent: r.date });
-    const t = Object.assign(document.createElement("span"), { className: "pd-rt" });
-    t.append(Object.assign(document.createElement("b"), { textContent: r.head }), Object.assign(document.createElement("span"), { textContent: r.sub }));
-    const s = Object.assign(document.createElement("span"), { className: r.cls, textContent: r.status });
-    a.append(d, t, s);
-    li.append(a);
-    return li;
-  }
-
+  // the middle of the page comes from the server as it is without the script
+  const cil = root.querySelector("[data-up-obsah]");
   let seq = 0;
   async function refresh() {
-    const q = query(), n = ++seq, any = streets().length > 0;
+    const q = query(), n = ++seq, any = streets().length > 0 || kinds().includes("mesto");
     history.replaceState(null, "", location.pathname + (q ? "?" + q : ""));
-    store.set({ ulice: streets(), co: kinds() });
+    if (!root.dataset.odber) store.set({ ulice: streets(), co: kinds() });
+    // the e-mail's forms send the choice as it is now
+    root.querySelectorAll("[data-up-posli]").forEach((f) => {
+      f.querySelectorAll("input[name=ulice], input[name=co]").forEach((x) => x.remove());
+      for (const [name, vv] of [["ulice", streets()], ["co", kinds()]]) for (const value of vv) f.append(Object.assign(document.createElement("input"), { type: "hidden", name, value }));
+    });
+    add.placeholder = streets().length ? "Přidat další ulici" : add.dataset.prazdne || add.placeholder;
     root.querySelector("[data-up-ways]").hidden = !any;
     root.querySelector("[data-up-none]").hidden = any;
-    const rows = root.querySelector("[data-up-rows]"), empty = root.querySelector("[data-up-empty]");
-    if (!any) {
-      rows.textContent = "";
-      root.querySelectorAll("[data-up-count]").forEach((c) => (c.hidden = true));
-      empty.textContent = "Až vyberete ulice, ukážeme tu, co by vám přišlo.";
-      empty.hidden = false;
-      return;
-    }
-    let out;
-    try { out = await (await fetch("/muj-prehled/nahled.json?" + q)).json(); } catch { return; }
+    root.querySelector("[data-up-count-pozn]").hidden = !any;
+    cil.setAttribute("aria-busy", "true");
+    let nova;
+    try {
+      const r = await fetch("/muj-prehled" + (q ? "?" + q : ""));
+      if (!r.ok) throw new Error(r.status);
+      nova = new DOMParser().parseFromString(await r.text(), "text/html");
+    } catch { if (n === seq) { cil.removeAttribute("aria-busy"); saved("Přehled se teď nepodařilo načíst. Zkuste to prosím znovu."); } return; }
     if (n !== seq) return;      // a newer change is on its way
-    rows.replaceChildren(...out.rows.map(row));
-    empty.textContent = "Za posledních 60 dní se ve vybraných ulicích nic takového nestalo.";
-    empty.hidden = out.rows.length > 0;
-    root.querySelectorAll("[data-up-count]").forEach((c) => { c.textContent = out.counts[c.dataset.upCount] ?? 0; c.hidden = false; });
-    const cal = root.querySelector("[data-up-cal]");
-    if (cal) { cal.href = out.webcal; cal.dataset.https = out.https; }
-    root.querySelector("[data-up-rss]").dataset.copy = out.feed;
-    if (pushSub) {
+    cil.replaceChildren(...nova.querySelector("[data-up-obsah]").childNodes);
+    cil.removeAttribute("aria-busy");
+    nova.querySelectorAll("[data-up-count]").forEach((c) => { const e = root.querySelector(`[data-up-count="${c.dataset.upCount}"]`); e.textContent = c.textContent; e.hidden = c.hidden; });
+    root.querySelector("[data-up-rss]").dataset.copy = nova.querySelector("[data-up-rss]").dataset.copy;
+    if (pushSub && any) {
       post("/muj-prehled/odber", { subscription: pushSub.toJSON(), ulice: streets(), co: kinds() })
         .then((r) => saved(r.ok ? "Uloženo. Upozornění vám teď budou chodit podle nového výběru."
                                 : "Změnu se nepodařilo uložit. Zkuste to prosím znovu."))
         .catch(() => saved("Změnu se nepodařilo uložit. Zkuste to prosím znovu."));
-    } else {
-      saved("Výběr je uložený v tomto prohlížeči. Pokud odebíráte informace pomocí RSS nebo kalendáře, aktualizujte si odkaz.");
-    }
+    } else if (!root.dataset.odber) saved("Výběr si pamatuje tenhle prohlížeč.");
   }
 
   // a change of the choice says it took: the notifications' subscription saved, or the links new
@@ -120,13 +112,13 @@
     const reg = await navigator.serviceWorker.register("/sw.js");
     pushSub = await reg.pushManager.getSubscription();
     const show = () => {
-      btn.textContent = pushSub ? "Vypnout" : "Zapnout";
+      btn.textContent = pushSub ? "Vypnout upozornění" : "Zapnout upozornění";
       btn.classList.toggle("btn-o", !!pushSub);
       if (Notification.permission === "denied") say("Portál " + portal + " má v tomto prohlížeči upozornění zakázaná. Povolte je v nastavení stránky (ikona vedle adresy).");
       else say(pushSub ? "Upozornění jsou v tomto prohlížeči zapnutá. Když změníte výběr, upraví se samy." : "");
     };
     show();
-    if (pushSub) post("/muj-prehled/odber", { subscription: pushSub.toJSON(), ulice: streets(), co: kinds() });
+    if (pushSub && (streets().length || kinds().includes("mesto"))) post("/muj-prehled/odber", { subscription: pushSub.toJSON(), ulice: streets(), co: kinds() });
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       try {
@@ -153,15 +145,19 @@
     });
   }
 
+  // the street as written, else the only one that starts like it, whatever the accents and capitals
+  const holy = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   function pick() {
-    const slug = slugOf.get(add.value.trim());
-    if (!slug) return;
-    if (!streets().includes(slug)) toks.append(token(add.value.trim(), slug));
+    const psano = add.value.trim();
+    if (!psano) return;
+    const jmena = [...slugOf.keys()], zacatek = jmena.filter((n) => holy(n).startsWith(holy(psano)));
+    const jmeno = slugOf.has(psano) ? psano : jmena.find((n) => holy(n) === holy(psano)) || (zacatek.length === 1 ? zacatek[0] : null);
+    if (!jmeno) { saved(zacatek.length ? "Takhle začíná víc ulic, vyberte ze seznamu." : "Ulici „" + psano + "“ nemáme. Zkuste přesný název."); return; }
+    if (!streets().includes(slugOf.get(jmeno))) toks.append(token(jmeno, slugOf.get(jmeno)));
     add.value = "";
     refresh();
   }
   add.addEventListener("combo-pick", pick);
-  add.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); pick(); } });
   toks.addEventListener("click", (e) => {
     const x = e.target.closest(".tok button");
     if (!x) return;
@@ -171,8 +167,8 @@
     (next ? next.querySelector("button") : add).focus();
     refresh();
   });
-  form.addEventListener("change", (e) => { if (e.target.name === "co") refresh(); });
-  form.addEventListener("submit", (e) => e.preventDefault());
+  boxes.forEach((b) => b.addEventListener("change", refresh));
+  form.addEventListener("submit", (e) => { e.preventDefault(); pick(); });
 
   setupPush();
 

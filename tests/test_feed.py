@@ -78,18 +78,22 @@ def test_page_without_js_adds_and_drops(page):
     r = get("/muj-prehled", params=[("ulice", "wolkerova"), ("ulice", "lexova"), ("pridat", "Josefa Ressla"), ("odebrat", "lexova")])
     assert 'value="wolkerova"' in r.text and 'value="josefa-ressla"' in r.text and 'name="ulice" value="lexova"' not in r.text
     assert 'aria-label="Odebrat Wolkerova"' in r.text
-    assert "webcal" not in r.text and "kalendář" not in r.text
+    form = r.text.split('id="up-form"', 1)[1]
+    assert form.index(">Přidat</button>") < form.index('name="odebrat"')         # Enter presses the first button of a form
     assert 'data-copy="https://otevrenapetka.cz/muj-prehled/rss.xml?ulice=wolkerova,josefa-ressla"' in r.text
     assert "Uzavírka chodníku" in r.text and "Oprava asfaltu" in r.text        # 50 days back: in the 60 the counts cover
     r = get("/muj-prehled", params={"pridat": "Neexistující"})
     assert "Ulici „Neexistující“ v obvodu nemáme" in r.text
 
 
-def test_preview_json(page):
-    out = get("/muj-prehled/nahled.json", params={"ulice": "wolkerova", "co": "zaznamy,deska"}).json()
-    assert out["counts"] == {"deska": 1, "uzavirky": 0, "usneseni": 1, "zaznamy": 1}
-    assert [r["head"] for r in out["rows"]] == ["Zprávy města", "Úřední deska"]
-    assert out["feed"].endswith("rss.xml?ulice=wolkerova&co=zaznamy,deska") and "webcal" not in out
+def test_news_of_the_chosen_kinds_and_counts_of_all(page):
+    import re
+    h = get("/muj-prehled", params={"ulice": "wolkerova", "co": "zaznamy,deska"}).text
+    counts = dict(re.findall(r'data-up-count="(\w+)"[^>]*>(\d+)<', h))
+    assert counts == {"vypadky": "0", "deska": "1", "uzavirky": "0", "usneseni": "1", "zaznamy": "1", "mesto": "0"}
+    nove = h.split('id="mp-nove"', 1)[1].split("</section>", 1)[0]
+    assert re.findall(r"<b>([^<]+)</b>", nove) == ["Zprávy města", "Úřední deska"]
+    assert 'rss.xml?ulice=wolkerova&amp;co=deska,zaznamy"' in h.replace("&co=", "&amp;co=")
 
 
 def test_rss_route(page):
@@ -142,7 +146,8 @@ def test_push_subscribe_and_deliver():
     sub = {"endpoint": ep, "keys": {"p256dh": "k", "auth": "a"}}
     names = lambda obvod: {s.slug: s.name for s in STREETS}
     with db.connect() as conn, conn.transaction(force_rollback=True):
-        deliver = lambda: push.deliver(conn, send, lambda o: src, names, "https://p.cz", NOW)
+        dny = iter(range(1, 20))                                 # every call is the next day's morning round
+        deliver = lambda: push.deliver(conn, send, lambda o: src, names, "https://p.cz", (NOW + dt.timedelta(days=next(dny))).replace(hour=9))
         if True:
             conn.execute("DELETE FROM push_subscriptions")        # rolled back: the test sees only its own
             push.save(conn, sub, "mo5", [("Wolkerova", "wolkerova")], ["zaznamy", "deska"], src, NOW)

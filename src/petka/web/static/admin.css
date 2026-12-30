@@ -134,3 +134,5 @@
 /* /admin/prohlaseni */
 #prohlaseni > .adm-pole { margin-bottom: 1.4rem; }
 .pr-vzory { margin: 1.4rem 0 .6rem; padding-top: 1rem; border-top: 1px solid #c8ccd0; } .pr-vzory summary { font-weight: 650; cursor: pointer; } .pr-vzory button.adm-link { margin-right: 1.4rem; font-weight: 650; }
+/* /admin/upozorneni */
+.adm-zkouska { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; margin-top: 1.2rem; } #u-heslo:disabled { background: #eef1f5; } .adm-zkouska + details { margin-top: 1.4rem; } .adm-zkouska .adm-pole { flex: 1 1 16rem; max-width: 26rem; margin: 0; }
