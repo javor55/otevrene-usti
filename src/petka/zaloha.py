@@ -7,7 +7,7 @@
 Left out is what downloads again by itself (PDFs of the minutes, the base map) and `.env`: the
 container doesn't see the file, and passwords should not travel with the data. The last KEEP files
 stay in `DATA_DIR/zalohy/`. That is the same disk as the portal, so they also have to be copied
-elsewhere: /admin/zalohy offers them for download.
+elsewhere: /admin/zalohy offers them for download. The passwords typed into the administration (table `tajne`) are left out too.
 """
 
 import datetime as dt
@@ -45,7 +45,7 @@ def _dump(cil: Path) -> None:
     env = {**os.environ, **{names[k]: str(v) for k, v in p.items() if k in names}}      # not in the arguments: `ps` shows them
     if not shutil.which("pg_dump"):
         raise Chyba("chybí program pg_dump (balík postgresql-client)")
-    r = subprocess.run(["pg_dump", "--no-owner", "-f", str(cil)], env=env, capture_output=True, text=True, timeout=1800)
+    r = subprocess.run(["pg_dump", "--no-owner", "--exclude-table-data=tajne", "-f", str(cil)], env=env, capture_output=True, text=True, timeout=1800)
     if r.returncode:
         raise Chyba(f"pg_dump: {r.stderr.strip()[-500:]}")
 

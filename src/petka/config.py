@@ -77,7 +77,28 @@ class Soukromi(_Model):
     hledani: str = Field("", description="Kde běží server hledání podle smyslu (`EMBED_URL`), např. „na našem serveru v Česku“.")
     chyby: str = Field("", description="Kde se ukládají hlášení chyb (`SENTRY_DSN`), např. „na našem serveru“.")
     chyby_dny: int | None = Field(None, ge=1, description="Po kolika dnech se hlášení chyb mažou.")
+    posta: str = Field("", description="Kdo rozesílá e-maily Mého přehledu, např. „společnost Brevo (Francie)“ nebo „poštovní server města“.")
     platnost: dt.date | None = Field(None, description="Od kdy znění stránky platí (RRRR-MM-DD).")
+
+
+class Posta(_Model):
+    """The mail server Můj přehled sends through (/admin/upozorneni). The password is never here."""
+    zapnuto: bool = Field(False, description="Nabízet na Mém přehledu souhrn e-mailem a posílat ho.")
+    server: str = Field("", description="Poštovní server, např. „smtp-relay.brevo.com“.")
+    port: int = Field(587, ge=1, le=65535)
+    sifrovani: Literal["starttls", "tls", "bez"] = Field("starttls", description="`starttls` (port 587), `tls` (port 465), `bez` jen pro server ve vlastní síti bez přihlášení.")
+    uzivatel: str = Field("", description="Přihlašovací jméno k serveru. Heslo je v administraci nebo v proměnné SMTP_HESLO, nikdy tady.")
+    odesilatel: str = Field("", description="Adresa, ze které e-maily chodí, např. „prehled@otevreneusti.cz“.")
+
+    @model_validator(mode="after")
+    def _uplne(self):
+        if self.zapnuto and not (self.server and self.odesilatel):
+            raise ValueError("zapnutá pošta potřebuje `server` a `odesilatel`")
+        if self.odesilatel and not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", self.odesilatel):
+            raise ValueError("`odesilatel` není e-mailová adresa")
+        if self.sifrovani == "bez" and self.uzivatel:
+            raise ValueError("s přihlášením je šifrování nutné, jinak by heslo šlo sítí čitelně")
+        return self
 
 
 class Pristupnost(_Model):
@@ -119,6 +140,7 @@ class Portal(_Model):
     indexovat: bool = Field(True, description="Smí portál indexovat vyhledávače? Na uzavřený pilot `false` "
                                               "(robots.txt zakáže vše, stránky dostanou noindex).")
     soukromi: Soukromi = Soukromi()
+    posta: Posta = Posta()
     pristupnost: Pristupnost = Pristupnost()
     casove_pasmo: str = Field("Europe/Prague", description="Časové pásmo rozvrhů úloh a zdrojů (IANA).")
 
@@ -452,6 +474,8 @@ def pred_spustenim(c: "Config") -> list[tuple[str, str]]:
         out.append(("portal.spravce", "Doplňte správce osobních údajů, stránka Soukromí píše, že není zveřejněný."))
     if not p.kontakt:
         out.append(("portal.kontakt", "Doplňte kontaktní e-mail, je v patičce, na stránkách Soukromí a Přístupnost."))
+    if p.posta.zapnuto and not p.soukromi.posta:
+        out.append(("portal.soukromi.posta", "Doplňte, kdo rozesílá e-maily. Stránka Soukromí to musí lidem říct."))
     if not p.oficialni and p.znacka.logo != "auto":
         out.append(("portal.znacka.logo", "Web má vlastní logo, ale není označený jako projekt města. Je-li to značka města, použijte ji jen s jeho souhlasem."))
     if p.oficialni:
