@@ -26,8 +26,8 @@
   matchMedia("(min-width: 901px)").addEventListener("change", (m) => { if (m.matches && menu.classList.contains("open")) set(false); });
 })();
 
-// a row of years wider than the screen starts at the year shown
-document.querySelectorAll(".switch-years").forEach((n) => {
+// a row of years or of choices wider than the screen starts at the one shown
+document.querySelectorAll(".switch-years, .posuv").forEach((n) => {
   const c = n.querySelector("[aria-current]");
-  if (c && n.scrollWidth > n.clientWidth) n.scrollLeft = c.offsetLeft + c.offsetWidth - n.clientWidth + 8;
+  if (c && n.scrollWidth > n.clientWidth) n.scrollLeft = c.offsetLeft - n.offsetLeft + c.offsetWidth - n.clientWidth + 40;
 });

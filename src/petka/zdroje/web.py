@@ -82,7 +82,7 @@ def zdroj_nazvy() -> dict[str, str]:
 
 
 def _kdy(r: dict) -> dt.datetime:
-    return r["zverejneno"] or r["prvni"]
+    return min((x for x in (r["zverejneno"], r["prvni"]) if x), default=None)      # one dated ahead was news on the day it came
 
 
 def z_desky(obvod, od: dt.date) -> list[dict]:
@@ -130,7 +130,7 @@ def novinky(obvod, dnes: dt.date | None = None, deska: bool = True) -> list[dict
         if s.typ and s.zapnuto:
             for z in (s.zdroje or names):
                 shows.setdefault(z, PATHS.get(slug))
-    return [{**r, "zdroj_nazev": names.get(r["zdroj"], r["zdroj"]), "sekce_url": shows.get(r["zdroj"])} for r in rows]
+    return [{**r, "zverejneno": _kdy(r), "zdroj_nazev": names.get(r["zdroj"], r["zdroj"]), "sekce_url": shows.get(r["zdroj"])} for r in rows]
 
 
 def vypadky(obvod) -> list[str]:
@@ -179,7 +179,7 @@ def novinky_rss(request: Request, obvod: ObvodParam):
     cfg = config.get()
     items = []
     for r in novinky(obvod):
-        when = r["zverejneno"] or r["prvni"]
+        when = _kdy(r)
         if not isinstance(when, dt.datetime):
             when = dt.datetime.combine(when, dt.time(8), dt.UTC)
         link = base + r["url"] if (r["url"] or "").startswith("/") else r["url"] or (base + r["sekce_url"] if r["sekce_url"] else base + "/novinky")

@@ -29,5 +29,8 @@
     try { key = localStorage.getItem(store); } catch (e) { /* private window */ }
     if (key === "zadny") show(null);
     else if (key && [...tiles].some((t) => t.dataset.pdTile === key)) show(key);
+    // a phone starts with the tiles closed (style.css hides the panel before this runs)
+    else if (matchMedia("(max-width: 600px)").matches) show(null);
   }
+  document.querySelectorAll(".kpi-vychozi").forEach((w) => w.classList.remove("kpi-vychozi"));
 })();

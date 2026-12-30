@@ -740,3 +740,14 @@ Přepínač se dvěma stavy na to nestačil a formulace si má určit provozovat
 
 Zaškrtávátko **Web provozuje město** (`portal.oficialni`) už žádný napsaný text nemění. Zůstalo kvůli stránce Přístupnost: město je povinný subjekt podle
 zákona č. 99/2019 Sb.
+
+## 55. Telefon: nejdřív obsah
+
+**Co:** Na telefonu (do 600 bodů) je nižší hlavička s menším nadpisem. Obvody v Novinkách, druhy v Kalendáři a zdroje na úvodu jsou v jednom řádku,
+který se posouvá prstem. Filtr usnesení je dva krát dva. Ulice začíná se zavřenými dlaždicemi a mapa je nižší. Vysvětlení pod úřední deskou je
+sbalené, to platí i na počítači.
+
+**Proč:** Hlavička a filtry zabíraly na výšce 844 bodů až 700 z nich, takže bez posunutí nebylo vidět, co stránka říká. Na telefonu bude většina lidí.
+Tlačítka zůstala vysoká 44 bodů, aby se dala trefit prstem.
+
+Zpráva, kterou město označí budoucím datem, je v Novinkách u dne, kdy přišla. Dřív by stála nahoře až do toho data.

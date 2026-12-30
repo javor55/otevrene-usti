@@ -17,7 +17,7 @@
     <h1 id="uv-h"><span>Co se děje {{ obvod.v }}?</span><span>Vše na jednom místě a&nbsp;lidskou řečí.</span></h1>
     <p class="lead">{{ LEAD }}</p>
     {% if sources %}<p class="src-h">Kde získáváme informace?</p>
-    <ul class="srcs">{% for s, url in sources[:8] %}{{ zdroj(s, url) }}{% endfor %}</ul>
+    <ul class="srcs posuv">{% for s, url in sources[:8] %}{{ zdroj(s, url) }}{% endfor %}</ul>
     {% if sources|length > 8 %}<details class="srcs-more"><summary>{{ sources|length - 8 }} {{ cl_plural(sources|length - 8, 'další zdroj', 'další zdroje', 'dalších zdrojů') }}</summary><ul class="srcs">{% for s, url in sources[8:] %}{{ zdroj(s, url) }}{% endfor %}</ul></details>{% endif %}{% endif %}
   </div>
 </section>

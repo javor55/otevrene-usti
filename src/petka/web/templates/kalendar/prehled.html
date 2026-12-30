@@ -8,7 +8,7 @@
 {% block hero %}{{ band('Kalendář', 'Co se děje ' ~ TOWN.v ~ ', co je potřeba stihnout a kdy zasedá zastupitelstvo.') }}{% endblock %}
 {% block main %}
 <nav class="switch ak-kdy" aria-label="Kdy">{% for n, href, on in pohledy %}<a href="{{ href }}"{% if on %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>
-<nav class="kl-f" aria-label="Co ukázat"><a href="{{ vse_href }}"{% if not vybrano %} aria-current="true"{% endif %}>Vše <span>{{ celkem }}</span></a>
+<nav class="kl-f posuv" aria-label="Co ukázat"><a href="{{ vse_href }}"{% if not vybrano %} aria-current="true"{% endif %}>Vše <span>{{ celkem }}</span></a>
   {% for d in druhy %}<a href="{{ d.href }}"{% if d.on %} aria-current="true"{% endif %}{% if not d.n and not d.on %} class="kl-0"{% endif %}><i class="kl-d kl-{{ d.id }}"></i>{{ d.nazev }} <span>{{ d.n }}</span></a>
   {% endfor %}</nav>
 {% if typy %}<nav class="ak-druhy" aria-label="Druh akce"><span>Jen:</span>{% for t, n, href, on in typy %}<a href="{{ href }}"{% if on %} aria-current="true" title="Zrušit výběr"{% endif %}>{{ t }} <span>{{ n }}</span></a>{% endfor %}</nav>{% endif %}

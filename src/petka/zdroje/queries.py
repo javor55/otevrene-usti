@@ -51,7 +51,8 @@ def hledat(q: str = "", zdroj: list[str] | None = None, druh: list[str] | None =
                      " + interval '1 hour')")
     if not obvod.whole_town:     # a record for the whole town ({}) concerns every obvod
         where.append("(jednotky = '{}' OR jednotky && %s)"); args.append(list(obvod.ids))
-    order = "coalesce(zverejneno, prvni) DESC"
+    # a town may date its news ahead (the day of the event): it was news on the day it came
+    order = f"{'least' if jen_nove else 'coalesce'}(zverejneno, prvni) DESC"
     tq = tsquery(q) if q else None
     if tq:
         where.append("hledani @@ to_tsquery('simple', %s)"); args.append(tq)

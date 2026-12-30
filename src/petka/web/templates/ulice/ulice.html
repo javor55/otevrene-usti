@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {#- One street: three tiles over one panel (the resolutions by year, the notices on the board,
-    the closures; kpi.js), „Na mapě“ (the street's map | what is known about it; rows and map
+    the closures; kpi.js; on a phone all closed until a tap), „Na mapě“ (the street's map | what is known about it; rows and map
     point at each other, ulice.js) and links to the rest. Phone: one column, the list under
     the map. -#}
 {% from "_portal.html" import band, source, column_chart %}
@@ -22,7 +22,7 @@
 
 {% block main %}
 {% if vypadky %}<div class="vy-ulice">{% for v in vypadky %}{{ ramecek(v, VY_SLUZBY, vy_kdy, dnes, s.name) }}{% endfor %}</div>{% endif %}
-<div class="kpi-wrap" id="prehled">
+<div class="kpi-wrap{% if detail_vychozi %} kpi-vychozi{% endif %}" id="prehled">
 <div class="pd-kpi ul-kpi" data-kpi-remember="ulice">
   {% call tile('usneseni', 'Po letech') %}<b>{{ n_res|ul_thousands if n_res else 'žádné' }} usnesení</b><span>rady a zastupitelstva, která ulici zmiňují</span>{% endcall %}
   {% call tile('deska', 'Co visí') %}{% if n_notices %}<b>{{ n_notices }} {{ cl_plural(n_notices, 'oznámení', 'oznámení', 'oznámení') }}</b><span>teď visí na úřední desce</span>{% else %}<b>nic nevisí</b><span>na úřední desce o ulici</span>{% endif %}{% endcall %}

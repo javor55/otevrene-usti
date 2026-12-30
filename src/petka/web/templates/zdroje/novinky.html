@@ -29,7 +29,7 @@
 {% block main %}
 <div class="prose wide">
 {% if TOWN_OBVODY|length > 1 %}
-<nav class="switch" aria-label="Obvod" style="margin:0 0 1.5rem">
+<nav class="switch posuv" aria-label="Obvod" style="margin:0 0 1.5rem">
   <a href="/novinky"{% if obvod_filtr.whole_town %} aria-current="true"{% endif %}>Celé město</a>
   {% for o in TOWN_OBVODY %}<a href="/novinky?obvod={{ o.id }}"{% if o.id in obvod_filtr.ids %} aria-current="true"{% endif %}>{{ o.abbr }}</a>{% endfor %}
 </nav>

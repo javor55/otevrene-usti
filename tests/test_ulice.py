@@ -396,6 +396,9 @@ def test_street_tiles_open_by_detail(fixture):
     assert 'href="?detail=zadny#prehled" data-pd-tile="deska"' in m          # the open tile closes itself
     m = get("/verejny-prostor/ulice/wolkerova", params={"detail": "nesmysl"}).text
     assert 'data-pd-tile="usneseni" aria-controls="ul-panel" aria-expanded="true"' in m
+    # a phone starts closed (style.css, kpi.js), unless the address asks for a tile
+    assert 'class="kpi-wrap kpi-vychozi"' in m
+    assert "kpi-vychozi" not in get("/verejny-prostor/ulice/wolkerova", params={"detail": "usneseni"}).text
 
 
 def test_common_helpers():

@@ -1924,3 +1924,81 @@ a[data-part][aria-expanded="true"]::after { content: " ▴"; }
   [data-tvar="seriznuty"] .band:not(.band-tabs)::after { width: 49px; height: 25px; }
   [data-tvar="seriznuty"] footer::before { width: 72px; height: 37px; }
 }
+
+/* the long explanation under the board's count, folded away */
+.deska-jak { margin: -.4rem 0 1.2rem; } .deska-jak summary { cursor: pointer; } .deska-jak p { margin: .4rem 0 0; }
+
+/* --- Phones: the content first ----------------------------------------------------------------
+   Half the first screen used to be the band and the filters. The band is lower, a set of filters is one row that
+   slides (.posuv; the cut-off item says there is more, menu.js starts it at the chosen one) and a street starts
+   with its tiles closed. Touch targets stay 44 px. */
+@media (max-width: 600px) {
+  :root { --h1: 28px; --h2: 22px; --big: 28px; }
+  .page { padding-top: 1.5rem; --main-top: 1.5rem; }
+  .band .band-in { padding-top: .9rem; padding-bottom: 1.35rem; }
+  .band-tabs .band-in { padding-bottom: .9rem; }
+  .band h1 { line-height: 1.12; }
+  .band-lead { margin-top: .3rem; font-size: 1rem; line-height: 1.4; }
+  .band .sbox { margin-top: .9rem; }
+  .sbox { margin-top: .7rem; padding: .3rem .3rem .3rem .8rem; gap: .6rem; }
+  .sbox input { font-size: 1.15rem; }
+  .sbox button { min-height: 2.75rem; padding: 0 1.1rem; font-size: 1rem; }
+  .dash-h { margin: 2.4rem 0 .8rem; }
+
+  .posuv { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -1.25rem !important; margin-right: -1.25rem !important; padding: 3px 1.25rem; }
+  .posuv::-webkit-scrollbar { display: none; }
+  .posuv > * { flex: 0 0 auto; white-space: nowrap; }
+  .switch.posuv { display: flex; width: auto; max-width: none; border: 0; border-radius: 0; }
+  .switch.posuv a { padding: .4rem .85rem; }
+  .kl-f a { min-height: 2.75rem; box-sizing: border-box; }
+  .ak-kdy.switch { grid-template-columns: repeat(4, auto); }
+  .ak-kdy.switch a { padding: .4rem .3rem; font-size: .88rem; }
+
+  /* the calendar: the second month only at the end of the first; the days are in the list below */
+  .kl { margin-top: 1rem; gap: 1.6rem; }
+  .kl-m:has(> table:first-of-type tbody tr:nth-child(3)) table:first-of-type ~ :is(.kl-h, table) { display: none; }
+
+  /* the front page: the street search on the first screen */
+  .hm, .uv { padding-top: 1.1rem; }
+  .uv h1 span:first-child { font-size: 1.85rem; }
+  .uv h1 span + span { font-size: 1.15rem; margin-top: .25rem; }
+  .uv .lead { margin-top: .6rem; font-size: 1rem; line-height: 1.4; }
+  .uv .src-h { margin: .9rem 0 .3rem; font-size: .92rem; }
+
+  /* the board: the way of showing and the kind side by side */
+  .deska-switches { gap: 0 .5rem; margin-top: 0; }
+  .deska-switches .switch { margin-bottom: .6rem; }
+  .deska-switches .vyber { margin-bottom: .6rem; }
+  .results-head { margin-top: .6rem; }
+  .sentence + .results .results-head { margin-top: 1.6rem; }
+
+  /* the filter of decisions: two by two; every select says its kind itself („kteréhokoli roku“) */
+  .sentence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .9rem; align-items: end; }
+  .sentence p { display: contents; }
+  .sentence .seg { grid-template-columns: minmax(0, 1fr); }
+  .sentence .m { display: none; }
+  .sentence .seg-who { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 7rem); }
+  .sentence-go { margin-top: 0; }
+
+  /* a street: tiles as rows, the number and its label left, „Po letech“ right; the map lower */
+  .kpi-wrap .pd-kpi a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; padding-top: .6rem; padding-bottom: .65rem; }
+  .kpi-wrap .pd-kpi a b { font-size: 1.15rem; line-height: 1.25; letter-spacing: 0; }
+  .kpi-wrap .pd-kpi a span { grid-column: 1; font-size: .9rem; line-height: 1.3; }
+  .kpi-wrap .pd-kpi a em { position: static; grid-column: 2; grid-row: 1 / span 2; }
+  .mbox-map .map { aspect-ratio: 390 / 300; }
+}
+@media (max-width: 600px) and (scripting: enabled) {
+  .kpi-vychozi > .pd-panel { display: none; }
+  .kpi-vychozi .pd-kpi a[aria-expanded="true"] { background: var(--grey); color: var(--ink); }
+  .kpi-vychozi .pd-kpi a[aria-expanded="true"] span { color: var(--ink-2); }
+  .kpi-vychozi .pd-kpi a[aria-expanded="true"]::after { display: none; }
+}
+@media (max-width: 360px) {      /* the narrowest phones: the whole top bar fits */
+  .top-inner { gap: .4rem; padding-left: 1rem; padding-right: 1rem; }
+  .top .brand { font-size: 1.05rem; min-width: 0; }
+  .top .brand > span { overflow: hidden; text-overflow: ellipsis; }
+  .mb { padding-left: .3rem; padding-right: 0; gap: .35rem; }
+  .link-list li > span { white-space: normal; text-align: right; }
+}
+/* tiles right under the band: a white corner between two coloured areas looks like a fault */
+@media (max-width: 900px) { body:has(.page > .kpi-wrap:first-child) .band:not(.band-tabs)::after { display: none; } }

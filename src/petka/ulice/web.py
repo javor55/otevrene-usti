@@ -202,7 +202,7 @@ RECORD_DAYS = 365       # how far back a street's records of the sources reach
 
 
 @pages.get("/verejny-prostor/ulice/{slug}", response_class=HTMLResponse)
-def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni", cp: str = ""):
+def street(request: Request, slug: str, radky: str = "", detail: str = "", cp: str = ""):
     """One street: three tiles (the decisions, the board, the closures) over one panel (?detail=
     the open one, without JS), „Na mapě“ (the map of the street and what is known about it, the
     list beside it; ?radky=vse everything), „Služby u vás“ (petka.okoli; ?cp= a house number) and links to the rest."""
@@ -251,7 +251,7 @@ def street(request: Request, slug: str, radky: str = "", detail: str = "usneseni
         "n_res": n_res, "res_years": q.resolution_years(res, today), "res_last": [q.resolution_row(r, today) for r in res[:3]],
         "notices": notice_rows, "closures": closure_rows, "uz_checked": _closures_known(),
         "n_records": len(records), "record_days": RECORD_DAYS,
-        "detail": detail if detail in DETAILS else "usneseni",
+        "detail": detail if detail in DETAILS else "usneseni", "detail_vychozi": detail not in DETAILS,
         "q_url": f"/verejny-prostor/ulice/{slug}?radky=vse#aktualne",
         "deska_url": "/radnice/uredni-deska?q=" + quote_plus(s.name), "n_notices": _safe(q.notices_posted, s.name, names.values()) or 0,
         "vypadky": [v for v in _vypadky(obvod) if slug in {x for _, x in v["ulice"]}], "VY_SLUZBY": vypadky_n.SLUZBY, "vy_kdy": vypadky_p.kdy, "dnes": cas.dnes(),

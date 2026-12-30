@@ -553,3 +553,13 @@ def test_html_texts_are_plain_and_unwanted_items_left_out():
 def test_a_wrong_pattern_of_left_out_items_is_said_at_once():
     with pytest.raises(ValueError, match="vynechat"):
         zdroj("rss", mapovani={"titulek": "title"}, vynechat=["(neuzavřená"])
+
+
+def test_news_dated_ahead_is_news_of_the_day_it_came():
+    """The town dates „Vánoční stromek můžete vyhodit“ by the collection two weeks ahead; it must not sit on top till then."""
+    import datetime as dt
+
+    from petka.zdroje import web
+    prisla, svoz = dt.datetime(2026, 12, 28, 9, tzinfo=dt.UTC), dt.datetime(2027, 1, 15, tzinfo=dt.UTC)
+    assert web._kdy({"zverejneno": svoz, "prvni": prisla}) == prisla
+    assert web._kdy({"zverejneno": prisla, "prvni": svoz}) == prisla and web._kdy({"zverejneno": None, "prvni": prisla}) == prisla
