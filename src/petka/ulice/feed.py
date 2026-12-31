@@ -63,10 +63,11 @@ def sources(obvod: str) -> Sources:
         cls = []
     from .streets import streets
     names = [s.name for s in streets(obvod).values()]
-    jednou = functools.cache                         # for more streets and subscribers of one run
-    return Sources(notices=lambda name, since: q.street_notices(name, since, names), resolutions=lambda name: q.resolutions(name, names)[0],
-                   closures=lambda name: [c for c in cls if uq.names(c, name)],
-                   records=lambda name, since: _records(name, since, names), cuts=jednou(lambda: _cuts(obvod)), town=jednou(lambda: _town(obvod)))
+    # one Sources lasts one page or one round of messages: each street is looked up in it once, however many follow it
+    jednou = functools.cache
+    return Sources(notices=jednou(lambda name, since: q.street_notices(name, since, names)), resolutions=jednou(lambda name: q.resolutions(name, names)[0]),
+                   closures=jednou(lambda name: [c for c in cls if uq.names(c, name)]),
+                   records=jednou(lambda name, since: _records(name, since, names)), cuts=jednou(lambda: _cuts(obvod)), town=jednou(lambda: _town(obvod)))
 
 
 def _cuts(obvod: str) -> list[dict]:

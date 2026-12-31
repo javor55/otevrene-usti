@@ -130,6 +130,21 @@ def test_three_confirmations_a_day_at_most(conn):
     assert [x is not None for x in t] == [True, True, True, False, False]
 
 
+def test_a_street_is_looked_up_once_however_many_follow_it(monkeypatch):
+    """A round for hundreds of people must not ask the database for the same street hundreds of times."""
+    from petka.uzavirky import queries as uq
+    dotazy = []
+    monkeypatch.setattr(st, "streets", lambda obvod: {s.slug: s for s in STREETS})
+    monkeypatch.setattr(uq, "seen_since", lambda *a: [])
+    monkeypatch.setattr(feed.q, "resolutions", lambda n, names: (dotazy.append(("usneseni", n)) or [], 0))
+    monkeypatch.setattr(feed.q, "street_notices", lambda n, since, names: dotazy.append(("deska", n)) or [oznameni()])
+    monkeypatch.setattr(feed, "_records", lambda n, since, names: dotazy.append(("zaznamy", n)) or [])
+    monkeypatch.setattr(feed, "_cuts", lambda o: dotazy.append(("vypadky", o)) or [])
+    src = feed.sources("mo5")
+    vysledky = [feed.events([*WOLK, ("Lexova", "lexova")], src, RANO) for _ in range(5)]
+    assert all(v == vysledky[0] and v for v in vysledky) and len(dotazy) == len(set(dotazy)) == 7
+
+
 # --- the message ------------------------------------------------------------------------------------------------
 
 def test_the_summary_says_what_is_tomorrow_first():
