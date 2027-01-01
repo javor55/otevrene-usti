@@ -1335,6 +1335,22 @@
       "title": "Web",
       "type": "object"
     },
+    "Zalohy": {
+      "additionalProperties": false,
+      "description": "How many backups stay on the server (petka.zaloha); when they are made is `ulohy.zaloha`.",
+      "properties": {
+        "nechat": {
+          "default": 7,
+          "description": "Kolik posledních záloh nechávat na serveru; starší smaže další záloha.",
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Nechat",
+          "type": "integer"
+        }
+      },
+      "title": "Zalohy",
+      "type": "object"
+    },
     "Zapisy": {
       "additionalProperties": false,
       "description": "Where an organ's minutes and resolutions are published (petka.usneseni.scrape): pages with\nlinks to the documents; a link whose title fits `vzor` is a meeting's document.",
@@ -1755,6 +1771,12 @@
       "description": "Plánované úlohy podle jména (`petka scheduler --plan`): vypnutí nebo jiný rozvrh.",
       "title": "Ulohy",
       "type": "object"
+    },
+    "zalohy": {
+      "$ref": "#/$defs/Zalohy",
+      "default": {
+        "nechat": 7
+      }
     },
     "zdroje": {
       "description": "Zdroje dat bez programování: odkud, v jakém formátu, jak na záznamy (ADR 0004).",

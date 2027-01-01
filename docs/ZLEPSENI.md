@@ -782,3 +782,13 @@ klepnutí se neměří. Správce vidí jen počty.
 
 **Zatím ne:** WhatsApp a SMS. Platí se za každou zprávu a portál by musel ukládat telefonní čísla. Čtení odražených e-mailů: adresa se smaže, až když ji server
 pětkrát po sobě odmítne rovnou při odeslání.
+
+## 57. Mazání záloh a co zabírá místo
+
+**Co:** Na stránce Zálohy jde zálohy zaškrtnout a smazat. Portál se nejdřív zeptá, řekne, kolik se uvolní a kolik záloh zbude, a varuje, když by nezbyla žádná.
+Volí se i kolik jich na serveru nechávat (`zalohy.nechat`, výchozí 7). Pod seznamem je, kolik zabírá databáze, zálohy, stažená PDF a mapa a kolik je volno.
+
+**Proč:** Zálohu dělá portál denně a skript pro automatické nasazování před každou novou verzí. Zbavit se jich šlo jen z terminálu. Z přehledu místa je hned vidět, jestli
+mazání záloh vůbec pomůže.
+
+**Zatím ne:** úklid systému a Dockeru. Portál k nim z bezpečnostních důvodů nemá přístup, zůstává na serveru.

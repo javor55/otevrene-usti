@@ -412,6 +412,9 @@ i tlačítko **Zálohovat teď**. V jednom souboru je databáze, data (hotové k
 konfigurace s historií. Není v něm to, co se stáhne samo (PDF zápisů, mapový podklad), a není v něm `.env`: ten si uložte zvlášť.
 Jak často, se volí na téže stránce: každý den, jednou týdně, nebo vypnuto. Přesný den a hodina se nastaví na stránce úlohy. Vypnuté se dají dál spouštět ručně a Přehled na starou zálohu neupozorňuje.
 
+Na serveru zůstává posledních 7, počet se volí tamtéž (1 až 30, `zalohy.nechat`). Jednotlivé zálohy jde zaškrtnout a smazat; stránka se předem zeptá a řekne,
+kolik jich zbude. Pod nimi je, co z dat portálu zabírá místo a kolik je na disku volno.
+
 Zálohy leží ve svazku `data` na stejném disku jako portál. Když selže disk, přijdete i o ně, proto si občas jednu stáhněte
 k sobě. Pravidelně je jinam zkopíruje cron serveru, např.
 `0 3 * * * cd /srv/portal && docker compose cp scheduler:/data/zalohy /srv/ && rsync -a /srv/zalohy/ <jiný stroj>:zalohy/`.

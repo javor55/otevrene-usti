@@ -261,6 +261,37 @@ def test_backups_are_for_the_signed_in(c, tmp_path):
     assert r.headers["location"] == "/admin/zalohy?stav=zadano" and claim(["zaloha"]) == ["zaloha"]
 
 
+def test_backups_are_deleted_after_a_question(c):
+    from petka import zaloha
+    zaloha.SLOZKA.mkdir(parents=True)
+    nazvy = [f"zaloha-202612{d}-023000.tar.gz" for d in (25, 26, 27)]
+    for n in nazvy:
+        (zaloha.SLOZKA / n).write_bytes(b"z" * 2_500_000)
+    je = lambda: sorted(f.name for f in zaloha.SLOZKA.iterdir())                                          # noqa: E731
+    page = c.get("/admin/zalohy").text
+    assert page.count('type="checkbox" name="nazev"') == 3 and "2,5 MB" in page and "Volné místo na disku" in page
+    assert c.post("/admin/zalohy/smazat", follow_redirects=False).headers["location"] == "/admin/zalohy?stav=nic-nevybrano"
+    page = c.post("/admin/zalohy/smazat", data={"nazev": nazvy[:2]}).text
+    assert "Opravdu smazat 2 zálohy?" in page and "Uvolní se 5,0 MB" in page and "Zbude 1, nejnovější z 27. 12." in page and je() == nazvy          # only a question
+    assert "Na serveru nezbude žádná záloha" in c.post("/admin/zalohy/smazat", data={"nazev": nazvy}).text
+    assert c.post("/admin/zalohy/smazat", data={"nazev": nazvy[0], "potvrzeno": "1"}, headers={"Origin": "https://cizi.example"}).status_code == 403
+    assert TestClient(app).post("/admin/zalohy/smazat", data={"nazev": nazvy[0], "potvrzeno": "1"}, follow_redirects=False).status_code == 303 and je() == nazvy
+    r = c.post("/admin/zalohy/smazat", data={"nazev": [*nazvy[:2], "../../portal.yaml"], "potvrzeno": "1"}, follow_redirects=False)
+    assert r.headers["location"] == "/admin/zalohy?stav=smazano" and je() == nazvy[2:]
+
+
+def test_how_many_backups_stay_is_chosen_on_the_page(c, tmp_path, monkeypatch):
+    from petka import config
+    cesta = tmp_path / "portal.yaml"
+    cesta.write_bytes(config.path().read_bytes())
+    monkeypatch.setenv("CONFIG_HISTORY", str(tmp_path / "historie"))
+    monkeypatch.setattr(config, "path", lambda: cesta)
+    assert "posledních 7" in c.get("/admin/zalohy").text
+    r = c.post("/admin/zalohy/nechat", data={"kolik": "3"}, follow_redirects=False)
+    assert r.headers["location"] == "/admin/zalohy?stav=nechat" and config.load(cesta).zalohy.nechat == 3 and "poslední 3" in c.get("/admin/zalohy").text
+    assert c.post("/admin/zalohy/nechat", data={"kolik": "0"}).status_code == 400
+
+
 def test_a_run_that_was_over_between_two_looks_is_noticed(c):
     otisk = lambda u="": c.get(f"/admin/api/ulohy?uloha={u}").json()["otisk"]       # noqa: E731
     prvni, jina = otisk(), otisk("deska")

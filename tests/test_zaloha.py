@@ -44,6 +44,29 @@ def test_only_the_last_ones_stay(data):
     assert [z["kdy"].day for z in zaloha.seznam()] == [9, 8, 7, 6, 5, 4, 3]
 
 
+def test_how_many_stay_is_configured(data, monkeypatch):
+    cfg = config.get().model_copy(update={"zalohy": config.Zalohy(nechat=2)})
+    monkeypatch.setattr(zaloha.config, "get", lambda: cfg)
+    for i in range(1, 5):
+        zaloha.vytvor(dt.datetime(2026, 12, i))
+    assert [z["kdy"].day for z in zaloha.seznam()] == [4, 3]
+    with pytest.raises(ValueError):
+        config.Zalohy(nechat=0)
+
+
+def test_only_backups_can_be_deleted(data):
+    (data / "zalohy" / "jine.txt").write_text("x")
+    assert zaloha.smaz(["../usneseni/extracted/x.json", "jine.txt", "zaloha-20990101-000000.tar.gz", "zaloha-20260101-000000.tar.gz"]) == 1
+    assert zaloha.seznam() == [] and (data / "zalohy" / "jine.txt").exists() and (data / "usneseni" / "extracted" / "x.json").exists()
+
+
+def test_what_takes_the_room(data):
+    (data / "usneseni" / "pdf" / "x.pdf").write_bytes(b"x" * 5000)
+    m = zaloha.misto()
+    casti = dict(m["casti"])
+    assert casti["Stažená PDF zápisů"] == 5000 and casti["Zálohy"] == 1 and casti["Ostatní data portálu"] == 3 and 0 < m["volno"] <= m["celkem"]
+
+
 def test_a_failed_backup_leaves_nothing_and_says_why(data, monkeypatch):
     def spatne(cil):
         raise zaloha.Chyba("pg_dump: connection refused")

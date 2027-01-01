@@ -381,6 +381,11 @@ class Uloha(_Model):
         return check(v)
 
 
+class Zalohy(_Model):
+    """How many backups stay on the server (petka.zaloha); when they are made is `ulohy.zaloha`."""
+    nechat: int = Field(7, ge=1, le=30, description="Kolik posledních záloh nechávat na serveru; starší smaže další záloha.")
+
+
 class Config(_Model):
     portal: Portal
     uzemi: Uzemi
@@ -389,6 +394,7 @@ class Config(_Model):
                                     description="Sekce podle slugu; chybějící sekce je zapnutá s výchozím nastavením.")
     ulohy: dict[str, Uloha] = Field(default_factory=dict,
                                     description="Plánované úlohy podle jména (`petka scheduler --plan`): vypnutí nebo jiný rozvrh.")
+    zalohy: Zalohy = Zalohy()
     zdroje: list[Zdroj] = Field(default_factory=list,
                                 description="Zdroje dat bez programování: odkud, v jakém formátu, jak na záznamy (ADR 0004).")
 

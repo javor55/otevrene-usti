@@ -500,6 +500,8 @@ STAVY = {"zadano": "Úloha čeká na plánovač, spustí ji do minuty.", "ceka":
          "rozvrh": "Uloženo, nový rozvrh platí do minuty. Zapsal se do konfigurace.",
          "nejde-rozvrh": "Rozvrh nejde ve vašem souboru změnit tlačítkem, upravte ulohy: v editoru konfigurace.",
          "nejde": "Úlohu nejde přepnout tlačítkem, upravte ulohy: v editoru konfigurace.",
+         "smazano": "Vybrané zálohy jsou smazané a místo na disku je volné.", "nic-nevybrano": "Nejdřív zaškrtněte zálohy, které chcete smazat.",
+         "nechat": "Uloženo. Starší zálohy smaže příští záloha, nebo je smažte hned v seznamu.", "nejde-nechat": "Počet záloh nejde ve vašem souboru změnit tlačítkem, upravte zalohy: v editoru konfigurace.",
          "zmeneno": "Konfiguraci mezitím někdo změnil, zkuste to znovu."}
 
 
@@ -695,14 +697,61 @@ def _nenalezeno():
 @router.get("/zalohy", response_class=HTMLResponse)
 def backups_page(request: Request, stav: str = ""):
     prihlaseny(request)
+    return _zalohy(request, zprava=STAVY.get(stav))
+
+
+def _velikost(n: int) -> str:
+    return (f"{n / 10**9:.1f} GB" if n >= 10**9 else f"{n / 10**6:.1f} MB").replace(".", ",")
+
+
+def _zalohy(request: Request, **ctx):
     from .. import zaloha
+    misto = zaloha.misto()
     return tpl.TemplateResponse(request, "admin/zalohy.html", {
-        "zalohy": [{**z, "kdy": _hm(z["kdy"]), "mb": f"{z['velikost'] / 10**6:.1f}".replace(".", ",")} for z in zaloha.seznam()],
-        "u": _uloha("zaloha"), "KEEP": zaloha.KEEP, "zprava": STAVY.get(stav), "CASTO": ZALOHY_CASTO,
+        "zalohy": [{**z, "kdy": _hm(z["kdy"]), "mb": _velikost(z["velikost"])} for z in zaloha.seznam()],
+        "misto": {"casti": [(n, _velikost(v)) for n, v in misto["casti"]], "volno": _velikost(misto["volno"]), "celkem": _velikost(misto["celkem"])},
+        "u": _uloha("zaloha"), "nechat": config.parse(config.path().read_text(encoding="utf-8")).zalohy.nechat, "NECHAT": ZALOHY_NECHAT, "CASTO": ZALOHY_CASTO, "zprava": None, "smazat": None, **ctx,
     }, headers={"Cache-Control": "no-store"})
 
 
+@router.post("/zalohy/smazat", response_class=HTMLResponse)
+def backups_delete(request: Request, nazev: list[str] = Form(default=[]), potvrzeno: str = Form("")):
+    """First a question with what will go and what stays, then the deletion: a backup can't be taken back."""
+    kdo = prihlaseny(request)
+    _own_origin(request)
+    from .. import zaloha
+    vse = zaloha.seznam()
+    vybrane = [z for z in vse if z["nazev"] in nazev]
+    if not vybrane:
+        return _zpet("zaloha", "nic-nevybrano", "zalohy")
+    if potvrzeno != "1":
+        zbyde = [z for z in vse if z not in vybrane]
+        return _zalohy(request, smazat={"nazvy": [z["nazev"] for z in vybrane], "kdy": [_hm(z["kdy"]) for z in vybrane], "misto": _velikost(sum(z["velikost"] for z in vybrane)),
+                                        "zbyde": len(zbyde), "nejnovejsi": _hm(zbyde[0]["kdy"]) if zbyde else None})
+    n = zaloha.smaz([z["nazev"] for z in vybrane])
+    log.info("administrace: %s smazal(a) zálohy: %s", kdo, n)
+    return _zpet("zaloha", "smazano", "zalohy")
+
+
+@router.post("/zalohy/nechat")
+def backups_keep(request: Request, kolik: int = Form()):
+    prihlaseny(request)
+    _own_origin(request)
+    if kolik not in ZALOHY_NECHAT:
+        raise HTTPException(400)
+    data = config.path().read_bytes()
+    try:
+        save(formular.hodnota(data.decode("utf-8"), ["zalohy", "nechat"], kolik), config.otisk_dat(data))
+    except Zmeneno:
+        return _zpet("zaloha", "zmeneno", "zalohy")
+    except (formular.NejdeUpravit, config.ConfigError) as e:
+        log.warning("počet záloh nejde uložit: %s", e)
+        return _zpet("zaloha", "nejde-nechat", "zalohy")
+    return _zpet("zaloha", "nechat", "zalohy")
+
+
 # how often a backup is made: the choices of /admin/zalohy; anything else can be written into `ulohy:`
+ZALOHY_NECHAT = (1, 2, 3, 5, 7, 14, 30)
 ZALOHY_CASTO = {"30 2 * * *": "každý den ve 2:30", "30 2 * * 0": "jednou týdně, v neděli ve 2:30"}
 
 

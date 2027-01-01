@@ -345,6 +345,7 @@ def test_mail_is_set_in_the_administration(sprava):
     p = config.load(c.cesta).portal
     assert p.posta.zapnuto and p.posta.server == "smtp.example.cz" and p.soukromi.posta == "poštovní server města"
     assert c.hesla == {posta.HESLO: "tajne-heslo-1"} and "tajne-heslo-1" not in c.cesta.read_text(encoding="utf-8") and "tajne-heslo-1" not in c.get("/admin/upozorneni").text
+    assert c.posli(port="465", sifrovani="tls").status_code == 303 and config.load(c.cesta).portal.posta.port == 465
     assert c.posli(port="abc").status_code == 422 and c.posli(sifrovani="bez").status_code == 422 and c.posli(otisk="x", server="jiny.cz").status_code == 409
 
 

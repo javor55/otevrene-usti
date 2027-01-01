@@ -136,3 +136,6 @@
 .pr-vzory { margin: 1.4rem 0 .6rem; padding-top: 1rem; border-top: 1px solid #c8ccd0; } .pr-vzory summary { font-weight: 650; cursor: pointer; } .pr-vzory button.adm-link { margin-right: 1.4rem; font-weight: 650; }
 /* /admin/upozorneni */
 .adm-zkouska { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; margin-top: 1.2rem; } #u-heslo:disabled { background: #eef1f5; } .adm-zkouska + details { margin-top: 1.4rem; } .adm-zkouska .adm-pole { flex: 1 1 16rem; max-width: 26rem; margin: 0; }
+/* /admin/zalohy */
+.adm-smazat h2 { margin: 0 0 .4rem; font-size: 1.2rem; } .adm-smazat p { margin: .3rem 0; } .adm-misto { max-width: 34rem; }
+.adm-table input[type=checkbox] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: #191c1f; vertical-align: middle; }

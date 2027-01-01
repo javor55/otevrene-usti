@@ -113,7 +113,8 @@ def _nepouzita() -> bool:
     if not config.path().exists() or config.otisk() == config.otisk_behu():
         return False
     try:
-        return config.load().model_copy(update={"ulohy": {}}) != config.get().model_copy(update={"ulohy": {}})
+        bez = {"ulohy": {}, "zalohy": config.Zalohy()}              # both are read by the next run itself
+        return config.load().model_copy(update=bez) != config.get().model_copy(update=bez)
     except (config.ConfigError, OSError):
         return True
 
